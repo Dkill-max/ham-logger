@@ -1992,7 +1992,7 @@ document.querySelectorAll('[data-fold]').forEach(b=>b.onclick=()=>{const k=b.dat
 const DESIGN_W=1280,SCALE_STEPS=[0.8,0.9,1,1.1,1.2,1.3,1.45,1.6,1.8];
 const uiScale=()=>{const v=String(S.uiScale||'fit:1').split(':');return{fit:v[0]!=='fixed',mult:parseFloat(v[1])||1}};
 function zoomStep(d){const u=uiScale();if(d===0)S.uiScale='fit:1';else{let i=SCALE_STEPS.findIndex(x=>Math.abs(x-u.mult)<.01);if(i<0)i=SCALE_STEPS.findIndex(x=>x>=u.mult);if(i<0)i=2;i=Math.max(0,Math.min(SCALE_STEPS.length-1,i+d));S.uiScale=(u.fit?'fit:':'fixed:')+SCALE_STEPS[i]}save();applyScale()}
-let webZoom=1,needH=1060;const MIN_PANE=340,MIN_READ=0.85;  // never shrink below 85% just to fit the height: readable text comes first, the page scrolls a little instead
+let webZoom=1;const needH=1050;  // fixed: the size follows the window only, never the tab or mode you're onconst MIN_PANE=340,MIN_READ=0.85;  // never shrink below 85% just to fit the height: readable text comes first, the page scrolls a little instead
 function applyScale(){
   const u=uiScale();
   if(DESKTOP&&window.desktop.setScale){window.desktop.setScale({...u,needH,minRead:MIN_READ});document.documentElement.classList.toggle('scaled',u.fit)}
@@ -2017,8 +2017,7 @@ function sizePanes(){
   h=Math.max(narrow?380:360,h);
   el.style.setProperty('--paneH',h+'px');el.style.setProperty('--mapH',Math.max(200,h-84)+'px');
   if(curPane==='dx')bsRender();if(curPane==='map')queueMap();
-  // how tall the page must be at the design width: when the window is wide but short, scaling follows the height instead
-  const nh=Math.round(cssTop(el)+tabsH+16+MIN_PANE);if(document.documentElement.classList.contains('scaled')&&Math.abs(nh-needH)>24){needH=nh;applyScale()}
+
 }
 let spQ=false;const sizeSoon=()=>{if(spQ)return;spQ=true;requestAnimationFrame(()=>{spQ=false;sizePanes()})};
 window.addEventListener('resize',()=>{if(!DESKTOP)applyScale();else sizeSoon()});
