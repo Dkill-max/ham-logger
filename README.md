@@ -36,6 +36,7 @@ The area under New QSO has tabs. It always opens on **Log**.
 - **New session** (Contest) and **New event** (Field Day) start fresh without deleting anything; earlier ones stay in the Session or Event list.
 - **Map**: a more detailed offline map (Natural Earth 1:50m countries and US states), live gray line, Maidenhead grid squares when you zoom in, beam heading and distance for every contact, and a **From my station** view centred on your grid. Live spots show on the map too (desktop).
 - **Propagation**: solar flux, sunspots, A and K index and day/night band conditions (N0NBH data in the desktop program, NOAA SWPC in the web app).
+- **Fits your window**: resize the program window to any size and the layout keeps its shape. Everything scales with the window, and the extra height goes to the Log / cluster / map window. **Display size** in Station settings (or Ctrl + / Ctrl − / Ctrl 0 in the desktop program) makes it a little smaller or larger, or turns scaling off. The desktop program reopens at the size and place you left it.
 - **Appearance** in Station settings: Light, Dark or Follow my computer.
 
 

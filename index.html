@@ -175,6 +175,9 @@ body[data-mode=pota][data-pota=hunt] .f-act{display:none!important}
 .pfsec[hidden]{display:none}.pfhead{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:8px}.pfhead h2{margin:0 auto 0 0;font-size:20px}.pfhead .seg{margin:0}.pfhead select{width:auto}
 #pfQ{width:100%;margin-bottom:4px}.pfscroll{max-height:320px;overflow:auto}.pfscroll tbody tr{cursor:pointer}.pfscroll tbody tr:hover,.pfscroll tbody tr:focus{background:var(--panel);outline:none}
 .f-wide{grid-column:span 2}.actbox .row label{min-width:220px}.inbtn{display:flex;gap:6px}.inbtn input{flex:1;min-width:0}.inbtn .b{min-height:0;padding:4px 10px;font-size:14px;white-space:nowrap}
+html.scaled body{min-width:1300px}
+html.scaled main,html.scaled .fdsec,html.scaled details.settings,html.scaled .ptabsec,html.scaled section.log,html.scaled .mapsec{max-width:none;padding-left:24px;padding-right:24px}
+html.scaled .pfsec{max-width:none;width:calc(100% - 48px)}html.scaled .ptabsec{padding-bottom:8px}html.scaled main{padding-top:16px}
 @media(prefers-reduced-motion:reduce){.meter i{transition:none}}
 @media(max-width:600px){table{font-size:13px}.logbar input{width:100%}.clock{margin-left:0;text-align:left}}
 </style>
@@ -200,6 +203,7 @@ body[data-mode=pota][data-pota=hunt] .f-act{display:none!important}
     <label>My grid<input id="s_grid" class="mono" placeholder="EL96"></label>
     <label>Power (W)<input id="s_pwr" inputmode="decimal" placeholder="100"></label>
     <label>Appearance<select id="s_theme"><option value="">Follow my computer</option><option value="light">Light</option><option value="dark">Dark</option></select></label>
+    <label>Display size<select id="s_scale"><option value="fit:1">Fit to window width</option><option value="fit:0.9">Fit, a little smaller</option><option value="fit:1.1">Fit, a little larger</option><option value="fit:1.25">Fit, larger</option><option value="fixed:1">Don't scale</option></select></label>
   </div>
   <h3>Radio</h3>
   <div class="grid">
@@ -1979,13 +1983,40 @@ function applyFold(){
   }
 }
 document.querySelectorAll('[data-fold]').forEach(b=>b.onclick=()=>{const k=b.dataset.fold;S.ui=S.ui||{};S.ui[k+'Open']=$(k==='fd'?'fdSec':'ctSec').classList.contains('folded');save();applyFold();sizePanes()});
-/* the Log / DX cluster / Map / Propagation window: as tall as the map, with its own scroll */
-function sizePanes(){
-  const el=$('pTabs'),w=Math.max(200,el.clientWidth-26),narrow=innerWidth<700;
-  const mapH=Math.min(560,Math.max(220,Math.round(w/2))),h=narrow?Math.max(mapH+90,Math.min(520,Math.round(innerHeight*.62))):mapH+84;
-  el.style.setProperty('--paneH',h+'px');el.style.setProperty('--mapH',(h-84)+'px');if(curPane==='dx')bsRender();
+/* ---------- the layout keeps its shape: it scales with the window's width, and the extra height goes to the tab window ---------- */
+const DESIGN_W=1440,SCALE_STEPS=[0.8,0.9,1,1.1,1.25,1.4];
+const uiScale=()=>{const v=String(S.uiScale||'fit:1').split(':');return{fit:v[0]!=='fixed',mult:parseFloat(v[1])||1}};
+let webZoom=1,needH=1060;const MIN_PANE=500;
+function applyScale(){
+  const u=uiScale();
+  if(DESKTOP&&window.desktop.setScale){window.desktop.setScale({...u,needH});document.documentElement.classList.toggle('scaled',u.fit)}
+  else{const ok=u.fit&&innerWidth>=900&&matchMedia('(pointer:fine)').matches;webZoom=ok?Math.max(0.5,Math.min(3,Math.min(innerWidth/DESIGN_W,innerHeight/needH)*u.mult)):1;
+    document.documentElement.style.zoom=webZoom===1?'':String(Math.round(webZoom*1000)/1000);document.documentElement.classList.toggle('scaled',ok)}
+  const o=$('s_scale');if(o){o.value=S.uiScale||'fit:1';if(!o.value)o.value='fit:1'}
+  requestAnimationFrame(sizePanes);
 }
-window.addEventListener('resize',sizePanes);
+$('s_scale').onchange=()=>{S.uiScale=$('s_scale').value;save();applyScale()};
+if(DESKTOP&&window.desktop.onScaleStep)window.desktop.onScaleStep(d=>{const u=uiScale();
+  if(d===0){S.uiScale='fit:1'}else{let i=SCALE_STEPS.findIndex(x=>Math.abs(x-u.mult)<.01);if(i<0)i=2;i=Math.max(0,Math.min(SCALE_STEPS.length-1,i+d));S.uiScale=(u.fit?'fit:':'fixed:')+SCALE_STEPS[i]}
+  save();applyScale();flash(`Display size ${Math.round(uiScale().mult*100)}%`)});
+function cssTop(el){let t=0;while(el){t+=el.offsetTop;el=el.offsetParent}return t}
+function sizePanes(){
+  const el=$('pTabs');if(!el)return;
+  const narrow=!document.documentElement.classList.contains('scaled')&&innerWidth<700,w=Math.max(200,el.clientWidth-26);
+  const viewH=document.documentElement.clientHeight/(DESKTOP?1:webZoom);  // CSS pixels: Electron zooms the viewport itself, the browser uses CSS zoom
+  const tabsH=(document.querySelector('.ptabs')||{offsetHeight:50}).offsetHeight+14;
+  let h;
+  if(narrow)h=Math.max(380,Math.min(520,Math.round(viewH*.62)));
+  else h=Math.round(viewH-cssTop(el)-tabsH-16);
+  h=Math.max(narrow?380:360,h);
+  el.style.setProperty('--paneH',h+'px');el.style.setProperty('--mapH',Math.max(200,h-84)+'px');
+  if(curPane==='dx')bsRender();if(curPane==='map')queueMap();
+  // how tall the page must be at the design width: when the window is wide but short, scaling follows the height instead
+  const nh=Math.round(cssTop(el)+tabsH+16+MIN_PANE);if(document.documentElement.classList.contains('scaled')&&Math.abs(nh-needH)>24){needH=nh;applyScale()}
+}
+let spQ=false;const sizeSoon=()=>{if(spQ)return;spQ=true;requestAnimationFrame(()=>{spQ=false;sizePanes()})};
+window.addEventListener('resize',()=>{if(!DESKTOP)applyScale();else sizeSoon()});
+if(window.ResizeObserver){const ro=new ResizeObserver(sizeSoon);['main','header','settingsBox','fdSec','ctSec','parkFinder'].forEach(id=>{const x=id==='main'||id==='header'?document.querySelector(id):$(id);if(x)ro.observe(x)})}
 
 /* ---------- contact map (offline: Natural Earth 1:50m land and borders, US states) ---------- */
 const BANDCOL={'160m':'#7b3f9e','80m':'#8e44ad','60m':'#5b2c6f','40m':'#2e86de','30m':'#17a2b8','20m':'#e03131','17m':'#e8590c','15m':'#f59f00','12m':'#94b800','10m':'#2b8a3e','6m':'#c2255c','2m':'#495057','1.25m':'#868e96','70cm':'#343a40'};
@@ -2162,7 +2193,7 @@ try{const lc=await DB.get('lookups');if(lc&&typeof lc==='object')lkCache=lc}catc
   if(S.rig==='on')setRig('','Connecting to rig helper…');else if(S.rig==='serial')serConnect(false);
   applyTheme();wxResume();cfgLoad();fdLoadRules();ctLoad();shConfig();
   if(DESKTOP){dxLoadList();if(S.dx.auto&&S.dx.host)dxConnect(true)}
-  showPane('log');applyFold();sizePanes();
+  showPane('log');applyFold();applyScale();
   if(!S.call)$('settingsBox').open=true;
   setMode(S.mode||'log');clearForm();
   try{if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}
