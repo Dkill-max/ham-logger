@@ -196,7 +196,7 @@ html.scaled .pfsec{max-width:none;width:calc(100% - 48px)}html.scaled .ptabsec{p
     <button data-m="fd" aria-pressed="false">Field Day</button>
     <button data-m="ct" aria-pressed="false">Contest</button>
   </div>
-  <div class="zoomctl" role="group" aria-label="Text size"><button type="button" id="zOut" aria-label="Smaller text">A−</button><span id="zPct">100%</span><button type="button" id="zIn2" aria-label="Larger text">A+</button></div>
+  <div class="zoomctl" role="group" aria-label="Text size"><button type="button" id="txtSmaller" aria-label="Smaller text">A−</button><span id="zPct">100%</span><button type="button" id="zIn2" aria-label="Larger text">A+</button></div>
   <div class="clock"><b id="utc">--:--:--</b><span id="utcd">UTC</span></div>
 </header>
 
@@ -2023,7 +2023,7 @@ function applyScale(){
 }
 $('s_scale').onchange=()=>{S.uiScale=$('s_scale').value;save();applyScale()};
 if(DESKTOP&&window.desktop.onScaleStep)window.desktop.onScaleStep(zoomStep);
-$('zOut').onclick=()=>zoomStep(-1);$('zIn2').onclick=()=>zoomStep(1);$('zPct').onclick=()=>zoomStep(0);$('zPct').title='Back to 100%';
+$('txtSmaller').onclick=()=>zoomStep(-1);$('zIn2').onclick=()=>zoomStep(1);$('zPct').onclick=()=>zoomStep(0);$('zPct').title='Back to 100%';
 function cssTop(el){let t=0;while(el){t+=el.offsetTop;el=el.offsetParent}return t}
 function sizePanes(){
   const el=$('pTabs');if(!el)return;

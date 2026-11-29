@@ -122,7 +122,10 @@ function applyZoom() {
   if (!win || win.isDestroyed()) return;
   const [w, h] = win.getContentSize();
   const z = uiScale.fit ? Math.max(0.4, Math.min(3, Math.min(w / DESIGN_WIDTH, Math.max(h / uiScale.needH, uiScale.minRead)) * uiScale.mult)) : uiScale.mult;
-  win.webContents.setZoomFactor(Math.round(z * 1000) / 1000);
+  const zr = Math.round(z * 1000) / 1000;
+  if (process.env.NEM_DEBUG_ZOOM) console.log('applyZoom', w, h, zr);
+  if (Math.abs(win.webContents.getZoomFactor() - zr) < 0.002) return;  // nothing to change: never re-apply the same zoom
+  win.webContents.setZoomFactor(zr);
 }
 ipcMain.handle('ui:scale', (e, s) => {
   const m = Number(s && s.mult);
