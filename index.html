@@ -167,7 +167,7 @@ input.fromrig{border-color:var(--ok)}.lk{margin:0 0 10px;padding:8px 10px;border
     <div class="actions">
       <button class="b p" type="submit" id="saveBtn">Log QSO (Enter)</button>
       <button class="b" type="button" id="clearBtn">Clear (Esc)</button>
-      <span class="hint">Leave date and time empty to use the current UTC time.</span>
+      <span class="hint" id="dtHint"></span>
     </div>
   </form>
 
@@ -230,12 +230,18 @@ const DB={db:null,mem:{},
   set(k,v){this.mem[k]=v;if(!this.db)return;try{this.db.transaction('kv','readwrite').objectStore('kv').put(v,k)}catch(e){}}};
 
 let Q=[],S={call:'W4NEM',op:'W4NEM',grid:'',pwr:'',fdclass:'',fdsect:'',mode:'log',mypark:'',rig:'',righost:'http://127.0.0.1:8073',cat:'icom',civ:'94',baud:'',stop:'1',lksvc:'',lkuser:'',lkpass:'',last:{freq:'',band:'',mode:'SSB'}};
-let editId=null,lastDeleted=null,showAll=false;
+let editId=null,lastDeleted=null,showAll=false,autoDT=true;
 const save=()=>{DB.set('qsos',Q);DB.set('settings',S)};
 
 /* ---------- clock ---------- */
-const tick=()=>{const d=new Date().toISOString();$('utc').textContent=d.slice(11,19);$('utcd').textContent=d.slice(0,10)+' UTC'};
+const tick=()=>{const d=new Date().toISOString();$('utc').textContent=d.slice(11,19);$('utcd').textContent=d.slice(0,10)+' UTC';fillNow()};
 setInterval(tick,1000);tick();
+/* date/time boxes follow the computer clock (UTC) until you type in them */
+function fillNow(){if(!autoDT)return;const n=nowUTC();if($('date').value!==n.date)$('date').value=n.date;if($('time').value!==n.time)$('time').value=n.time}
+function setAuto(on){autoDT=on;fillNow();
+  $('dtHint').innerHTML=on?'Date and time follow your computer clock (UTC).':'Manual date/time for this QSO. <button type="button" class="b" id="dtNow" style="min-height:36px;padding:4px 10px">Use current time</button>';
+  const b=document.getElementById('dtNow');if(b)b.onclick=()=>{setAuto(true);check()}}
+['date','time'].forEach(id=>$(id).addEventListener('input',()=>{if(autoDT)setAuto(false)}));
 
 /* ---------- mode tabs ---------- */
 const setMode=m=>{S.mode=m;document.body.dataset.mode=m;document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===m));$('expAct').style.display=m==='pota'?'':'none';save();check();renderSide()};
@@ -557,7 +563,7 @@ function clearForm(keepRadio=true){
   ['call','park','cls','sect','name','qth','grid','date','time','comment'].forEach(id=>$(id).value='');
   if(keepRadio){$('freq').value=S.last.freq||'';$('band').value=S.last.band||'';$('mode').value=S.last.mode||'SSB'}
   $('rsts').value=defRST(val('mode'));$('rstr').value=defRST(val('mode'));
-  rigLast='';lk=null;showLk();check();renderRows();$('call').focus();
+  setAuto(true);rigLast='';lk=null;showLk();check();renderRows();$('call').focus();
 }
 $('clearBtn').onclick=()=>clearForm();
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&document.activeElement.closest('#entry')){e.preventDefault();clearForm()}});
@@ -574,7 +580,7 @@ function current(){
   if(t.length===3)t='0'+t;
   return{call:val('call'),rsts:val('rsts'),rstr:val('rstr'),freq:val('freq'),band:val('band')||bandOf(val('freq')),mode:val('mode'),
     park:val('park'),cls:val('cls'),sect:val('sect'),name:val('name'),qth:val('qth'),grid:val('grid'),comment:val('comment'),
-    date:val('date')||n.date,time:(t||n.time).slice(0,6),logmode:S.mode,mypark:S.mode==='pota'?val('mypark'):'',
+    date:autoDT?n.date:(val('date')||n.date),time:autoDT?n.time:(t||n.time).slice(0,6),logmode:S.mode,mypark:S.mode==='pota'?val('mypark'):'',
     mycall:S.call,op:S.op,mygrid:S.grid,pwr:S.pwr,stx:S.mode==='fd'?`${S.fdclass} ${S.fdsect}`.trim():'',...lkFields(val('call'))};
 }
 function check(){
@@ -645,7 +651,7 @@ function renderRows(){
 $('search').oninput=()=>{showAll=false;renderRows()};
 $('rows').onclick=e=>{
   const ed=e.target.dataset.e,dl=e.target.dataset.d;
-  if(ed){const q=Q.find(x=>x.id===ed);editId=ed;F.forEach(k=>$(k).value=q[k]||'');$('mypark').value=q.mypark||S.mypark;setModeQuiet(q.logmode);
+  if(ed){const q=Q.find(x=>x.id===ed);editId=ed;setAuto(false);F.forEach(k=>$(k).value=q[k]||'');$('mypark').value=q.mypark||S.mypark;setModeQuiet(q.logmode);
     $('formTitle').textContent=`Editing ${q.call}`;$('saveBtn').textContent='Save changes';renderRows();check();$('call').focus();scrollTo({top:0,behavior:'smooth'})}
   if(dl){const i=Q.findIndex(x=>x.id===dl);lastDeleted=Q.splice(i,1)[0];save();renderRows();renderSide();toast(`Deleted ${lastDeleted.call}`,true)}
 };
