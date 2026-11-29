@@ -1,5 +1,5 @@
 // Offline cache for W4NEM Logger. Bump VERSION when you change files.
-const VERSION = 'logger-v1';
+const VERSION = 'logger-v2';
 const FILES = ['./', './index.html', './manifest.json', './icon.svg'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(VERSION).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));

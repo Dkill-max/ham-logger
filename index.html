@@ -69,13 +69,16 @@ details summary{cursor:pointer;font-weight:600;padding:10px 0;min-height:44px}
 .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;display:none;gap:12px;align-items:center;z-index:9;font-weight:600}
 .toast.show{display:flex}.toast button{background:none;border:1px solid currentColor;color:inherit;border-radius:6px;padding:6px 10px;cursor:pointer;font:inherit}
 .store{font-size:13px}.store.on{color:var(--ok)}.store.off{color:var(--warn)}
+.rig{display:block;font-size:13px;color:var(--mute)}.rig::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--rule);margin-right:6px;vertical-align:1px}
+.rig.ok{color:var(--ok)}.rig.ok::before{background:var(--ok)}.rig.err{color:var(--warn)}.rig.err::before{background:var(--warn)}
+input.fromrig{border-color:var(--ok)}.rig[hidden]{display:none}
 @media(prefers-reduced-motion:reduce){.meter i{transition:none}}
 @media(max-width:600px){table{font-size:13px}.logbar input{width:100%}.clock{margin-left:0;text-align:left}}
 </style>
 </head>
 <body data-mode="log">
 <header>
-  <div><div class="me" id="meCall">W4NEM</div><span class="store" id="store">Checking storage…</span></div>
+  <div><div class="me" id="meCall">W4NEM</div><span class="store" id="store">Checking storage…</span><span class="rig" id="rigStat" hidden></span></div>
   <div class="tabs" role="group" aria-label="Logging mode">
     <button data-m="log" aria-pressed="true">General log</button>
     <button data-m="pota" aria-pressed="false">POTA</button>
@@ -93,7 +96,10 @@ details summary{cursor:pointer;font-weight:600;padding:10px 0;min-height:44px}
     <label>Power (W)<input id="s_pwr" inputmode="decimal" placeholder="100"></label>
     <label>FD my class<input id="s_fdclass" class="mono" placeholder="1D"></label>
     <label>FD my section<input id="s_fdsect" class="mono" placeholder="SFL"></label>
+    <label>Rig control<select id="s_rig"><option value="">Off</option><option value="on">On (rig helper)</option></select></label>
+    <label>Rig helper address<input id="s_righost" class="mono" placeholder="http://127.0.0.1:8073"></label>
   </div>
+  <p class="hint">Rig control needs the rig helper running on this computer — see <a href="https://github.com/Dkill-max/ham-logger/tree/main/helper">helper setup</a>. If the browser asks to allow access to devices on your local network, choose Allow.</p>
 </details>
 
 <main>
@@ -167,7 +173,7 @@ const DB={db:null,mem:{},
   get(k){return new Promise(res=>{if(!this.db)return res(this.mem[k]);try{const r=this.db.transaction('kv').objectStore('kv').get(k);r.onsuccess=()=>res(r.result);r.onerror=()=>res(this.mem[k])}catch(e){res(this.mem[k])}})},
   set(k,v){this.mem[k]=v;if(!this.db)return;try{this.db.transaction('kv','readwrite').objectStore('kv').put(v,k)}catch(e){}}};
 
-let Q=[],S={call:'W4NEM',op:'W4NEM',grid:'',pwr:'',fdclass:'',fdsect:'',mode:'log',mypark:'',last:{freq:'',band:'',mode:'SSB'}};
+let Q=[],S={call:'W4NEM',op:'W4NEM',grid:'',pwr:'',fdclass:'',fdsect:'',mode:'log',mypark:'',rig:'',righost:'http://127.0.0.1:8073',last:{freq:'',band:'',mode:'SSB'}};
 let editId=null,lastDeleted=null,showAll=false;
 const save=()=>{DB.set('qsos',Q);DB.set('settings',S)};
 
@@ -181,6 +187,44 @@ document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>setMode(b.dat
 
 /* ---------- settings ---------- */
 ['call','op','grid','pwr','fdclass','fdsect'].forEach(k=>{const el=$('s_'+k);el.oninput=()=>{S[k]=['call','op','grid','fdclass','fdsect'].includes(k)?el.value.toUpperCase().trim():el.value.trim();$('meCall').textContent=S.call||'MY CALL';save();renderSide()}});
+
+/* ---------- rig control (talks to helper/rig_helper.py) ---------- */
+let rigBusy=false,freqTouched=false,rigLast='';
+const rigURL=()=>(S.righost||'http://127.0.0.1:8073').replace(/\/+$/,'');
+const setRig=(cls,txt)=>{const r=$('rigStat');r.hidden=!S.rig;r.className='rig '+cls;r.textContent=txt};
+$('s_rig').onchange=()=>{S.rig=$('s_rig').value;save();rigLast='';setRig('','Connecting to rig…');pollRig()};
+$('s_righost').onchange=()=>{S.righost=$('s_righost').value.trim();save();rigLast='';pollRig()};
+$('freq').addEventListener('focus',()=>freqTouched=true);
+$('freq').addEventListener('blur',()=>freqTouched=false);
+function applyRig(j){
+  if(editId||freqTouched)return;
+  const f=String(+j.freq_mhz.toFixed(4)),key=f+'|'+j.mode;
+  if(key===rigLast)return;rigLast=key;
+  $('freq').value=f;$('freq').classList.add('fromrig');
+  const b=bandOf(f);if(b)$('band').value=b;
+  let m=j.mode==='DATA'?(cat(val('mode'))==='DG'?val('mode'):'FT8'):j.mode;
+  if(MODES.includes(m)&&m!==val('mode')){$('mode').value=m;$('rsts').value=defRST(m);$('rstr').value=defRST(m)}
+  check();
+}
+async function pollRig(){
+  if(!S.rig){setRig('','');return}
+  if(rigBusy)return;rigBusy=true;
+  try{
+    const r=await fetch(rigURL()+'/status',{cache:'no-store'});const j=await r.json();
+    if(!r.ok)setRig('err',j.error||'Helper refused');
+    else if(!j.connected)setRig('err','Rig not responding — '+String(j.error||'').slice(0,60));
+    else{setRig('ok',`${j.freq_mhz.toFixed(3)} MHz ${j.mode_raw} · ${j.backend}`);applyRig(j)}
+  }catch(e){setRig('err','Rig helper not running')}
+  finally{rigBusy=false}
+}
+setInterval(pollRig,1000);
+/* typing a new frequency tunes the radio */
+$('freq').addEventListener('change',async()=>{
+  $('freq').classList.remove('fromrig');
+  const mhz=parseFloat(val('freq'));if(!S.rig||!mhz||editId)return;
+  try{const r=await fetch(rigURL()+'/freq',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({freq_mhz:mhz})});
+    if(r.ok){rigLast='';flash(`Rig tuned to ${mhz} MHz`)}else{const j=await r.json();flash('Rig: '+(j.error||'tune failed'))}}catch(e){flash('Rig helper not running')}
+});
 
 /* ---------- entry form ---------- */
 const F=['call','rsts','rstr','freq','band','mode','park','cls','sect','name','qth','grid','date','time','comment'];
@@ -196,7 +240,7 @@ function clearForm(keepRadio=true){
   ['call','park','cls','sect','name','qth','grid','date','time','comment'].forEach(id=>$(id).value='');
   if(keepRadio){$('freq').value=S.last.freq||'';$('band').value=S.last.band||'';$('mode').value=S.last.mode||'SSB'}
   $('rsts').value=defRST(val('mode'));$('rstr').value=defRST(val('mode'));
-  check();renderRows();$('call').focus();
+  rigLast='';check();renderRows();$('call').focus();
 }
 $('clearBtn').onclick=()=>clearForm();
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&document.activeElement.closest('#entry')){e.preventDefault();clearForm()}});
@@ -304,7 +348,7 @@ function adifMode(q){
   return[m,''];
 }
 function toADIF(list){
-  let out=`Exported by W4NEM Logger\n<ADIF_VER:5>3.1.4 <PROGRAMID:12>W4NEM Logger <PROGRAMVERSION:3>1.0 <CREATED_TIMESTAMP:15>${new Date().toISOString().replace(/[-:]/g,'').replace('T',' ').slice(0,15)} <EOH>\n\n`;
+  let out=`Exported by W4NEM Logger\n<ADIF_VER:5>3.1.4 <PROGRAMID:12>W4NEM Logger <PROGRAMVERSION:3>1.1 <CREATED_TIMESTAMP:15>${new Date().toISOString().replace(/[-:]/g,'').replace('T',' ').slice(0,15)} <EOH>\n\n`;
   for(const q of list){const[m,sm]=adifMode(q);
     out+=af('CALL',q.call)+af('QSO_DATE',q.date.replace(/-/g,''))+af('TIME_ON',q.time)+af('BAND',q.band)+af('FREQ',q.freq)+af('MODE',m)+af('SUBMODE',sm)
       +af('RST_SENT',q.rsts)+af('RST_RCVD',q.rstr)+af('NAME',q.name)+af('QTH',q.qth)+af('GRIDSQUARE',q.grid)+af('COMMENT',q.comment)
@@ -355,6 +399,7 @@ $('imp').onchange=async e=>{const f=e.target.files[0];if(!f)return;const recs=pa
   if(Array.isArray(q))Q=q;if(s)S={...S,...s,last:{...S.last,...(s.last||{})}};
   $('store').textContent=DB.db?'Saved on this device':'Not saving here — export ADIF before closing';$('store').className='store '+(DB.db?'on':'off');
   ['call','op','grid','pwr','fdclass','fdsect'].forEach(k=>$('s_'+k).value=S[k]||'');$('meCall').textContent=S.call||'MY CALL';$('mypark').value=S.mypark||'';
+  $('s_rig').value=S.rig||'';$('s_righost').value=S.righost||'';if(S.rig)setRig('','Connecting to rig…');
   if(!S.call)$('settingsBox').open=true;
   setMode(S.mode||'log');clearForm();
   try{if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}
