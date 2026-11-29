@@ -77,7 +77,7 @@ td.c{font:600 16px "IBM Plex Mono",monospace}td.n{font-family:"IBM Plex Mono",mo
 tr.editing td{background:color-mix(in srgb,var(--red) 10%,transparent)}
 td button{border:0;background:none;color:var(--mute);cursor:pointer;font:600 14px "IBM Plex Sans Condensed",system-ui,sans-serif;padding:8px;min-height:36px}td button:hover{color:var(--red)}
 .empty{padding:30px;text-align:center;color:var(--mute)}
-details.settings{max-width:1400px;margin:0 auto;padding:0 max(4vw,14px) 10px}
+
 details summary{cursor:pointer;font-weight:600;padding:10px 0;min-height:44px}
 .settings h3{font-size:15px;margin:18px 0 8px;padding-top:12px;border-top:1px solid var(--rule)}.settings h3:first-of-type{border:0;padding-top:0;margin-top:4px}
 body:not(.desktop) #settingsBox .dk,body:not(.desktop) .dk{display:none!important}body.desktop #settingsBox .web,body.desktop .web{display:none!important}
@@ -180,9 +180,19 @@ html.scaled body{min-width:1200px}
 .zoomctl button{border:0;background:none;color:var(--ink);font:700 18px "IBM Plex Sans Condensed",system-ui,sans-serif;min-width:44px;min-height:40px;border-radius:8px;cursor:pointer}
 .zoomctl button:hover{background:var(--bg)}.zoomctl span{font:600 15px "IBM Plex Mono",monospace;min-width:52px;text-align:center;cursor:pointer}
 header .clock{margin-left:0}
-html.scaled main,html.scaled .fdsec,html.scaled details.settings,html.scaled .ptabsec,html.scaled section.log,html.scaled .mapsec{max-width:none;padding-left:24px;padding-right:24px}
+html.scaled main,html.scaled .fdsec,html.scaled .ptabsec,html.scaled section.log,html.scaled .mapsec{max-width:none;padding-left:24px;padding-right:24px}
 html.scaled .pfsec{max-width:none;width:calc(100% - 48px)}html.scaled .ptabsec{padding-bottom:8px}html.scaled main{padding-top:16px}
 .verline{margin:14px 0 4px}.verline a{color:var(--red);font-weight:600}
+.gearbtn{border:0;background:var(--panel);color:var(--ink);width:48px;height:48px;border-radius:12px;font-size:26px;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center}
+.gearbtn:hover{color:var(--red)}.gearbtn[aria-expanded=true]{background:var(--red);color:#fff}
+body.setopen main,body.setopen .fdsec,body.setopen .ctsec,body.setopen #pTabs,body.setopen #parkFinder,body.setopen #rigBar{display:none!important}
+.setpage{max-width:1400px;margin:16px auto;padding:0 max(4vw,14px);display:grid;grid-template-columns:230px minmax(0,1fr);gap:24px}
+.setpage[hidden]{display:none}html.scaled .setpage{max-width:none;padding:0 24px}
+.setnav{display:flex;flex-direction:column;gap:4px;position:sticky;top:12px;align-self:start}
+.setnav [data-st]{border:0;background:none;color:var(--ink);text-align:left;font:600 16px "IBM Plex Sans Condensed",system-ui,sans-serif;padding:11px 14px;border-radius:10px;cursor:pointer}
+.setnav [data-st]:hover{background:var(--panel)}.setnav [data-st][aria-current=true]{background:var(--red);color:#fff}
+.setbody select{min-width:230px}.setsp{height:14px}.setbody{background:var(--panel);border-radius:14px;padding:18px 22px;min-height:360px}.setbody h2{margin:0 0 12px;font-size:22px}
+@media(max-width:760px){.setpage{grid-template-columns:1fr}.setnav{position:static;flex-direction:row;flex-wrap:wrap}.setnav [data-st]{padding:8px 10px;font-size:14px}}
 @media(prefers-reduced-motion:reduce){.meter i{transition:none}}
 @media(max-width:600px){table{font-size:13px}.logbar input{width:100%}.clock{margin-left:0;text-align:left}}
 </style>
@@ -196,75 +206,107 @@ html.scaled .pfsec{max-width:none;width:calc(100% - 48px)}html.scaled .ptabsec{p
     <button data-m="fd" aria-pressed="false">Field Day</button>
     <button data-m="ct" aria-pressed="false">Contest</button>
   </div>
-  <div class="zoomctl" role="group" aria-label="Text size"><button type="button" id="zOut" aria-label="Smaller text">A−</button><span id="zPct">100%</span><button type="button" id="zIn2" aria-label="Larger text">A+</button></div>
+  <div class="zoomctl" role="group" aria-label="Text size"><button type="button" id="txtSmaller" aria-label="Smaller text">A−</button><span id="zPct">100%</span><button type="button" id="zIn2" aria-label="Larger text">A+</button></div>
   <div class="clock"><b id="utc">--:--:--</b><span id="utcd">UTC</span></div>
+  <button type="button" class="gearbtn" id="gearBtn" aria-label="Settings" aria-expanded="false" title="Settings">⚙</button>
 </header>
 
-<details class="settings" id="settingsBox">
-  <summary>Station settings</summary>
-  <h3>Station</h3>
-  <div class="grid">
-    <label>My callsign<input id="s_call" class="mono" autocapitalize="characters"></label>
-    <label>Operator<input id="s_op" class="mono" autocapitalize="characters"></label>
-    <label>My grid<input id="s_grid" class="mono" placeholder="EL96"></label>
-    <label>Power (W)<input id="s_pwr" inputmode="decimal" placeholder="100"></label>
-    <label>Appearance<select id="s_theme"><option value="">Follow my computer</option><option value="light">Light</option><option value="dark">Dark</option></select></label>
-    <label>Display size<select id="s_scale"><option value="fit:1">Fit to window width</option><option value="fit:0.9">Fit, a little smaller</option><option value="fit:1.1">Fit, a little larger</option><option value="fit:1.2">Fit, larger</option><option value="fit:1.45">Fit, much larger</option><option value="fixed:1">Don't scale</option></select></label>
-  </div>
-  <h3>Radio</h3>
-  <div class="grid">
-    <label>Connect radio<select id="s_rig"><option value="">Off</option><option value="serial">USB cable (this browser)</option><option value="on" id="optHelper">Rig helper program</option></select></label>
-    <label class="r-ser">Radio type<select id="s_cat"><option value="icom">Icom (CI-V)</option><option value="yaesu">Yaesu (FTDX101, FT-891, FTX-1, FT-710, FT-991A)</option><option value="kenwood">Kenwood / Lab599 TX-500 / Elecraft</option></select></label>
-    <label class="r-ser r-icom">CI-V address (hex)<input id="s_civ" class="mono" list="civList" placeholder="94"></label>
-    <label class="r-ser">Baud rate<select id="s_baud"><option>4800</option><option>9600</option><option>19200</option><option>38400</option><option>57600</option><option>115200</option></select></label>
-    <label class="r-ser">Stop bits<select id="s_stop"><option>1</option><option>2</option></select></label>
-    <label class="r-help web">Rig helper address<input id="s_righost" class="mono" placeholder="http://127.0.0.1:8073"></label>
-    <label class="r-help dk">Program<select id="cfg_radio_backend"><option value="rigctld">Hamlib rigctld</option><option value="flrig">flrig</option></select></label>
-    <label class="r-help dk">Host<input id="cfg_radio_rig_host" class="mono" placeholder="127.0.0.1"></label>
-    <label class="r-help dk">Port<input id="cfg_radio_rig_port" class="mono" inputmode="numeric" placeholder="4532 / 12345"></label>
-  </div>
-  <datalist id="civList"><option value="94">IC-7300</option><option value="A2">IC-9700</option><option value="A4">IC-705</option><option value="98">IC-7610</option><option value="88">IC-7100</option><option value="AC">IC-905</option></datalist>
-  <div class="actions r-ser"><button class="b" type="button" id="serPick">Choose USB port and connect</button><span class="hint">Baud rate and CI-V address must match the radio's own menu settings. Works in Chrome or Edge.</span></div>
-  <p class="hint r-help dk">Connects through Hamlib's rigctld or flrig, so WSJT-X and Log4OM can share the radio. Start rigctld or flrig first.</p>
-  <p class="hint r-help web">The rig helper is optional — use it to share the radio with WSJT-X or Log4OM, or in browsers without USB support. See <a href="https://github.com/Dkill-max/ham-logger/tree/main/helper">helper setup</a>.</p>
-  <h3>WSJT-X / JTDX</h3>
-  <p class="hint dk">Contacts logged in WSJT-X or JTDX are added automatically. In WSJT-X open <b>File → Settings → Reporting</b> and set <b>UDP Server</b> to <span class="mono">127.0.0.1</span>, port <span class="mono">2237</span>. If Log4OM or GridTracker already uses that port, turn on WSJT-X's <b>Secondary UDP Server</b> instead, or watch the log file below.</p>
-  <div class="actions"><button class="b" type="button" id="wxPick">Watch WSJT-X log file…</button><button class="b" type="button" id="wxStop" hidden>Stop watching</button><span class="hint" id="wxMsg">Pick wsjtx_log.adi — new contacts are added as WSJT-X logs them. Linux: ~/.local/share/WSJT-X · Windows: %LOCALAPPDATA%\WSJT-X</span></div>
-  <h3>Callsign lookup</h3>
-  <div class="grid">
-    <label>Service<select id="s_lksvc"><option value="">Off</option><option value="hamqth">HamQTH</option><option value="qrz">QRZ.com</option></select></label>
-    <label>Username<input id="s_lkuser" class="mono" autocapitalize="characters"></label>
-    <label>Password<input id="s_lkpass" type="password" autocomplete="off"></label>
-  </div>
-  <p class="hint">HamQTH is free; QRZ.com needs an XML Logbook Data subscription for full details. <span class="web">Your password is kept only in this browser on this device. If the rig helper is running with lookup set up, it is used instead.</span><span class="dk">Your password is kept only on this computer.</span></p>
-  <div class="dk">
-    <h3>Logbook uploads</h3>
-    <div class="grid wide">
-      <label>QRZ Logbook API key<input id="cfg_qrz_api_key" class="mono" autocomplete="off" placeholder="ABCD-1234-…"></label>
-      <label>Club Log email<input id="cfg_clublog_email" type="email" autocomplete="off"></label>
-      <label>Club Log app password<input id="cfg_clublog_app_password" type="password" autocomplete="off"></label>
-      <label>Club Log callsign<input id="cfg_clublog_callsign" class="mono" autocapitalize="characters"></label>
-      <label>Club Log API key<input id="cfg_clublog_api_key" class="mono" autocomplete="off"></label>
-      <label>TQSL station location<input id="cfg_lotw_station_location" placeholder="Home EL96"></label>
-      <label>TQSL program (optional)<input id="cfg_lotw_tqsl" class="mono" placeholder="found automatically"></label>
-      <label>Certificate password (optional)<input id="cfg_lotw_certificate_password" type="password" autocomplete="off"></label>
+<section class="setpage" id="settingsBox" hidden aria-label="Settings">
+  <nav class="setnav" aria-label="Settings sections">
+    <button type="button" data-st="station">📍 Station</button>
+    <button type="button" data-st="radio">📻 Radio</button>
+    <button type="button" data-st="wsjt">🛰️ WSJT-X / JTDX</button>
+    <button type="button" data-st="lookup">🔎 Callsign lookup</button>
+    <button type="button" data-st="uploads" class="dk">☁️ Logbook uploads</button>
+    <button type="button" data-st="dx" class="dk">📡 DX cluster</button>
+    <button type="button" data-st="look">🎨 Appearance</button>
+    <button type="button" data-st="about">ℹ️ Updates &amp; about</button>
+    <span class="setsp"></span>
+    <button type="button" class="b p" id="setDone">Done</button>
+  </nav>
+  <div class="setbody">
+  <div class="stab" data-st="station" hidden>
+    <h2>Station</h2>
+    <div class="grid">
+      <label>My callsign<input id="s_call" class="mono" autocapitalize="characters"></label>
+      <label>Operator<input id="s_op" class="mono" autocapitalize="characters"></label>
+      <label>My grid<input id="s_grid" class="mono" placeholder="EL96"></label>
+      <label>Power (W)<input id="s_pwr" inputmode="decimal" placeholder="100"></label>
     </div>
-    <p class="hint">QRZ: Logbook → Settings → API Key (needs an XML subscription). Club Log: create an app password under Settings → App Passwords; the API key comes from the Club Log helpdesk. LoTW: install TQSL, load your certificate and make a Station Location — type its exact name here. Keys and passwords stay on this computer.</p>
   </div>
-  <div class="actions dk"><button class="b p" type="button" id="cfgSave">Save settings</button><span class="hint" id="cfgMsg"></span></div>
-  <div class="dk">
-    <h3>DX cluster</h3>
-    <div class="grid wide">
-      <label>Cluster<select id="dx_pick"></select></label>
-      <label>Address<input id="dx_host" class="mono" autocomplete="off" placeholder="dxc.example.net"></label>
-      <label>Port<input id="dx_port" class="mono" inputmode="numeric" placeholder="23"></label>
-      <label>Log in as<input id="dx_call" class="mono" autocapitalize="characters" placeholder="your call"></label>
+  <div class="stab" data-st="radio" hidden>
+    <h2>Radio</h2>
+    <div class="grid">
+      <label>Connect radio<select id="s_rig"><option value="">Off</option><option value="serial">USB cable (this browser)</option><option value="on" id="optHelper">Rig helper program</option></select></label>
+      <label class="r-ser">Radio type<select id="s_cat"><option value="icom">Icom (CI-V)</option><option value="yaesu">Yaesu (FTDX101, FT-891, FTX-1, FT-710, FT-991A)</option><option value="kenwood">Kenwood / Lab599 TX-500 / Elecraft</option></select></label>
+      <label class="r-ser r-icom">CI-V address (hex)<input id="s_civ" class="mono" list="civList" placeholder="94"></label>
+      <label class="r-ser">Baud rate<select id="s_baud"><option>4800</option><option>9600</option><option>19200</option><option>38400</option><option>57600</option><option>115200</option></select></label>
+      <label class="r-ser">Stop bits<select id="s_stop"><option>1</option><option>2</option></select></label>
+      <label class="r-help web">Rig helper address<input id="s_righost" class="mono" placeholder="http://127.0.0.1:8073"></label>
+      <label class="r-help dk">Program<select id="cfg_radio_backend"><option value="rigctld">Hamlib rigctld</option><option value="flrig">flrig</option></select></label>
+      <label class="r-help dk">Host<input id="cfg_radio_rig_host" class="mono" placeholder="127.0.0.1"></label>
+      <label class="r-help dk">Port<input id="cfg_radio_rig_port" class="mono" inputmode="numeric" placeholder="4532 / 12345"></label>
     </div>
-    <div class="actions"><label class="chk"><input type="checkbox" id="dx_auto"> Connect when the program starts</label><button class="b" type="button" id="dxConn">Connect</button><span class="hint" id="dxSetMsg"></span></div>
-    <p class="hint">Spots show in the DX cluster tab under the log entry. Some clusters ask for your name and QTH the first time — answer in the command box on the DX cluster tab.</p>
+    <datalist id="civList"><option value="94">IC-7300</option><option value="A2">IC-9700</option><option value="A4">IC-705</option><option value="98">IC-7610</option><option value="88">IC-7100</option><option value="AC">IC-905</option></datalist>
+    <div class="actions r-ser"><button class="b" type="button" id="serPick">Choose USB port and connect</button><span class="hint">Baud rate and CI-V address must match the radio's own menu settings. Works in Chrome or Edge.</span></div>
+    <p class="hint r-help dk">Connects through Hamlib's rigctld or flrig, so WSJT-X and Log4OM can share the radio. Start rigctld or flrig first.</p>
+    <p class="hint r-help web">The rig helper is optional — use it to share the radio with WSJT-X or Log4OM, or in browsers without USB support. See <a href="https://github.com/Dkill-max/ham-logger/tree/main/helper">helper setup</a>.</p>
   </div>
-  <p class="hint verline"><span id="appVer">NEM Logger</span> · <a href="#" id="fbLink">Send feedback</a> · <a href="https://github.com/Dkill-max/ham-logger/issues" target="_blank" rel="noopener">See reports</a></p>
-</details>
+  <div class="stab" data-st="wsjt" hidden>
+    <h2>WSJT-X / JTDX</h2>
+    <p class="hint dk">Contacts logged in WSJT-X or JTDX are added automatically. In WSJT-X open <b>File → Settings → Reporting</b> and set <b>UDP Server</b> to <span class="mono">127.0.0.1</span>, port <span class="mono">2237</span>. If Log4OM or GridTracker already uses that port, turn on WSJT-X's <b>Secondary UDP Server</b> instead, or watch the log file below.</p>
+    <div class="actions"><button class="b" type="button" id="wxPick">Watch WSJT-X log file…</button><button class="b" type="button" id="wxStop" hidden>Stop watching</button><span class="hint" id="wxMsg">Pick wsjtx_log.adi — new contacts are added as WSJT-X logs them. Linux: ~/.local/share/WSJT-X · Windows: %LOCALAPPDATA%\WSJT-X</span></div>
+  </div>
+  <div class="stab" data-st="lookup" hidden>
+    <h2>Callsign lookup</h2>
+    <div class="grid">
+      <label>Service<select id="s_lksvc"><option value="">Off</option><option value="hamqth">HamQTH</option><option value="qrz">QRZ.com</option></select></label>
+      <label>Username<input id="s_lkuser" class="mono" autocapitalize="characters"></label>
+      <label>Password<input id="s_lkpass" type="password" autocomplete="off"></label>
+    </div>
+    <p class="hint">HamQTH is free; QRZ.com needs an XML Logbook Data subscription for full details. <span class="web">Your password is kept only in this browser on this device. If the rig helper is running with lookup set up, it is used instead.</span><span class="dk">Your password is kept only on this computer.</span></p>
+  </div>
+  <div class="stab dk" data-st="uploads" hidden>
+    <h2>Logbook uploads</h2>
+      <div class="grid wide">
+        <label>QRZ Logbook API key<input id="cfg_qrz_api_key" class="mono" autocomplete="off" placeholder="ABCD-1234-…"></label>
+        <label>Club Log email<input id="cfg_clublog_email" type="email" autocomplete="off"></label>
+        <label>Club Log app password<input id="cfg_clublog_app_password" type="password" autocomplete="off"></label>
+        <label>Club Log callsign<input id="cfg_clublog_callsign" class="mono" autocapitalize="characters"></label>
+        <label>Club Log API key<input id="cfg_clublog_api_key" class="mono" autocomplete="off"></label>
+        <label>TQSL station location<input id="cfg_lotw_station_location" placeholder="Home EL96"></label>
+        <label>TQSL program (optional)<input id="cfg_lotw_tqsl" class="mono" placeholder="found automatically"></label>
+        <label>Certificate password (optional)<input id="cfg_lotw_certificate_password" type="password" autocomplete="off"></label>
+      </div>
+      <p class="hint">QRZ: Logbook → Settings → API Key (needs an XML subscription). Club Log: create an app password under Settings → App Passwords; the API key comes from the Club Log helpdesk. LoTW: install TQSL, load your certificate and make a Station Location — type its exact name here. Keys and passwords stay on this computer.</p>
+  </div>
+  <div class="stab dk" data-st="dx" hidden>
+    <h2>DX cluster</h2>
+      <div class="grid wide">
+        <label>Cluster<select id="dx_pick"></select></label>
+        <label>Address<input id="dx_host" class="mono" autocomplete="off" placeholder="dxc.example.net"></label>
+        <label>Port<input id="dx_port" class="mono" inputmode="numeric" placeholder="23"></label>
+        <label>Log in as<input id="dx_call" class="mono" autocapitalize="characters" placeholder="your call"></label>
+      </div>
+      <div class="actions"><label class="chk"><input type="checkbox" id="dx_auto"> Connect when the program starts</label><button class="b" type="button" id="dxConn">Connect</button><span class="hint" id="dxSetMsg"></span></div>
+      <p class="hint">Spots show in the DX cluster tab under the log entry. Some clusters ask for your name and QTH the first time — answer in the command box on the DX cluster tab.</p>
+  </div>
+  <div class="stab" data-st="look" hidden>
+    <h2>Appearance</h2>
+    <div class="grid">
+      <label>Theme<select id="s_theme"><option value="">Follow my computer</option><option value="light">Light</option><option value="dark">Dark</option></select></label>
+      <label>Display size<select id="s_scale"><option value="fit:1">Fit to window width</option><option value="fit:0.9">Fit, a little smaller</option><option value="fit:1.1">Fit, a little larger</option><option value="fit:1.2">Fit, larger</option><option value="fit:1.45">Fit, much larger</option><option value="fixed:1">Don't scale</option></select></label>
+    </div>
+    <p class="hint">Text size is also on the A− / A+ buttons at the top. In the desktop program, Ctrl + and Ctrl − work too.</p>
+  </div>
+  <div class="stab" data-st="about" hidden>
+    <h2>Updates &amp; about</h2>
+    <p class="hint verline"><span id="appVer">NEM Logger</span> · <a href="#" id="fbLink">Send feedback</a> · <a href="https://github.com/Dkill-max/ham-logger/issues" target="_blank" rel="noopener">See reports</a></p>
+    <p class="hint dk">To check for a new version now, use Help → Check for updates… in the menu. The program also checks by itself when it starts.</p>
+  </div>
+    <div class="actions dk"><button class="b p" type="button" id="cfgSave">Save settings</button><span class="hint" id="cfgMsg"></span></div>
+  </div>
+</section>
 
 <section class="fdsec" id="fdSec">
   <div class="fdhead">
@@ -742,11 +784,16 @@ function showLk(){setTimeout(()=>{try{ctPrefill()}catch(e){}},0);
 }
 function applyLk(d){
   lk=d;showLk();if(!d.found)return;
-  if(!val('name')&&d.name)$('name').value=d.name;
-  if(!val('qth')){const q=[d.city,d.state].filter(Boolean).join(', ')||d.country;if(q)$('qth').value=q}
-  if(!val('grid')&&d.grid)$('grid').value=d.grid.toUpperCase();
+  lkPut('name',d.name);
+  lkPut('qth',[d.city,d.state].filter(Boolean).join(', ')||d.country);
+  lkPut('grid',(d.grid||'').toUpperCase());
   check();
 }
+/* Name, QTH and grid filled by a lookup are remembered, so fixing a typo in the call
+   swaps them for the right station. Anything you typed yourself is never touched. */
+function lkPut(id,v,src){const e=$(id);if(!v)return;const mine=e.dataset.lk!==undefined&&e.value===e.dataset.lk;
+  if(!e.value.trim()||(mine&&!(src!=='log'&&e.dataset.lksrc==='log'))){e.value=v;e.dataset.lk=v;e.dataset.lksrc=src||'lookup'}}
+function lkUnfill(){let n=0;for(const id of ['name','qth','grid']){const e=$(id);if(e.dataset.lk&&e.value===e.dataset.lk){e.value='';n++}delete e.dataset.lk;delete e.dataset.lksrc}return n}
 function queueLookup(){
   clearTimeout(lkTimer);const c=val('call');
   if(!/^[A-Z0-9/]{3,}$/.test(c)||!/\d/.test(c)){lk=null;showLk();return}
@@ -829,7 +876,9 @@ async function doLookup(c){
 /* ---------- entry form ---------- */
 const F=['call','rsts','rstr','freq','band','mode','park','cls','sect','name','qth','grid','date','time','comment'];
 const val=id=>$(id).value.trim();
-$('call').oninput=()=>{const p=$('call').selectionStart;$('call').value=$('call').value.toUpperCase().replace(/\s/g,'');$('call').setSelectionRange(p,p);check();queueLookup()};
+let lkFor='';
+$('call').oninput=()=>{const p=$('call').selectionStart;$('call').value=$('call').value.toUpperCase().replace(/\s/g,'');$('call').setSelectionRange(p,p);
+  if(val('call')!==lkFor){lkFor=val('call');lkUnfill();if(lk&&lk.call!==lkFor&&!lk.pending){lk=null;showLk()}}check();queueLookup()};
 ['park','mypark','cls','sect','grid'].forEach(id=>$(id).addEventListener('input',()=>{$(id).value=$(id).value.toUpperCase();if(id==='mypark'){S.mypark=val('mypark');save();renderSide()}check()}));
 $('freq').oninput=()=>{const b=bandOf(val('freq'));if(b&&$('band').value!=='SAT')$('band').value=b;check()};
 $('band').onchange=check;
@@ -837,7 +886,7 @@ $('mode').onchange=()=>{const m=val('mode');$('rsts').value=defRST(m);$('rstr').
 
 function clearForm(keepRadio=true){
   editId=null;$('formTitle').textContent='New QSO';$('saveBtn').textContent='Log QSO (Enter)';
-  ['call','park','cls','sect','name','qth','grid','date','time','comment'].forEach(id=>$(id).value='');
+  ['call','park','cls','sect','name','qth','grid','date','time','comment'].forEach(id=>$(id).value='');lkUnfill();lkFor='';
   if(keepRadio){$('freq').value=S.last.freq||'';$('band').value=S.last.band||'';$('mode').value=S.last.mode||'SSB'}
   $('rsts').value=defRST(val('mode'));$('rstr').value=defRST(val('mode'));
   if(typeof ctClearRcvd==='function')ctClearRcvd();
@@ -901,7 +950,7 @@ function renderHist(call){
   $('histTitle').textContent=`${call} — ${h.length} previous QSO${h.length===1?'':'s'}`;$('hist').className='';
   if(!h.length){$('hist').innerHTML='<span class="hint">New station — first contact.</span>';return}
   const last=h.find(q=>q.name||q.qth);
-  if(last&&!editId){if(!val('name'))$('name').value=last.name||'';if(!val('qth'))$('qth').value=last.qth||'';if(!val('grid'))$('grid').value=last.grid||''}
+  if(last&&!editId){lkPut('name',last.name,'log');lkPut('qth',last.qth,'log');lkPut('grid',last.grid,'log')}
   $('hist').innerHTML=h.slice(0,6).map(q=>`<div><span class="mono">${esc(q.date)} ${esc(q.time.slice(0,4))}Z</span><span>${esc(q.band)} ${esc(q.mode)}</span><span class="hint">${esc(q.mypark||q.park||q.name)}</span></div>`).join('');
 }
 const barList=(obj)=>{const e=Object.entries(obj).sort((a,b)=>b[1]-a[1]);const m=Math.max(1,...e.map(x=>x[1]));return e.length?`<div class="bars">${e.map(([k,v])=>`<div><span>${esc(k)}</span><span><em style="width:${v/m*100}%"></em></span><span class="mono">${v}</span></div>`).join('')}</div>`:'<p class="hint">No contacts yet.</p>'};
@@ -1980,6 +2029,28 @@ $('fdNewEv').onclick=()=>{const y=nowUTC().date.slice(0,4),have=new Set(fdEvents
   S.fd.event=`ARRL-FD-${y}-${n}`;save();queueFD();renderRows();renderSide();if(S.share.role!=='off')shConfig();
   flash(`New Field Day event started (${y} · event ${n}). Switch back any time in the Event list.`)};
 
+/* ---------- Settings page: the gear at the top right ---------- */
+let setTab='station',cfgDirty=false;
+function openSettings(tab){
+  if(tab)setTab=tab;const box=$('settingsBox');
+  if(!DESKTOP&&['uploads','dx'].includes(setTab))setTab='station';
+  box.hidden=false;document.body.classList.add('setopen');$('gearBtn').setAttribute('aria-expanded','true');
+  box.querySelectorAll('.setnav [data-st]').forEach(b=>b.setAttribute('aria-current',String(b.dataset.st===setTab)));
+  box.querySelectorAll('.stab').forEach(t=>t.hidden=t.dataset.st!==setTab);
+  window.scrollTo(0,0);const f=box.querySelector(`.stab[data-st="${setTab}"] input,.stab[data-st="${setTab}"] select`);if(f&&tab)f.focus({preventScroll:true});
+}
+async function closeSettings(){
+  if(DESKTOP&&cfgDirty){cfgDirty=false;try{await cfgSave(true)}catch(e){}}
+  $('settingsBox').hidden=true;document.body.classList.remove('setopen');$('gearBtn').setAttribute('aria-expanded','false');
+  requestAnimationFrame(()=>{sizePanes();if(curPane==='map')queueMap()});
+}
+$('gearBtn').onclick=()=>$('settingsBox').hidden?openSettings():closeSettings();
+$('setDone').onclick=closeSettings;
+document.querySelector('.setnav').addEventListener('click',e=>{const b=e.target.closest('[data-st]');if(b)openSettings(b.dataset.st)});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('settingsBox').hidden){e.preventDefault();e.stopPropagation();closeSettings()}},true);
+$('settingsBox').addEventListener('input',e=>{if(/^cfg_/.test(e.target.id||''))cfgDirty=true});
+$('settingsBox').addEventListener('change',e=>{if(/^cfg_/.test(e.target.id||''))cfgDirty=true});
+
 /* ---------- version and the feedback form (a GitHub issue form, filled in with what we already know) ---------- */
 const APP_VER='1.6.5';
 let appVersion=APP_VER;
@@ -2023,7 +2094,7 @@ function applyScale(){
 }
 $('s_scale').onchange=()=>{S.uiScale=$('s_scale').value;save();applyScale()};
 if(DESKTOP&&window.desktop.onScaleStep)window.desktop.onScaleStep(zoomStep);
-$('zOut').onclick=()=>zoomStep(-1);$('zIn2').onclick=()=>zoomStep(1);$('zPct').onclick=()=>zoomStep(0);$('zPct').title='Back to 100%';
+$('txtSmaller').onclick=()=>zoomStep(-1);$('zIn2').onclick=()=>zoomStep(1);$('zPct').onclick=()=>zoomStep(0);$('zPct').title='Back to 100%';
 function cssTop(el){let t=0;while(el){t+=el.offsetTop;el=el.offsetParent}return t}
 function sizePanes(){
   const el=$('pTabs');if(!el)return;
@@ -2227,7 +2298,7 @@ try{const lc=await DB.get('lookups');if(lc&&typeof lc==='object')lkCache=lc}catc
   applyTheme();wxResume();cfgLoad();fdLoadRules();ctLoad();shConfig();
   if(DESKTOP){dxLoadList();if(S.dx.auto&&S.dx.host)dxConnect(true)}
   showPane('log');applyFold();applyScale();
-  if(!S.call)$('settingsBox').open=true;
+  if(!S.call)openSettings('station');
   setMode(S.mode||'log');clearForm();
   try{if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}
 })();
