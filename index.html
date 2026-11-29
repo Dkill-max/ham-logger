@@ -104,7 +104,7 @@ input.fromrig{border-color:var(--ok)}.lk{margin:0 0 10px;padding:8px 10px;border
 </head>
 <body data-mode="log">
 <header>
-  <div><div class="me" id="meCall">W4NEM</div><span class="store" id="store">Checking storage…</span><span class="rig" id="rigStat" hidden></span></div>
+  <div><div class="me" id="appName">NEM Logger</div><span class="store" id="store">Checking storage…</span><span class="rig" id="rigStat" hidden></span></div>
   <div class="tabs" role="group" aria-label="Logging mode">
     <button data-m="log" aria-pressed="true">General log</button>
     <button data-m="pota" aria-pressed="false">POTA</button>
@@ -263,7 +263,7 @@ const DB={db:null,mem:{},
   get(k){return new Promise(res=>{if(!this.db)return res(this.mem[k]);try{const r=this.db.transaction('kv').objectStore('kv').get(k);r.onsuccess=()=>res(r.result);r.onerror=()=>res(this.mem[k])}catch(e){res(this.mem[k])}})},
   set(k,v){this.mem[k]=v;if(!this.db)return;try{this.db.transaction('kv','readwrite').objectStore('kv').put(v,k)}catch(e){}}};
 
-let Q=[],S={call:'W4NEM',op:'W4NEM',grid:'',pwr:'',fdclass:'',fdsect:'',mode:'log',mypark:'',rig:'',righost:'http://127.0.0.1:8073',cat:'icom',civ:'94',baud:'',stop:'1',lksvc:'',lkuser:'',lkpass:'',autoUp:{},last:{freq:'',band:'',mode:'SSB'}};
+let Q=[],S={call:'',op:'',grid:'',pwr:'',fdclass:'',fdsect:'',mode:'log',mypark:'',rig:'',righost:'http://127.0.0.1:8073',cat:'icom',civ:'94',baud:'',stop:'1',lksvc:'',lkuser:'',lkpass:'',autoUp:{},last:{freq:'',band:'',mode:'SSB'}};
 let editId=null,lastDeleted=null,showAll=false,autoDT=true;
 const save=()=>{DB.set('qsos',Q);DB.set('settings',S)};
 
@@ -282,7 +282,7 @@ const setMode=m=>{S.mode=m;document.body.dataset.mode=m;document.querySelectorAl
 document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>setMode(b.dataset.m));
 
 /* ---------- settings ---------- */
-['call','op','grid','pwr','fdclass','fdsect'].forEach(k=>{const el=$('s_'+k);el.oninput=()=>{S[k]=['call','op','grid','fdclass','fdsect'].includes(k)?el.value.toUpperCase().trim():el.value.trim();$('meCall').textContent=S.call||'MY CALL';save();renderSide()}});
+['call','op','grid','pwr','fdclass','fdsect'].forEach(k=>{const el=$('s_'+k);el.oninput=()=>{S[k]=['call','op','grid','fdclass','fdsect'].includes(k)?el.value.toUpperCase().trim():el.value.trim();save();renderSide()}});
 
 /* ---------- radio: USB cable in the browser (Web Serial) or the rig helper ---------- */
 let rigBusy=false,freqTouched=false,rigLast='';
@@ -927,7 +927,7 @@ $('s_grid').addEventListener('input',queueMap);
   const q=await DB.get('qsos'),s=await DB.get('settings');
   if(Array.isArray(q))Q=q;try{const lc=await DB.get('lookups');if(lc&&typeof lc==='object')lkCache=lc}catch(e){}if(s)S={...S,...s,last:{...S.last,...(s.last||{})}};
   $('store').textContent=DB.db?'Saved on this device':'Not saving here — export ADIF before closing';$('store').className='store '+(DB.db?'on':'off');
-  ['call','op','grid','pwr','fdclass','fdsect'].forEach(k=>$('s_'+k).value=S[k]||'');$('meCall').textContent=S.call||'MY CALL';$('mypark').value=S.mypark||'';
+  ['call','op','grid','pwr','fdclass','fdsect'].forEach(k=>$('s_'+k).value=S[k]||'');$('mypark').value=S.mypark||'';
   $('s_rig').value=S.rig||'';$('s_righost').value=S.righost||'';$('s_cat').value=S.cat||'icom';$('s_civ').value=S.civ||'';
   $('s_baud').value=S.baud||BAUD[S.cat||'icom'];$('s_stop').value=S.stop||'1';showRigFields();
   $('s_lksvc').value=S.lksvc||'';$('s_lkuser').value=S.lkuser||'';$('s_lkpass').value=S.lkpass||'';
