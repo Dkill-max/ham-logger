@@ -26,6 +26,7 @@ import argparse
 import collections
 import configparser
 import json
+import mimetypes
 import os
 import shutil
 import subprocess
@@ -43,7 +44,7 @@ import xmlrpc.client
 import xml.etree.ElementTree as ET
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-VERSION = "1.3"
+VERSION = "1.4"
 DEFAULT_ORIGINS = ["https://dkill-max.github.io"]
 
 # Hamlib / flrig mode names -> logger mode names
@@ -458,9 +459,11 @@ def load_lookup(cfg):
     if not service or service == "off":
         return None
     if service not in ("qrz", "hamqth"):
-        raise SystemExit(f"Unknown lookup service '{service}' - use qrz or hamqth")
+        print(f"Lookup off: unknown service '{service}' - use qrz or hamqth")
+        return None
     if not user or not pwd:
-        raise SystemExit(f"Lookup service '{service}' needs a username and password in {path}")
+        print(f"Lookup off: '{service}' needs a username and password in {path}")
+        return None
     return CallsignLookup(service, user.strip(), pwd.strip())
 
 
@@ -606,7 +609,7 @@ class Uploader:
 
 # ---------------------------------------------------------------- HTTP API
 
-def make_handler(rig, origins, wsjtx=None, lookup=None, uploader=None):
+def make_handler(rig, origins, wsjtx=None, lookup=None, uploader=None, app_dir=None):
     class Handler(BaseHTTPRequestHandler):
         server_version = f"W4NEMRigHelper/{VERSION}"
 
@@ -639,6 +642,24 @@ def make_handler(rig, origins, wsjtx=None, lookup=None, uploader=None):
             self.end_headers()
             self.wfile.write(data)
 
+        def _static(self, path):
+            """Serve the logger's own files (desktop program)."""
+            rel = urllib.parse.unquote(path).lstrip("/") or "index.html"
+            full = os.path.realpath(os.path.join(app_dir, rel))
+            if not full.startswith(os.path.realpath(app_dir) + os.sep) or not os.path.isfile(full):
+                return self._json(404, {"error": "not found"})
+            ctype = mimetypes.guess_type(full)[0] or "application/octet-stream"
+            if ctype.startswith("text/") or ctype in ("application/javascript", "application/json", "image/svg+xml"):
+                ctype += "; charset=utf-8"
+            with open(full, "rb") as f:
+                data = f.read()
+            self.send_response(200)
+            self.send_header("Content-Type", ctype)
+            self.send_header("Cache-Control", "no-cache")
+            self.send_header("Content-Length", str(len(data)))
+            self.end_headers()
+            self.wfile.write(data)
+
         def do_OPTIONS(self):
             self.send_response(204 if self._origin_ok() else 403)
             self._cors()
@@ -648,6 +669,8 @@ def make_handler(rig, origins, wsjtx=None, lookup=None, uploader=None):
             if not self._origin_ok():
                 return self._json(403, {"error": "origin not allowed"})
             path, _, query = self.path.partition("?")
+            if app_dir and path not in ("/status", "/qsos", "/lookup"):
+                return self._static(path)
             if path in ("/", "/status"):
                 with rig.lock:
                     state = dict(rig.state)
@@ -707,9 +730,10 @@ def make_handler(rig, origins, wsjtx=None, lookup=None, uploader=None):
 
 def main():
     p = argparse.ArgumentParser(description="Rig control helper for W4NEM Logger")
-    p.add_argument("--backend", choices=["rigctld", "flrig", "demo", "none"], default="rigctld",
-                   help="how to reach the radio; 'none' = WSJT-X logging only")
-    p.add_argument("--rig-host", default="127.0.0.1", help="host running rigctld/flrig (default 127.0.0.1)")
+    p.add_argument("--backend", choices=["rigctld", "flrig", "demo", "none"],
+                   help="how to reach the radio (default rigctld, or [radio] backend in config.ini); 'none' = no radio")
+    p.add_argument("--rig-host", help="host running rigctld/flrig (default 127.0.0.1)")
+    p.add_argument("--app-dir", help="serve the logger's files from this folder (used by the desktop program)")
     p.add_argument("--rig-port", type=int, help="rigctld 4532 / flrig 12345 by default")
     p.add_argument("--port", type=int, default=8073, help="port the logger connects to (default 8073)")
     p.add_argument("--interval", type=float, default=0.5, help="seconds between radio polls")
@@ -725,6 +749,14 @@ def main():
                    help="settings file with lookup and upload logins (default: config.ini next to this script)")
     a = p.parse_args()
 
+    cfg = read_config(a.config)
+    radio = cfg["radio"] if cfg.has_section("radio") else {}
+    a.backend = a.backend or (radio.get("backend") or ("none" if a.app_dir else "rigctld")).strip().lower()
+    if a.backend not in ("rigctld", "flrig", "demo", "none"):
+        a.backend = "none"
+    a.rig_host = a.rig_host or (radio.get("rig_host") or "127.0.0.1").strip()
+    if not a.rig_port and str(radio.get("rig_port", "")).strip().isdigit():
+        a.rig_port = int(radio.get("rig_port"))
     port = a.rig_port or {"rigctld": 4532, "flrig": 12345, "demo": 0, "none": 0}[a.backend]
     backend = {"rigctld": RigctldBackend, "flrig": FlrigBackend, "demo": DemoBackend,
                "none": NoRigBackend}[a.backend](a.rig_host, port)
@@ -740,12 +772,11 @@ def main():
             print(f"WSJT-X listener not started - UDP port {a.wsjtx_port} is busy ({e}).")
             print("  Another program (Log4OM, GridTracker, JTAlert) may be using it. See helper/README.md.")
 
-    cfg = read_config(a.config)
     lookup = load_lookup(cfg)
     uploader = Uploader(cfg)
 
-    origins = DEFAULT_ORIGINS + a.allow_origin
-    server = ThreadingHTTPServer(("127.0.0.1", a.port), make_handler(rig, origins, wsjtx, lookup, uploader))
+    origins = DEFAULT_ORIGINS + a.allow_origin + [f"http://127.0.0.1:{a.port}", f"http://localhost:{a.port}"]
+    server = ThreadingHTTPServer(("127.0.0.1", a.port), make_handler(rig, origins, wsjtx, lookup, uploader, a.app_dir))
     where = {"demo": "simulated radio", "none": "no radio (WSJT-X only)"}.get(
         a.backend, f"{a.backend} at {a.rig_host}:{port}")
     print(f"W4NEM rig helper {VERSION} - {where}")

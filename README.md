@@ -4,6 +4,8 @@ An offline ham radio logger that runs in any modern browser — Linux, Windows, 
 
 **Live app:** https://dkill-max.github.io/ham-logger/
 
+**Desktop program for Ubuntu:** download the `.deb` from [Releases](https://github.com/Dkill-max/ham-logger/releases), install with `sudo apt install ./W4NEM-Logger-*.deb`. Everything is built in, with no helper to run. See [desktop/README.md](desktop/README.md).
+
 ## Modes
 
 - **General log** — everyday shack logging, all bands and modes.
@@ -45,7 +47,7 @@ Open the live app, then use your browser's **Install** button (desktop Chrome/Ed
 
 ## Roadmap
 
-- Installable desktop program for Linux and Windows (Mac later)
+- Desktop program for Windows (Ubuntu version is out), Mac later
 
 Map outlines: Natural Earth 1:110m (public domain), via the world-atlas package.
 

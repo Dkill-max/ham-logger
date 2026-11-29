@@ -29,7 +29,7 @@ main{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:20px;p
 @media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}}
 .card{background:var(--panel);border-radius:12px;padding:16px;border-left:4px solid var(--red)}
 .card h2{font-size:17px;margin:0 0 10px;font-weight:700}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:10px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:10px}.grid.wide{grid-template-columns:repeat(auto-fill,minmax(190px,1fr))}
 label{display:flex;flex-direction:column;font-size:13px;color:var(--mute);font-weight:500;gap:3px}
 input,select,textarea{font:16px "IBM Plex Sans Condensed",system-ui,sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--rule);border-radius:7px;padding:9px 10px;min-height:44px;width:100%}
 input:focus,select:focus,textarea:focus,button:focus-visible{outline:2px solid var(--red);outline-offset:1px}
@@ -66,6 +66,7 @@ td button{border:0;background:none;color:var(--mute);cursor:pointer;font:600 14p
 details.settings{max-width:1400px;margin:0 auto;padding:0 max(4vw,14px) 10px}
 details summary{cursor:pointer;font-weight:600;padding:10px 0;min-height:44px}
 .settings h3{font-size:15px;margin:18px 0 8px;padding-top:12px;border-top:1px solid var(--rule)}.settings h3:first-of-type{border:0;padding-top:0;margin-top:4px}
+body:not(.desktop) #settingsBox .dk,body:not(.desktop) .dk{display:none!important}body.desktop #settingsBox .web,body.desktop .web{display:none!important}
 .r-ser,.r-help,.r-icom{display:none!important}#settingsBox[data-rig=serial] .r-ser{display:flex!important}#settingsBox[data-rig=serial]:not([data-cat=icom]) .r-icom{display:none!important}#settingsBox[data-rig=on] .r-help{display:flex!important}#settingsBox[data-rig=on] p.r-help,#settingsBox[data-rig=serial] p.r-ser{display:block!important}
 .upbox{background:var(--panel);border-radius:12px;padding:14px 16px;margin:0 0 14px;border-left:4px solid var(--red)}.upbox h3{margin:0 0 8px;font-size:17px}
 .uprow{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1.6fr) auto auto;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--rule)}
@@ -125,17 +126,22 @@ input.fromrig{border-color:var(--ok)}.lk{margin:0 0 10px;padding:8px 10px;border
   </div>
   <h3>Radio</h3>
   <div class="grid">
-    <label>Connect radio<select id="s_rig"><option value="">Off</option><option value="serial">USB cable (this browser)</option><option value="on">Rig helper program</option></select></label>
+    <label>Connect radio<select id="s_rig"><option value="">Off</option><option value="serial">USB cable (this browser)</option><option value="on" id="optHelper">Rig helper program</option></select></label>
     <label class="r-ser">Radio type<select id="s_cat"><option value="icom">Icom (CI-V)</option><option value="yaesu">Yaesu (FTDX101, FT-891, FTX-1, FT-710, FT-991A)</option><option value="kenwood">Kenwood / Lab599 TX-500 / Elecraft</option></select></label>
     <label class="r-ser r-icom">CI-V address (hex)<input id="s_civ" class="mono" list="civList" placeholder="94"></label>
     <label class="r-ser">Baud rate<select id="s_baud"><option>4800</option><option>9600</option><option>19200</option><option>38400</option><option>57600</option><option>115200</option></select></label>
     <label class="r-ser">Stop bits<select id="s_stop"><option>1</option><option>2</option></select></label>
-    <label class="r-help">Rig helper address<input id="s_righost" class="mono" placeholder="http://127.0.0.1:8073"></label>
+    <label class="r-help web">Rig helper address<input id="s_righost" class="mono" placeholder="http://127.0.0.1:8073"></label>
+    <label class="r-help dk">Program<select id="cfg_radio_backend"><option value="rigctld">Hamlib rigctld</option><option value="flrig">flrig</option></select></label>
+    <label class="r-help dk">Host<input id="cfg_radio_rig_host" class="mono" placeholder="127.0.0.1"></label>
+    <label class="r-help dk">Port<input id="cfg_radio_rig_port" class="mono" inputmode="numeric" placeholder="4532 / 12345"></label>
   </div>
   <datalist id="civList"><option value="94">IC-7300</option><option value="A2">IC-9700</option><option value="A4">IC-705</option><option value="98">IC-7610</option><option value="88">IC-7100</option><option value="AC">IC-905</option></datalist>
   <div class="actions r-ser"><button class="b" type="button" id="serPick">Choose USB port and connect</button><span class="hint">Baud rate and CI-V address must match the radio's own menu settings. Works in Chrome or Edge.</span></div>
-  <p class="hint r-help">The rig helper is optional — use it to share the radio with WSJT-X or Log4OM, or in browsers without USB support. See <a href="https://github.com/Dkill-max/ham-logger/tree/main/helper">helper setup</a>.</p>
+  <p class="hint r-help dk">Connects through Hamlib's rigctld or flrig, so WSJT-X and Log4OM can share the radio. Start rigctld or flrig first.</p>
+  <p class="hint r-help web">The rig helper is optional — use it to share the radio with WSJT-X or Log4OM, or in browsers without USB support. See <a href="https://github.com/Dkill-max/ham-logger/tree/main/helper">helper setup</a>.</p>
   <h3>WSJT-X / JTDX</h3>
+  <p class="hint dk">Contacts logged in WSJT-X or JTDX are added automatically. In WSJT-X open <b>File → Settings → Reporting</b> and set <b>UDP Server</b> to <span class="mono">127.0.0.1</span>, port <span class="mono">2237</span>. If Log4OM or GridTracker already uses that port, turn on WSJT-X's <b>Secondary UDP Server</b> instead, or watch the log file below.</p>
   <div class="actions"><button class="b" type="button" id="wxPick">Watch WSJT-X log file…</button><button class="b" type="button" id="wxStop" hidden>Stop watching</button><span class="hint" id="wxMsg">Pick wsjtx_log.adi — new contacts are added as WSJT-X logs them. Linux: ~/.local/share/WSJT-X · Windows: %LOCALAPPDATA%\WSJT-X</span></div>
   <h3>Callsign lookup</h3>
   <div class="grid">
@@ -143,7 +149,22 @@ input.fromrig{border-color:var(--ok)}.lk{margin:0 0 10px;padding:8px 10px;border
     <label>Username<input id="s_lkuser" class="mono" autocapitalize="characters"></label>
     <label>Password<input id="s_lkpass" type="password" autocomplete="off"></label>
   </div>
-  <p class="hint">HamQTH is free; QRZ.com needs an XML Logbook Data subscription for full details. Your password is kept only in this browser on this device. If the rig helper is running with lookup set up, it is used instead.</p>
+  <p class="hint">HamQTH is free; QRZ.com needs an XML Logbook Data subscription for full details. <span class="web">Your password is kept only in this browser on this device. If the rig helper is running with lookup set up, it is used instead.</span><span class="dk">Your password is kept only on this computer.</span></p>
+  <div class="dk">
+    <h3>Logbook uploads</h3>
+    <div class="grid wide">
+      <label>QRZ Logbook API key<input id="cfg_qrz_api_key" class="mono" autocomplete="off" placeholder="ABCD-1234-…"></label>
+      <label>Club Log email<input id="cfg_clublog_email" type="email" autocomplete="off"></label>
+      <label>Club Log app password<input id="cfg_clublog_app_password" type="password" autocomplete="off"></label>
+      <label>Club Log callsign<input id="cfg_clublog_callsign" class="mono" autocapitalize="characters"></label>
+      <label>Club Log API key<input id="cfg_clublog_api_key" class="mono" autocomplete="off"></label>
+      <label>TQSL station location<input id="cfg_lotw_station_location" placeholder="Home EL96"></label>
+      <label>TQSL program (optional)<input id="cfg_lotw_tqsl" class="mono" placeholder="found automatically"></label>
+      <label>Certificate password (optional)<input id="cfg_lotw_certificate_password" type="password" autocomplete="off"></label>
+    </div>
+    <p class="hint">QRZ: Logbook → Settings → API Key (needs an XML subscription). Club Log: create an app password under Settings → App Passwords; the API key comes from the Club Log helpdesk. LoTW: install TQSL, load your certificate and make a Station Location — type its exact name here. Keys and passwords stay on this computer.</p>
+  </div>
+  <div class="actions dk"><button class="b p" type="button" id="cfgSave">Save settings</button><span class="hint" id="cfgMsg"></span></div>
 </details>
 
 <main>
@@ -225,6 +246,7 @@ input.fromrig{border-color:var(--ok)}.lk{margin:0 0 10px;padding:8px 10px;border
 <script>
 {
 const $=id=>document.getElementById(id);
+const DESKTOP=!!window.desktop;if(DESKTOP)document.body.classList.add('desktop');
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const BANDS=[['160m',1.8,2],['80m',3.5,4],['60m',5.33,5.41],['40m',7,7.3],['30m',10.1,10.15],['20m',14,14.35],['17m',18.068,18.168],['15m',21,21.45],['12m',24.89,24.99],['10m',28,29.7],['6m',50,54],['2m',144,148],['1.25m',222,225],['70cm',420,450],['33cm',902,928],['23cm',1240,1300]];
 const MODES=['SSB','CW','FT8','FT4','FM','AM','RTTY','PSK31','JS8','DSTAR','DMR'];
@@ -264,7 +286,7 @@ document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>setMode(b.dat
 
 /* ---------- radio: USB cable in the browser (Web Serial) or the rig helper ---------- */
 let rigBusy=false,freqTouched=false,rigLast='';
-const rigURL=()=>(S.righost||'http://127.0.0.1:8073').replace(/\/+$/,'');
+const rigURL=()=>DESKTOP?'':(S.righost||'http://127.0.0.1:8073').replace(/\/+$/,'');
 const setRig=(cls,txt)=>{const r=$('rigStat');r.hidden=!txt;r.className='rig '+cls;r.textContent=txt};
 const showRigFields=()=>{$('settingsBox').dataset.rig=S.rig||'';$('settingsBox').dataset.cat=S.cat||'icom'};
 const BAUD={icom:'115200',yaesu:'38400',kenwood:'9600'};
@@ -381,18 +403,20 @@ if('serial' in navigator)navigator.serial.addEventListener('disconnect',e=>{if(e
 
 /* --- rig helper program (optional) --- */
 async function pollRig(){
-  if(S.rig!=='on')return;
+  if(S.rig!=='on'&&!DESKTOP)return;   // the desktop program always has its engine running
   if(rigBusy)return;rigBusy=true;
   try{
     const r=await fetch(rigURL()+'/status',{cache:'no-store'});const j=await r.json();
     helperLookup=r.ok?j.lookup:null;helperUploads=r.ok?(j.uploads||{}):{};if(!$('upBox').hidden)renderUp();
-    const wx=(j.wsjtx?' · WSJT-X linked':'')+(j.lookup?' · '+String(j.lookup).toUpperCase():'');
-    if(!r.ok)setRig('err',j.error||'Helper refused');
-    else if(j.rig===false)setRig('ok','Helper running — no rig'+wx);
-    else if(!j.connected)setRig('err','Rig not responding — '+String(j.error||'').slice(0,60)+wx);
-    else{setRig('ok',`${j.freq_mhz.toFixed(3)} MHz ${j.mode_raw} · ${j.backend}${wx}`);applyRig(j)}
+    if(S.rig==='on'){
+      const wx=(j.wsjtx?' · WSJT-X linked':'')+(j.lookup?' · '+String(j.lookup).toUpperCase():'');
+      if(!r.ok)setRig('err',j.error||'Helper refused');
+      else if(j.rig===false)setRig('ok',(DESKTOP?'No radio program selected':'Helper running — no rig')+wx);
+      else if(!j.connected)setRig('err',(DESKTOP?`Can't reach ${j.backend} — `:'Rig not responding — ')+String(j.error||'').slice(0,60)+wx);
+      else{setRig('ok',`${j.freq_mhz.toFixed(3)} MHz ${j.mode_raw} · ${j.backend}${wx}`);applyRig(j)}
+    }
     if(r.ok&&j.wsjtx)await pullWsjtx(j.wsjtx);
-  }catch(e){helperLookup=null;helperUploads={};setRig('err','Rig helper not running')}
+  }catch(e){helperLookup=null;helperUploads={};if(S.rig==='on')setRig('err',DESKTOP?'Logger engine is restarting…':'Rig helper not running')}
   finally{rigBusy=false}
 }
 setInterval(pollRig,1000);
@@ -546,7 +570,7 @@ async function directLookup(call){
 async function doLookup(c){
   const hit=lkCache[c];
   if(hit){applyLk({...hit,cached:true});return}
-  const useHelper=S.rig==='on'&&helperLookup;
+  const useHelper=(S.rig==='on'||DESKTOP)&&helperLookup;
   if(!useHelper&&!(S.lksvc&&S.lkuser&&S.lkpass))return;
   lk={call:c,pending:true};showLk();
   let d;
@@ -747,14 +771,15 @@ async function helperPing(){
   catch(e){helperUploads={}}
   if(!$('upBox').hidden)renderUp();
 }
-setInterval(()=>{if(S.rig!=='on'&&(!$('upBox').hidden||Object.values(S.autoUp||{}).some(Boolean)))helperPing()},5000);
+setInterval(()=>{if(S.rig!=='on'&&!DESKTOP&&(!$('upBox').hidden||Object.values(S.autoUp||{}).some(Boolean)))helperPing()},5000);
 function renderUp(){
   const any=Object.values(helperUploads).some(Boolean);
   $('upRows').innerHTML=UPS.map(([k,n])=>{const ready=helperUploads[k],p=pending(k).length,m=upMsg[k];
     return`<div class="uprow"><b>${n}</b><span class="st ${m?m.cls:(ready?'ok':'')}">${m?esc(m.text)+(ready&&p&&m.cls!=='err'&&!upBusy?` · ${p} not sent yet`:''):ready?`Ready · ${p} not sent yet`:'Not set up in the helper'}</span>
     <label class="chk" title="Send each new QSO as soon as it is logged"><input type="checkbox" data-auto="${k}" ${S.autoUp&&S.autoUp[k]?'checked':''} ${ready?'':'disabled'}> Auto</label>
     <button class="b p" data-up="${k}" ${ready&&p&&!upBusy?'':'disabled'}>Upload ${p||''}</button></div>`}).join('');
-  $('upNote').innerHTML=any?'Uploads go through the rig helper on this computer, which keeps your keys and passwords. <b>Auto</b> sends each new QSO as soon as you log it; anything that fails stays here to retry.'
+  $('upNote').innerHTML=any?(DESKTOP?'Your keys and passwords stay on this computer.':'Uploads go through the rig helper on this computer, which keeps your keys and passwords.')+' <b>Auto</b> sends each new QSO as soon as you log it; anything that fails stays here to retry.'
+    :DESKTOP?'No logbook is set up yet. Open <b>Station settings → Logbook uploads</b>, fill in what you use and click <b>Save settings</b>.'
     :`The rig helper isn't reachable at ${esc(rigURL())}, or no logbook is set up in its config.ini. Start the helper (see <a href="https://github.com/Dkill-max/ham-logger/tree/main/helper#uploading-to-qrz-logbook-club-log-and-lotw">upload setup</a>) — this panel updates by itself.`;
 }
 $('upOpen').onclick=()=>{$('upBox').hidden=!$('upBox').hidden;if(!$('upBox').hidden){renderUp();helperPing()}};
@@ -783,6 +808,34 @@ async function uploadTo(k,list,quiet){
 async function autoUpload(list){
   if(!list.length)return;
   for(const[k]of UPS)if(S.autoUp&&S.autoUp[k])await uploadTo(k,list.filter(q=>!(q.up&&q.up[k])),true);
+}
+
+/* ---------- desktop program: settings live in the built-in engine's config.ini ---------- */
+const cfgFields=()=>[...document.querySelectorAll('[id^="cfg_"]')];
+async function cfgLoad(){
+  if(!DESKTOP)return;
+  try{const c=await window.desktop.getConfig();
+    for(const el of cfgFields()){const[sec,...k]=el.id.slice(4).split('_');el.value=(c[sec]||{})[k.join('_')]||''}
+    if(!$('cfg_radio_backend').value||$('cfg_radio_backend').value==='none')$('cfg_radio_backend').value='rigctld';
+    if((c.radio||{}).backend_choice)$('cfg_radio_backend').value=c.radio.backend_choice;
+  }catch(e){$('cfgMsg').textContent='Could not read settings: '+e.message}
+}
+async function cfgSave(quiet){
+  if(!DESKTOP)return;
+  const c={};for(const el of cfgFields()){const[sec,...k]=el.id.slice(4).split('_');(c[sec]=c[sec]||{})[k.join('_')]=el.value.trim()}
+  c.radio.backend_choice=c.radio.backend;if(S.rig!=='on')c.radio.backend='none';
+  c.clublog.callsign=(c.clublog.callsign||'').toUpperCase();
+  c.lookup={service:S.lksvc||'off',username:S.lkuser||'',password:S.lkpass||''};
+  $('cfgMsg').textContent='Saving…';
+  try{await window.desktop.setConfig(c);$('cfgMsg').textContent='Saved.';if(!quiet)flash('Settings saved');setTimeout(()=>{$('cfgMsg').textContent=''},4000);pollRig()}
+  catch(e){$('cfgMsg').textContent='Could not save: '+e.message}
+}
+if(DESKTOP){
+  $('cfgSave').onclick=()=>cfgSave(false);
+  $('optHelper').textContent='Hamlib rigctld / flrig (shared with WSJT-X)';
+  $('s_rig').addEventListener('change',()=>cfgSave(true));
+  ['cfg_radio_backend','cfg_radio_rig_host','cfg_radio_rig_port'].forEach(id=>$(id).addEventListener('change',()=>cfgSave(true)));
+  ['s_lksvc','s_lkuser','s_lkpass'].forEach(id=>$(id).addEventListener('change',()=>cfgSave(true)));
 }
 
 /* ---------- contact map (offline world outline, Natural Earth 1:110m) ---------- */
@@ -879,7 +932,7 @@ $('s_grid').addEventListener('input',queueMap);
   $('s_baud').value=S.baud||BAUD[S.cat||'icom'];$('s_stop').value=S.stop||'1';showRigFields();
   $('s_lksvc').value=S.lksvc||'';$('s_lkuser').value=S.lkuser||'';$('s_lkpass').value=S.lkpass||'';
   if(S.rig==='on')setRig('','Connecting to rig helper…');else if(S.rig==='serial')serConnect(false);
-  wxResume();
+  wxResume();cfgLoad();
   if(!S.call)$('settingsBox').open=true;
   setMode(S.mode||'log');clearForm();
   try{if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}

@@ -1,0 +1,93 @@
+{
+  "name": "w4nem-logger",
+  "productName": "W4NEM Logger",
+  "version": "1.0.0",
+  "description": "Ham radio logger with POTA, Field Day, rig control, WSJT-X, lookups, map and QRZ/Club Log/LoTW uploads",
+  "author": "Nemury Valladares W4NEM <w4nem@users.noreply.github.com>",
+  "homepage": "https://github.com/Dkill-max/ham-logger",
+  "license": "MIT",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --linux deb AppImage --x64 --publish never"
+  },
+  "devDependencies": {
+    "electron": "45.5.0",
+    "electron-builder": "26.18.0"
+  },
+  "build": {
+    "appId": "io.github.dkill-max.w4nem-logger",
+    "productName": "W4NEM Logger",
+    "executableName": "w4nem-logger",
+    "artifactName": "W4NEM-Logger-${version}-${arch}.${ext}",
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "package.json",
+      "build/icon.png"
+    ],
+    "extraResources": [
+      {
+        "from": "../",
+        "to": "web",
+        "filter": [
+          "index.html",
+          "world.js",
+          "manifest.json",
+          "icon.svg",
+          "sw.js"
+        ]
+      },
+      {
+        "from": "../helper",
+        "to": "helper",
+        "filter": [
+          "rig_helper.py",
+          "config.example.ini"
+        ]
+      }
+    ],
+    "linux": {
+      "target": [
+        "deb",
+        "AppImage"
+      ],
+      "category": "HamRadio",
+      "icon": "build/icon.png",
+      "synopsis": "Ham radio logger for POTA, Field Day and everyday logging",
+      "desktop": {
+        "entry": {
+          "Name": "W4NEM Logger",
+          "Comment": "Ham radio logger",
+          "Categories": "HamRadio;Network;"
+        }
+      }
+    },
+    "deb": {
+      "depends": [
+        "python3",
+        "libgtk-3-0",
+        "libnotify4",
+        "libnss3",
+        "libxss1",
+        "libxtst6",
+        "xdg-utils",
+        "libatspi2.0-0",
+        "libuuid1",
+        "libsecret-1-0"
+      ],
+      "recommends": [
+        "trustedqsl"
+      ]
+    },
+    "publish": null
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Dkill-max/ham-logger.git"
+  }
+}

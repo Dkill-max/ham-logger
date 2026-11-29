@@ -1,3 +1,5 @@
 helper/config.ini
 helper/lookup.ini
 __pycache__/
+node_modules/
+dist/
