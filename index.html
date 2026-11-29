@@ -191,7 +191,7 @@ body.setopen main,body.setopen .fdsec,body.setopen .ctsec,body.setopen #pTabs,bo
 .setnav{display:flex;flex-direction:column;gap:4px;position:sticky;top:12px;align-self:start}
 .setnav [data-st]{border:0;background:none;color:var(--ink);text-align:left;font:600 16px "IBM Plex Sans Condensed",system-ui,sans-serif;padding:11px 14px;border-radius:10px;cursor:pointer}
 .setnav [data-st]:hover{background:var(--panel)}.setnav [data-st][aria-current=true]{background:var(--red);color:#fff}
-.setbody select{min-width:230px}.setbody .stack{display:flex;flex-direction:column;gap:16px;max-width:360px}.setbody .stack select{width:100%}.setsp{height:14px}.setbody{background:var(--panel);border-radius:14px;padding:18px 22px;min-height:360px}.setbody h2{margin:0 0 12px;font-size:22px}
+.setbody .grid{grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:14px 16px;max-width:1100px}.setbody .grid>label{min-width:0}.setbody .grid select,.setbody .grid input{min-width:0;width:100%}.setbody .actions{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;margin-top:14px}.setbody .stack{display:flex;flex-direction:column;gap:16px;max-width:360px}.setbody .stack select{width:100%}.setsp{height:14px}.setbody{background:var(--panel);border-radius:14px;padding:18px 22px;min-height:360px}.setbody h2{margin:0 0 12px;font-size:22px}
 @media(max-width:760px){.setpage{grid-template-columns:1fr}.setnav{position:static;flex-direction:row;flex-wrap:wrap}.setnav [data-st]{padding:8px 10px;font-size:14px}}
 @media(prefers-reduced-motion:reduce){.meter i{transition:none}}
 @media(max-width:600px){table{font-size:13px}.logbar input{width:100%}.clock{margin-left:0;text-align:left}}
