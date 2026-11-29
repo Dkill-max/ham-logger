@@ -39,7 +39,7 @@ input:focus,select:focus,textarea:focus,button:focus-visible{outline:2px solid v
 .f-pota,.f-fd{display:none}body[data-mode=pota] .f-pota,body[data-mode=fd] .f-fd{display:flex}
 .actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;align-items:center}
 button.b{font:600 15px "IBM Plex Sans Condensed",system-ui,sans-serif;border:1px solid var(--rule);background:var(--bg);color:var(--ink);border-radius:8px;padding:10px 16px;min-height:44px;cursor:pointer}
-button.p{background:var(--red);border-color:var(--red);color:#fff}
+button.p{background:var(--red);border-color:var(--red);color:#fff}button.b[disabled]{opacity:.4;cursor:not-allowed}
 .hint{font-size:13px;color:var(--mute)}
 .alert{margin-top:10px;padding:10px 12px;border-radius:8px;font-weight:600;display:none}
 .alert.show{display:block}.alert.dupe{background:color-mix(in srgb,var(--red) 15%,transparent);color:var(--red)}.alert.info{background:color-mix(in srgb,var(--warn) 15%,transparent);color:var(--warn)}
@@ -67,6 +67,12 @@ details.settings{max-width:1400px;margin:0 auto;padding:0 max(4vw,14px) 10px}
 details summary{cursor:pointer;font-weight:600;padding:10px 0;min-height:44px}
 .settings h3{font-size:15px;margin:18px 0 8px;padding-top:12px;border-top:1px solid var(--rule)}.settings h3:first-of-type{border:0;padding-top:0;margin-top:4px}
 .r-ser,.r-help,.r-icom{display:none!important}#settingsBox[data-rig=serial] .r-ser{display:flex!important}#settingsBox[data-rig=serial]:not([data-cat=icom]) .r-icom{display:none!important}#settingsBox[data-rig=on] .r-help{display:flex!important}#settingsBox[data-rig=on] p.r-help,#settingsBox[data-rig=serial] p.r-ser{display:block!important}
+.upbox{background:var(--panel);border-radius:12px;padding:14px 16px;margin:0 0 14px;border-left:4px solid var(--red)}.upbox h3{margin:0 0 8px;font-size:17px}
+.uprow{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1.6fr) auto auto;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--rule)}
+.uprow b{font-size:16px}.uprow .st{font-size:14px;color:var(--mute)}.uprow .st.ok{color:var(--ok)}.uprow .st.err{color:var(--red)}
+@media(max-width:700px){.uprow{grid-template-columns:minmax(0,1fr) auto}.uprow .st{grid-column:1/-1;order:3}}
+.badges span{display:inline-block;width:20px;height:20px;border-radius:4px;margin-right:3px;font:600 12px/20px "IBM Plex Mono",monospace;text-align:center;background:var(--rule);color:var(--mute)}
+.badges span.on{background:var(--ok);color:#fff}
 #exportBox{display:none;margin-top:10px}#exportBox.show{display:block}#exportBox textarea{height:160px;font:13px "IBM Plex Mono",monospace}
 .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;display:none;gap:12px;align-items:center;z-index:9;font-weight:600}
 .toast.show{display:flex}.toast button{background:none;border:1px solid currentColor;color:inherit;border-radius:6px;padding:6px 10px;cursor:pointer;font:inherit}
@@ -201,10 +207,16 @@ input.fromrig{border-color:var(--ok)}.lk{margin:0 0 10px;padding:8px 10px;border
     <button class="b" id="expAll">Export ADIF</button>
     <button class="b" id="expAct">Export activation</button>
     <button class="b" id="expCsv">Export CSV</button>
+    <button class="b" id="upOpen">Upload…</button>
     <label class="b" style="flex-direction:row;align-items:center;color:var(--ink);font-size:15px;font-weight:600;cursor:pointer">Import ADIF<input type="file" id="imp" accept=".adi,.adif,.txt" hidden></label>
   </div>
+  <div id="upBox" class="upbox" hidden>
+    <h3>Upload to online logbooks</h3>
+    <div id="upRows"></div>
+    <p class="hint" id="upNote"></p>
+  </div>
   <div id="exportBox"><p class="hint" id="expMsg"></p><textarea id="expText" readonly></textarea><div class="actions"><button class="b" id="copyBtn">Copy</button><button class="b" id="closeExp">Close</button></div></div>
-  <div class="scroll"><table><thead><tr><th>Date</th><th>UTC</th><th>Call</th><th>Band</th><th>Freq</th><th>Mode</th><th>Sent</th><th>Rcvd</th><th>Park / Exch</th><th>Name</th><th>Comment</th><th></th></tr></thead><tbody id="rows"></tbody></table></div>
+  <div class="scroll"><table><thead><tr><th>Date</th><th>UTC</th><th>Call</th><th>Band</th><th>Freq</th><th>Mode</th><th>Sent</th><th>Rcvd</th><th>Park / Exch</th><th>Name</th><th>Comment</th><th>Sent</th><th></th></tr></thead><tbody id="rows"></tbody></table></div>
   <div id="more"></div>
 </section>
 <div class="toast" id="toast"><span id="toastMsg"></span><button id="undo">Undo</button></div>
@@ -229,7 +241,7 @@ const DB={db:null,mem:{},
   get(k){return new Promise(res=>{if(!this.db)return res(this.mem[k]);try{const r=this.db.transaction('kv').objectStore('kv').get(k);r.onsuccess=()=>res(r.result);r.onerror=()=>res(this.mem[k])}catch(e){res(this.mem[k])}})},
   set(k,v){this.mem[k]=v;if(!this.db)return;try{this.db.transaction('kv','readwrite').objectStore('kv').put(v,k)}catch(e){}}};
 
-let Q=[],S={call:'W4NEM',op:'W4NEM',grid:'',pwr:'',fdclass:'',fdsect:'',mode:'log',mypark:'',rig:'',righost:'http://127.0.0.1:8073',cat:'icom',civ:'94',baud:'',stop:'1',lksvc:'',lkuser:'',lkpass:'',last:{freq:'',band:'',mode:'SSB'}};
+let Q=[],S={call:'W4NEM',op:'W4NEM',grid:'',pwr:'',fdclass:'',fdsect:'',mode:'log',mypark:'',rig:'',righost:'http://127.0.0.1:8073',cat:'icom',civ:'94',baud:'',stop:'1',lksvc:'',lkuser:'',lkpass:'',autoUp:{},last:{freq:'',band:'',mode:'SSB'}};
 let editId=null,lastDeleted=null,showAll=false,autoDT=true;
 const save=()=>{DB.set('qsos',Q);DB.set('settings',S)};
 
@@ -373,14 +385,14 @@ async function pollRig(){
   if(rigBusy)return;rigBusy=true;
   try{
     const r=await fetch(rigURL()+'/status',{cache:'no-store'});const j=await r.json();
-    helperLookup=r.ok?j.lookup:null;
+    helperLookup=r.ok?j.lookup:null;helperUploads=r.ok?(j.uploads||{}):{};if(!$('upBox').hidden)renderUp();
     const wx=(j.wsjtx?' · WSJT-X linked':'')+(j.lookup?' · '+String(j.lookup).toUpperCase():'');
     if(!r.ok)setRig('err',j.error||'Helper refused');
     else if(j.rig===false)setRig('ok','Helper running — no rig'+wx);
     else if(!j.connected)setRig('err','Rig not responding — '+String(j.error||'').slice(0,60)+wx);
     else{setRig('ok',`${j.freq_mhz.toFixed(3)} MHz ${j.mode_raw} · ${j.backend}${wx}`);applyRig(j)}
     if(r.ok&&j.wsjtx)await pullWsjtx(j.wsjtx);
-  }catch(e){helperLookup=null;setRig('err','Rig helper not running')}
+  }catch(e){helperLookup=null;helperUploads={};setRig('err','Rig helper not running')}
   finally{rigBusy=false}
 }
 setInterval(pollRig,1000);
@@ -402,7 +414,7 @@ function addExternal(recs,src){
     q.op=q.op||S.op;q.mygrid=q.mygrid||S.grid;q.pwr=q.pwr||S.pwr;
     if(!have.has(key(q))){Q.push(q);have.add(key(q));added.push(q.call)}
   }
-  save();
+  save();autoUpload(Q.slice(Q.length-added.length));
   if(added.length){renderRows();renderSide();flash(added.length===1?`Logged ${added[0]} from ${src}`:`Logged ${added.length} QSOs from ${src}`)}
 }
 async function pullWsjtx(w){
@@ -598,8 +610,8 @@ $('entry').onsubmit=e=>{
   if(!/^[A-Z0-9/]{3,}$/.test(c.call)){flash('Enter a valid callsign');$('call').focus();return}
   if(!c.band){flash('Enter a frequency or pick a band');$('freq').focus();return}
   if(c.logmode==='pota'&&!c.mypark){flash('Enter your park reference');$('mypark').focus();return}
-  if(editId){const i=Q.findIndex(q=>q.id===editId);Q[i]={...Q[i],...c,mycall:Q[i].mycall,op:Q[i].op,logmode:Q[i].logmode,mypark:Q[i].logmode==='pota'?c.mypark||Q[i].mypark:''};flash('QSO updated')}
-  else{Q.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),...c});flash(`Logged ${c.call}`)}
+  if(editId){const i=Q.findIndex(q=>q.id===editId);const was=Q[i].up||{};Q[i]={...Q[i],...c,up:{},mycall:Q[i].mycall,op:Q[i].op,logmode:Q[i].logmode,mypark:Q[i].logmode==='pota'?c.mypark||Q[i].mypark:''};flash('QSO updated');const eq=Q[i];setTimeout(()=>autoUpload([eq]),50)}
+  else{const nq={id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),...c,up:{}};Q.push(nq);flash(`Logged ${c.call}`);setTimeout(()=>autoUpload([nq]),50)}
   S.last={freq:c.freq,band:c.band,mode:c.mode};save();clearForm();renderSide();
 };
 document.querySelectorAll('#entry input').forEach(i=>i.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('entry').requestSubmit()}}));
@@ -643,8 +655,8 @@ function renderRows(){
   if(s)list=list.filter(q=>[q.call,q.park,q.mypark,q.name,q.qth,q.comment,q.sect].join(' ').toUpperCase().includes(s));
   $('count').textContent=`${list.length}${s?' found':' QSOs'}`;
   const shown=showAll?list:list.slice(0,200);
-  $('rows').innerHTML=shown.length?shown.map(q=>`<tr class="${q.id===editId?'editing':''}"><td class="mono">${esc(q.date)}</td><td class="mono">${esc(q.time.slice(0,4))}</td><td class="c">${esc(q.call)}</td><td>${esc(q.band)}</td><td class="n">${esc(q.freq)}</td><td>${esc(q.mode)}</td><td class="mono">${esc(q.rsts)}</td><td class="mono">${esc(q.rstr)}</td><td class="mono">${esc(q.logmode==='fd'?`${q.cls} ${q.sect}`:[q.mypark&&('@'+q.mypark),q.park].filter(Boolean).join(' ⇄ '))}</td><td>${esc(q.name)}</td><td>${esc(q.comment)}</td><td><button data-e="${esc(q.id)}">Edit</button><button data-d="${esc(q.id)}">Delete</button></td></tr>`).join('')
-    :`<tr><td colspan="12" class="empty">${s?'No matches.':'No QSOs yet — log your first contact above.'}</td></tr>`;
+  $('rows').innerHTML=shown.length?shown.map(q=>`<tr class="${q.id===editId?'editing':''}"><td class="mono">${esc(q.date)}</td><td class="mono">${esc(q.time.slice(0,4))}</td><td class="c">${esc(q.call)}</td><td>${esc(q.band)}</td><td class="n">${esc(q.freq)}</td><td>${esc(q.mode)}</td><td class="mono">${esc(q.rsts)}</td><td class="mono">${esc(q.rstr)}</td><td class="mono">${esc(q.logmode==='fd'?`${q.cls} ${q.sect}`:[q.mypark&&('@'+q.mypark),q.park].filter(Boolean).join(' ⇄ '))}</td><td>${esc(q.name)}</td><td>${esc(q.comment)}</td><td class="badges">${badges(q)}</td><td><button data-e="${esc(q.id)}">Edit</button><button data-d="${esc(q.id)}">Delete</button></td></tr>`).join('')
+    :`<tr><td colspan="13" class="empty">${s?'No matches.':'No QSOs yet — log your first contact above.'}</td></tr>`;
   $('more').innerHTML=list.length>200&&!showAll?`<p class="hint">Showing latest 200. <button class="b" id="showAll">Show all ${list.length}</button></p>`:'';
   const sa=$('showAll');if(sa)sa.onclick=()=>{showAll=true;renderRows()};
 }
@@ -671,17 +683,24 @@ function adifMode(q){
   if(m==='DSTAR')return['DIGITALVOICE','DSTAR'];if(m==='DMR')return['DIGITALVOICE','DMR'];
   return[m,''];
 }
+const ymd=d=>(d||'').replace(/-/g,'');
+function recADIF(q,forUpload){const[m,sm]=adifMode(q);let out=
+    af('CALL',q.call)+af('QSO_DATE',q.date.replace(/-/g,''))+af('TIME_ON',q.time)+af('BAND',q.band)+af('FREQ',q.freq)+af('MODE',m)+af('SUBMODE',sm)
+    +af('RST_SENT',q.rsts)+af('RST_RCVD',q.rstr)+af('NAME',q.name)+af('QTH',q.qth)+af('GRIDSQUARE',q.grid)+af('STATE',q.state)+af('CNTY',q.state&&q.county?`${q.state},${q.county}`:'')+af('COUNTRY',q.country)+af('DXCC',q.dxcc)+af('CQZ',q.cq)+af('ITUZ',q.itu)+af('COMMENT',q.comment)
+    +af('STATION_CALLSIGN',q.mycall||S.call)+af('OPERATOR',q.op)+af('MY_GRIDSQUARE',q.mygrid)+af('TX_PWR',q.pwr);
+  if(q.mypark)out+=af('MY_SIG','POTA')+af('MY_SIG_INFO',q.mypark)+af('MY_POTA_REF',q.mypark);
+  if(q.park)out+=af('SIG','POTA')+af('SIG_INFO',q.park)+af('POTA_REF',q.park);
+  if(q.logmode==='fd')out+=af('CONTEST_ID','ARRL-FD')+af('CLASS',q.cls)+af('ARRL_SECT',q.sect)+af('SRX_STRING',`${q.cls} ${q.sect}`)+af('STX_STRING',q.stx);
+  const u=q.up||{};
+  if(!forUpload){
+    if(u.qrz)out+=af('QRZCOM_QSO_UPLOAD_STATUS','Y')+af('QRZCOM_QSO_UPLOAD_DATE',ymd(u.qrz));
+    if(u.clublog)out+=af('CLUBLOG_QSO_UPLOAD_STATUS','Y')+af('CLUBLOG_QSO_UPLOAD_DATE',ymd(u.clublog));
+    if(u.lotw)out+=af('LOTW_QSL_SENT','Y')+af('LOTW_QSLSDATE',ymd(u.lotw));
+  }
+  return out+'<EOR>';
+}
 function toADIF(list){
-  let out=`Exported by W4NEM Logger\n<ADIF_VER:5>3.1.4 <PROGRAMID:12>W4NEM Logger <PROGRAMVERSION:3>2.0 <CREATED_TIMESTAMP:15>${new Date().toISOString().replace(/[-:]/g,'').replace('T',' ').slice(0,15)} <EOH>\n\n`;
-  for(const q of list){const[m,sm]=adifMode(q);
-    out+=af('CALL',q.call)+af('QSO_DATE',q.date.replace(/-/g,''))+af('TIME_ON',q.time)+af('BAND',q.band)+af('FREQ',q.freq)+af('MODE',m)+af('SUBMODE',sm)
-      +af('RST_SENT',q.rsts)+af('RST_RCVD',q.rstr)+af('NAME',q.name)+af('QTH',q.qth)+af('GRIDSQUARE',q.grid)+af('STATE',q.state)+af('CNTY',q.state&&q.county?`${q.state},${q.county}`:'')+af('COUNTRY',q.country)+af('DXCC',q.dxcc)+af('CQZ',q.cq)+af('ITUZ',q.itu)+af('COMMENT',q.comment)
-      +af('STATION_CALLSIGN',q.mycall)+af('OPERATOR',q.op)+af('MY_GRIDSQUARE',q.mygrid)+af('TX_PWR',q.pwr);
-    if(q.mypark)out+=af('MY_SIG','POTA')+af('MY_SIG_INFO',q.mypark)+af('MY_POTA_REF',q.mypark);
-    if(q.park)out+=af('SIG','POTA')+af('SIG_INFO',q.park)+af('POTA_REF',q.park);
-    if(q.logmode==='fd')out+=af('CONTEST_ID','ARRL-FD')+af('CLASS',q.cls)+af('ARRL_SECT',q.sect)+af('SRX_STRING',`${q.cls} ${q.sect}`)+af('STX_STRING',q.stx);
-    out+='<EOR>\n';}
-  return out;
+  return `Exported by W4NEM Logger\n<ADIF_VER:5>3.1.4 <PROGRAMID:12>W4NEM Logger <PROGRAMVERSION:3>2.1 <CREATED_TIMESTAMP:15>${new Date().toISOString().replace(/[-:]/g,'').replace('T',' ').slice(0,15)} <EOH>\n\n`+list.map(q=>recADIF(q)+'\n').join('');
 }
 function parseADIF(txt){
   const h=txt.search(/<eoh>/i);if(h>=0)txt=txt.slice(h+5);
@@ -696,6 +715,7 @@ function parseADIF(txt){
     return{id:Date.now().toString(36)+Math.random().toString(36).slice(2,8),call:(r.CALL||'').toUpperCase(),date:d,time:(r.TIME_ON||'').padEnd(4,'0').slice(0,6),
       freq,band:(r.BAND||bandOf(freq)).toLowerCase().replace('cm','cm'),mode,rsts:r.RST_SENT||'',rstr:r.RST_RCVD||'',name:r.NAME||'',qth:r.QTH||r.STATE||'',grid:r.GRIDSQUARE||'',
       comment:r.COMMENT||'',park:r.POTA_REF||(/POTA/i.test(r.SIG||'')?r.SIG_INFO:'')||'',mypark:mp,cls:r.CLASS||(r.SRX_STRING||'').trim().split(/\s+/)[0]||'',sect:r.ARRL_SECT||(r.SRX_STRING||'').trim().split(/\s+/)[1]||'',stx:r.STX_STRING||'',
+      up:{qrz:/^Y/i.test(r.QRZCOM_QSO_UPLOAD_STATUS||'')?(x=>x?x.replace(/(\d{4})(\d\d)(\d\d)/,'$1-$2-$3'):'')(r.QRZCOM_QSO_UPLOAD_DATE)||'imported':'',clublog:/^Y/i.test(r.CLUBLOG_QSO_UPLOAD_STATUS||'')?(x=>x?x.replace(/(\d{4})(\d\d)(\d\d)/,'$1-$2-$3'):'')(r.CLUBLOG_QSO_UPLOAD_DATE)||'imported':'',lotw:/^Y/i.test(r.LOTW_QSL_SENT||'')?(x=>x?x.replace(/(\d{4})(\d\d)(\d\d)/,'$1-$2-$3'):'')(r.LOTW_QSLSDATE)||'imported':''},
       state:r.STATE||'',country:r.COUNTRY||'',dxcc:r.DXCC||'',cq:r.CQZ||'',itu:r.ITUZ||'',county:(r.CNTY||'').split(',')[1]||'',
       mycall:(r.STATION_CALLSIGN||S.call).toUpperCase(),op:(r.OPERATOR||'').toUpperCase(),mygrid:r.MY_GRIDSQUARE||'',pwr:r.TX_PWR||'',logmode:fd?'fd':mp?'pota':'log'}}).filter(q=>q.call&&q.date);
 }
@@ -716,6 +736,54 @@ $('imp').onchange=async e=>{const f=e.target.files[0];if(!f)return;const recs=pa
   const key=q=>[q.call,q.date,q.time.slice(0,4),q.band,q.mode].join('|');const have=new Set(Q.map(key));let n=0;
   for(const r of recs)if(!have.has(key(r))){Q.push(r);have.add(key(r));n++}
   save();renderRows();renderSide();flash(`Imported ${n} of ${recs.length} QSOs${recs.length-n?` (${recs.length-n} already in log)`:''}`);e.target.value=''};
+
+/* ---------- uploads to QRZ Logbook, Club Log and LoTW (through the helper) ---------- */
+const UPS=[['qrz','QRZ Logbook','Q'],['clublog','Club Log','C'],['lotw','LoTW','L']];
+let helperUploads={},upBusy=false,upMsg={};
+const badges=q=>UPS.map(([k,n,l])=>`<span class="${q.up&&q.up[k]?'on':''}" title="${n}: ${q.up&&q.up[k]?'sent '+esc(q.up[k]):'not sent'}">${l}</span>`).join('');
+const pending=k=>Q.filter(q=>!(q.up&&q.up[k]));
+async function helperPing(){
+  try{const r=await fetch(rigURL()+'/status',{cache:'no-store'});const j=await r.json();helperUploads=r.ok?(j.uploads||{}):{};if(r.ok&&j.lookup)helperLookup=j.lookup}
+  catch(e){helperUploads={}}
+  if(!$('upBox').hidden)renderUp();
+}
+setInterval(()=>{if(S.rig!=='on'&&(!$('upBox').hidden||Object.values(S.autoUp||{}).some(Boolean)))helperPing()},5000);
+function renderUp(){
+  const any=Object.values(helperUploads).some(Boolean);
+  $('upRows').innerHTML=UPS.map(([k,n])=>{const ready=helperUploads[k],p=pending(k).length,m=upMsg[k];
+    return`<div class="uprow"><b>${n}</b><span class="st ${m?m.cls:(ready?'ok':'')}">${m?esc(m.text)+(ready&&p&&m.cls!=='err'&&!upBusy?` · ${p} not sent yet`:''):ready?`Ready · ${p} not sent yet`:'Not set up in the helper'}</span>
+    <label class="chk" title="Send each new QSO as soon as it is logged"><input type="checkbox" data-auto="${k}" ${S.autoUp&&S.autoUp[k]?'checked':''} ${ready?'':'disabled'}> Auto</label>
+    <button class="b p" data-up="${k}" ${ready&&p&&!upBusy?'':'disabled'}>Upload ${p||''}</button></div>`}).join('');
+  $('upNote').innerHTML=any?'Uploads go through the rig helper on this computer, which keeps your keys and passwords. <b>Auto</b> sends each new QSO as soon as you log it; anything that fails stays here to retry.'
+    :`The rig helper isn't reachable at ${esc(rigURL())}, or no logbook is set up in its config.ini. Start the helper (see <a href="https://github.com/Dkill-max/ham-logger/tree/main/helper#uploading-to-qrz-logbook-club-log-and-lotw">upload setup</a>) — this panel updates by itself.`;
+}
+$('upOpen').onclick=()=>{$('upBox').hidden=!$('upBox').hidden;if(!$('upBox').hidden){renderUp();helperPing()}};
+$('upRows').onclick=e=>{const k=e.target.dataset&&e.target.dataset.up;if(k)uploadTo(k,pending(k))};
+$('upRows').onchange=e=>{const k=e.target.dataset&&e.target.dataset.auto;if(!k)return;S.autoUp={...(S.autoUp||{}),[k]:e.target.checked};save()};
+async function uploadTo(k,list,quiet){
+  if(!list.length||upBusy&&!quiet)return;
+  const name=UPS.find(u=>u[0]===k)[1];if(!quiet){upBusy=true;upMsg[k]={cls:'',text:`Sending ${list.length} QSO${list.length>1?'s':''}…`};renderUp()}
+  let ok=0,dup=0,errs=[];const today=nowUTC().date;
+  try{
+    for(let i=0;i<list.length;i+=200){          // batches keep each request small
+      const chunk=list.slice(i,i+200);
+      const r=await fetch(rigURL()+'/upload',{method:'POST',headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({service:k,records:chunk.map(q=>({id:q.id,adif:recADIF(q,true)}))})});
+      const j=await r.json();if(!r.ok)throw new Error(j.error||'upload failed');
+      for(const res of j.results){const q=Q.find(x=>x.id===res.id);if(!q)continue;
+        if(res.ok){q.up={...(q.up||{}),[k]:today};ok++;if(res.dup)dup++}else errs.push(`${q.call}: ${res.error}`)}
+      save();renderRows();
+      if(!quiet){upMsg[k]={cls:'',text:`Sent ${Math.min(i+200,list.length)} of ${list.length}…`};renderUp()}
+    }
+    upMsg[k]=errs.length?{cls:'err',text:`${ok} sent, ${errs.length} failed — ${errs[0]}${errs.length>1?' …':''}`}:{cls:'ok',text:`${ok} sent${dup?` (${dup} already there)`:''} · ${today}`};
+    if(quiet&&errs.length)flash(`${name}: ${errs[0]}`);else if(quiet&&ok)flash(`Sent ${list.map(q=>q.call).join(', ')} to ${name}`);
+  }catch(e){upMsg[k]={cls:'err',text:e instanceof TypeError?'Rig helper not running':e.message};if(quiet)flash(`${name} upload failed — it will wait in Upload…`)}
+  finally{if(!quiet)upBusy=false;if(!$('upBox').hidden)renderUp()}
+}
+async function autoUpload(list){
+  if(!list.length)return;
+  for(const[k]of UPS)if(S.autoUp&&S.autoUp[k])await uploadTo(k,list.filter(q=>!(q.up&&q.up[k])),true);
+}
 
 /* ---------- contact map (offline world outline, Natural Earth 1:110m) ---------- */
 const BANDCOL={'160m':'#7b3f9e','80m':'#8e44ad','60m':'#5b2c6f','40m':'#2e86de','30m':'#17a2b8','20m':'#e03131','17m':'#e8590c','15m':'#f59f00','12m':'#94b800','10m':'#2b8a3e','6m':'#c2255c','2m':'#495057','1.25m':'#868e96','70cm':'#343a40'};

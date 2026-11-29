@@ -6,6 +6,9 @@
 - typing a new frequency in the logger and leaving the box tunes the radio
 - every contact you log in **WSJT-X** or **JTDX** shows up in the logger automatically
 - typing a callsign looks it up on **QRZ.com** or **HamQTH** and fills in name, QTH and grid
+- contacts upload to **QRZ Logbook**, **Club Log** and **LoTW**, by hand or automatically as you log
+
+All logins and keys live in one file, `config.ini`, next to the helper. Copy `config.example.ini` to `config.ini` and fill in only what you use. The file never leaves your computer, and `.gitignore` keeps it out of GitHub.
 
 The helper only answers pages from `https://dkill-max.github.io`, so other websites can't read or tune your radio.
 
@@ -90,17 +93,43 @@ Contacts take on the logger's current mode. In **POTA** mode they get your park 
 
 ## Callsign lookup (QRZ or HamQTH)
 
-1. In the `helper` folder, copy `lookup.example.ini` to `lookup.ini`.
-2. Edit `lookup.ini` and set `service` to `qrz` or `hamqth`, plus your username and password:
-   - **QRZ.com:** most fields need a QRZ **XML Logbook Data** subscription. A free account only gets limited data.
-   - **HamQTH:** free. Register at hamqth.com and use that login.
-3. Restart the helper. It prints `Callsign lookup: QRZ` (or `HAMQTH`), and the logger header shows it too.
+The logger can also look up calls by itself (Station settings → Callsign lookup). Use the helper for lookups if a service blocks lookups from web pages.
 
-When you type a callsign and pause, the logger shows the operator's name, location, grid and zones in the **Call history** card. It fills **Name**, **QTH** and **Grid** if they're empty, and saves state, county, country, DXCC and CQ/ITU zones with the QSO. Those fields go out in your ADIF exports, which helps LoTW and award tracking.
+In `config.ini`, under `[lookup]`, set `service` to `hamqth` (free) or `qrz` (needs a QRZ XML subscription for full data), plus your username and password. Restart the helper. It prints `Callsign lookup: HAMQTH`, and the logger header shows it too.
 
-- **Your password stays on this computer** in `lookup.ini`. The browser never sees it, and `.gitignore` keeps the file out of GitHub.
-- **Lookups are saved in the logger** (up to 5,000 calls), so calls you've looked up before still fill in offline or on a device without the helper.
-- **Portable calls:** for `VE3/W4NEM` or `W4NEM/KH6` the logger fills the name but leaves the location blank, since the station isn't at its home QTH. `/P`, `/M` and `/QRP` keep the home location.
+## Uploading to QRZ Logbook, Club Log and LoTW
+
+Fill in the sections you want in `config.ini` and restart the helper. It prints which logbooks are ready, for example `Log uploads: QRZ Logbook, Club Log, LoTW`. Then, in the logger, click **Upload…** above the log:
+
+- **Upload N** sends every QSO that hasn't gone to that logbook yet.
+- **Auto** sends each new QSO as soon as you log it, including WSJT-X contacts. If you're offline, failed QSOs stay in the list so you can send them later.
+- The **Sent** column in the log shows **Q C L** lit up for each QSO once it's in QRZ, Club Log and LoTW. ADIF exports carry the same status (`QRZCOM_QSO_UPLOAD_STATUS`, `CLUBLOG_QSO_UPLOAD_STATUS`, `LOTW_QSL_SENT`) so other programs know too.
+- Editing a QSO marks it unsent, so the corrected version goes up again. QRZ replaces its old copy.
+
+### QRZ Logbook — `[qrz]`
+
+Needs a QRZ **XML Logbook Data subscription or higher** (QRZ's rule for API access). On qrz.com open **Logbook → Settings**, find the **API Key** for your W4NEM logbook, and paste it as `api_key`.
+
+### Club Log — `[clublog]`
+
+- `email`: your Club Log login email.
+- `app_password`: create one in Club Log under **Settings → App Passwords**. Don't use your normal password.
+- `callsign`: the log to upload into (W4NEM).
+- `api_key`: Club Log gives these to logging programs. Request one by email to the Club Log helpdesk. It's a one-time step. For example:
+
+  > Subject: API key request — W4NEM Logger
+  >
+  > Hello, I'm writing my own logging program (W4NEM Logger, https://github.com/Dkill-max/ham-logger) and would like an API key to upload my QSOs with realtime.php and putlogs.php. It's for my own station, W4NEM. Thank you, 73.
+
+### LoTW — `[lotw]`
+
+LoTW only accepts QSOs signed with your callsign certificate, so the helper uses ARRL's **TQSL** program to sign and upload.
+
+1. Install TQSL from https://lotw.arrl.org (Ubuntu: `sudo apt install trustedqsl`) and load your callsign certificate.
+2. In TQSL, create a **Station Location**, e.g. `Home EL96`. Make a separate one for each park you activate if you want the park's grid and county in LoTW.
+3. Set `station_location` to that exact name. Leave `tqsl` empty unless TQSL is installed somewhere unusual. Set `certificate_password` only if your certificate has one.
+
+TQSL skips QSOs it has already uploaded, so pressing Upload twice is harmless.
 
 ## Sharing the radio with Log4OM 2 or WSJT-X
 
@@ -121,7 +150,7 @@ Only one program can open the radio's COM port. Let **rigctld** (or flrig) own t
 | `--wsjtx-port` | `2237` | UDP port WSJT-X/JTDX sends logged contacts to |
 | `--wsjtx-multicast` | | multicast group to join, e.g. `224.0.0.1` |
 | `--no-wsjtx` | | don't listen for WSJT-X |
-| `--lookup-config` | `lookup.ini` next to the script | file with the QRZ/HamQTH login |
+| `--config` | `config.ini` next to the script | settings file with lookup and upload logins |
 | `--allow-origin` | | extra web address allowed to use the helper, e.g. `http://localhost:8000` when testing a local copy |
 
 ## Troubleshooting
@@ -129,5 +158,6 @@ Only one program can open the radio's COM port. Let **rigctld** (or flrig) own t
 - **"Rig helper not running"** in the logger: the helper isn't started, the port differs from the Station settings address, or the browser's local-network permission was refused. In Chrome, click the icon left of the address bar, then **Site settings**, and allow local network access.
 - **"Rig not responding"**: the helper is running but can't reach rigctld or flrig. Check that rigctld is running and `rigctl -m 2 f` works.
 - **"WSJT-X listener not started"** in the helper window: another program already uses that UDP port. Use the secondary server or multicast setup above.
-- **Lookup shows "login failed"**: check the username and password in `lookup.ini`, then restart the helper. For QRZ, a free account returns very little data.
+- **Lookup shows "login failed"**: check the username and password in `config.ini`, then restart the helper. For QRZ, a free account returns very little data.
+- **Upload shows an error**: the message comes straight from the logbook. "invalid api key" means check `config.ini`. For LoTW, a TQSL error usually means the Station Location name doesn't match exactly, or the certificate isn't loaded.
 - **Safari** blocks pages from reaching local programs. Use Chrome, Edge or Firefox for rig control.

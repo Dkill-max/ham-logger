@@ -27,9 +27,13 @@ An offline ham radio logger that runs in any modern browser — Linux, Windows, 
 - **WSJT-X / JTDX:** *Watch WSJT-X log file* and pick `wsjtx_log.adi`. Every contact WSJT-X logs from then on is added, tagged with your park in POTA mode.
 - **Callsign lookup:** HamQTH or QRZ.com fills name, QTH, grid, state, country, DXCC and zones. Results are saved for offline use.
 
+### Uploads to QRZ Logbook, Club Log and LoTW
+
+Click **Upload…** above the log to send QSOs to QRZ Logbook, Club Log and LoTW, or tick **Auto** to send each QSO as you log it. The **Sent** column shows Q C L for what's been uploaded. Uploads run through the [rig helper](helper/#uploading-to-qrz-logbook-club-log-and-lotw), which keeps your keys on your computer and uses TQSL to sign LoTW uploads.
+
 ### Optional rig helper program
 
-The [rig helper](helper/) does the same jobs from a small Python program. Use it when you want to **share the radio** with WSJT-X or Log4OM through Hamlib, when you use **Firefox or Safari**, or if a lookup service blocks lookups from web pages.
+The [rig helper](helper/) does the same jobs from a small Python program, and handles uploads. Use it when you want to **share the radio** with WSJT-X or Log4OM through Hamlib, when you use **Firefox or Safari**, or if a lookup service blocks lookups from web pages.
 
 ## Your data
 

@@ -6,7 +6,8 @@ Reads frequency and mode from your radio and shares them with the W4NEM
 Logger web app running in your browser. It can also tune the radio when you
 type a new frequency in the logger. It also listens for contacts logged in
 WSJT-X or JTDX (UDP port 2237) and passes them to the logger, and looks up
-callsigns on QRZ.com or HamQTH (login kept in lookup.ini on this computer).
+callsigns on QRZ.com or HamQTH, and uploads QSOs to QRZ Logbook, Club Log
+and LoTW (logins kept in config.ini on this computer).
 
 It talks to the radio through one of these backends:
   rigctld  Hamlib's rig daemon (default). Works with almost every radio.
@@ -26,19 +27,23 @@ import collections
 import configparser
 import json
 import os
+import shutil
+import subprocess
+import tempfile
 import re
 import socket
 import struct
 import threading
 import time
 import urllib.parse
+import urllib.error
 import urllib.request
 import uuid
 import xmlrpc.client
 import xml.etree.ElementTree as ET
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-VERSION = "1.2"
+VERSION = "1.3"
 DEFAULT_ORIGINS = ["https://dkill-max.github.io"]
 
 # Hamlib / flrig mode names -> logger mode names
@@ -430,11 +435,22 @@ class CallsignLookup:
         return result
 
 
-def load_lookup(path):
-    """Read [lookup] service/username/password from an .ini file, or env vars."""
-    cfg = configparser.ConfigParser()
+def read_config(path):
+    """config.ini next to the script (older installs: lookup.ini)."""
+    cfg = configparser.ConfigParser(interpolation=None)
+    if path and not os.path.exists(path):
+        old = os.path.join(os.path.dirname(path), "lookup.ini")
+        if os.path.exists(old):
+            path = old
     if path and os.path.exists(path):
         cfg.read(path, encoding="utf-8")
+    cfg.path = path
+    return cfg
+
+
+def load_lookup(cfg):
+    """[lookup] service/username/password from config.ini, or env vars."""
+    path = cfg.path
     sec = cfg["lookup"] if cfg.has_section("lookup") else {}
     service = (os.environ.get("LOOKUP_SERVICE") or sec.get("service", "")).strip().lower()
     user = os.environ.get("LOOKUP_USERNAME") or sec.get("username", "")
@@ -448,9 +464,149 @@ def load_lookup(path):
     return CallsignLookup(service, user.strip(), pwd.strip())
 
 
+# ---------------------------------------------------------------- log uploads
+
+def _first_call(adif):
+    m = re.search(r"<call:\d+(?::\w)?>([^<\s]+)", adif, re.I)
+    return m.group(1).upper() if m else "?"
+
+
+class Uploader:
+    """Sends ADIF records to QRZ Logbook, Club Log and LoTW (through TQSL)."""
+
+    UA = f"W4NEMLogger/{VERSION}"
+
+    def __init__(self, cfg):
+        self.qrz = dict(cfg["qrz"]) if cfg.has_section("qrz") else {}
+        self.clublog = dict(cfg["clublog"]) if cfg.has_section("clublog") else {}
+        self.lotw = dict(cfg["lotw"]) if cfg.has_section("lotw") else {}
+        self.lock = threading.Lock()
+        self.qrz_url = os.environ.get("W4NEM_QRZ_LOGBOOK_URL", "https://logbook.qrz.com/api")
+        self.cl_base = os.environ.get("W4NEM_CLUBLOG_BASE", "https://clublog.org/")
+
+    def tqsl_path(self):
+        p = (self.lotw.get("tqsl") or "").strip()
+        if p:
+            return p if os.path.exists(p) or shutil.which(p) else None
+        for c in ("tqsl", r"C:\Program Files (x86)\TrustedQSL\tqsl.exe", r"C:\Program Files\TrustedQSL\tqsl.exe",
+                  "/Applications/TrustedQSL/tqsl.app/Contents/MacOS/tqsl"):
+            if shutil.which(c) or os.path.exists(c):
+                return shutil.which(c) or c
+        return None
+
+    def available(self):
+        return {
+            "qrz": bool(self.qrz.get("api_key")),
+            "clublog": all(self.clublog.get(k) for k in ("email", "app_password", "callsign", "api_key")),
+            "lotw": bool(self.lotw.get("station_location")) and bool(self.tqsl_path()),
+        }
+
+    def _post(self, url, data, headers=None, timeout=30):
+        body = data if isinstance(data, bytes) else urllib.parse.urlencode(data).encode()
+        req = urllib.request.Request(url, data=body, headers={"User-Agent": self.UA, **(headers or {})})
+        try:
+            with urllib.request.urlopen(req, timeout=timeout) as r:
+                return r.status, r.read().decode("utf-8", "replace")
+        except urllib.error.HTTPError as e:
+            return e.code, e.read().decode("utf-8", "replace")
+
+    # --- QRZ Logbook: one INSERT per QSO
+    def upload_qrz(self, records):
+        out = []
+        for rec in records:
+            try:
+                code, text = self._post(self.qrz_url, {"KEY": self.qrz["api_key"], "ACTION": "INSERT", "OPTION": "REPLACE", "ADIF": rec["adif"]})
+                res = {k: v[0] for k, v in urllib.parse.parse_qs(text.strip()).items()}
+                if res.get("RESULT") in ("OK", "REPLACE"):
+                    out.append({"id": rec["id"], "ok": True, "logid": res.get("LOGID", "")})
+                elif "duplicate" in res.get("REASON", "").lower():
+                    out.append({"id": rec["id"], "ok": True, "dup": True})
+                else:
+                    reason = res.get("REASON") or text.strip()[:200] or f"HTTP {code}"
+                    out.append({"id": rec["id"], "ok": False, "error": reason})
+                    if re.search(r"invalid api key|auth|subscription", reason, re.I):
+                        out += [{"id": r["id"], "ok": False, "error": reason} for r in records[len(out):]]
+                        break
+            except Exception as e:
+                out.append({"id": rec["id"], "ok": False, "error": str(e)})
+            time.sleep(0.15)
+        return out
+
+    # --- Club Log: realtime.php for one QSO, putlogs.php for a batch
+    def upload_clublog(self, records):
+        c = self.clublog
+        auth = {"email": c["email"], "password": c["app_password"], "callsign": c["callsign"].upper(), "api": c["api_key"]}
+        try:
+            if len(records) == 1:
+                code, text = self._post(self.cl_base + "realtime.php", {**auth, "adif": records[0]["adif"]})
+                t = text.strip()
+                if code == 200:
+                    return [{"id": records[0]["id"], "ok": True, "dup": "dupe" in t.lower()}]
+                return [{"id": records[0]["id"], "ok": False, "error": t[:200] or f"HTTP {code}"}]
+            boundary = "----w4nem" + uuid.uuid4().hex
+            parts = []
+            for k, v in auth.items():
+                parts.append(f'--{boundary}\r\nContent-Disposition: form-data; name="{k}"\r\n\r\n{v}\r\n')
+            adif = "<ADIF_VER:5>3.1.4 <PROGRAMID:12>W4NEM Logger <EOH>\n" + "\n".join(r["adif"] for r in records) + "\n"
+            parts.append(f'--{boundary}\r\nContent-Disposition: form-data; name="file"; filename="w4nem.adi"\r\n'
+                         f"Content-Type: text/plain\r\n\r\n{adif}\r\n--{boundary}--\r\n")
+            code, text = self._post(self.cl_base + "putlogs.php", "".join(parts).encode("utf-8"),
+                                    {"Content-Type": f"multipart/form-data; boundary={boundary}"}, timeout=120)
+            if code == 200:
+                return [{"id": r["id"], "ok": True} for r in records]
+            return [{"id": r["id"], "ok": False, "error": text.strip()[:200] or f"HTTP {code}"} for r in records]
+        except Exception as e:
+            return [{"id": r["id"], "ok": False, "error": str(e)} for r in records]
+
+    # --- LoTW: sign and upload with TQSL's command line
+    TQSL_CODES = {
+        0: (True, None), 8: (True, "all QSOs were already uploaded (duplicates)"), 9: (True, "some QSOs were duplicates"),
+        1: (False, "cancelled"), 2: (False, "rejected by LoTW"), 3: (False, "unexpected response from LoTW"),
+        4: (False, "TQSL error"), 5: (False, "TQSLlib error"), 6: (False, "TQSL could not open the log file"),
+        7: (False, "TQSL could not write a file"), 10: (False, "TQSL command error"), 11: (False, "could not reach LoTW"),
+    }
+
+    def upload_lotw(self, records):
+        tqsl = self.tqsl_path()
+        if not tqsl:
+            return [{"id": r["id"], "ok": False, "error": "TQSL not found - set [lotw] tqsl in config.ini"} for r in records]
+        fd, path = tempfile.mkstemp(suffix=".adi", prefix="w4nem-lotw-")
+        try:
+            with os.fdopen(fd, "w", encoding="utf-8") as f:
+                f.write("<ADIF_VER:5>3.1.4 <PROGRAMID:12>W4NEM Logger <EOH>\n" + "\n".join(r["adif"] for r in records) + "\n")
+            cmd = [tqsl, "-x", "-d", "-u", "-a", "all", "-l", self.lotw["station_location"]]
+            if self.lotw.get("certificate_password"):
+                cmd += ["-p", self.lotw["certificate_password"]]
+            cmd.append(path)
+            p = subprocess.run(cmd, capture_output=True, text=True, timeout=600)
+            ok, note = self.TQSL_CODES.get(p.returncode, (False, f"TQSL exit code {p.returncode}"))
+            detail = (p.stderr or p.stdout or "").strip().splitlines()[-1:] or [""]
+            msg = note if ok else f"{note}: {detail[0]}".strip(": ")
+            return [{"id": r["id"], "ok": ok, "note": msg, "dup": p.returncode == 8} if ok else
+                    {"id": r["id"], "ok": False, "error": msg} for r in records]
+        except subprocess.TimeoutExpired:
+            return [{"id": r["id"], "ok": False, "error": "TQSL took too long (over 10 minutes)"} for r in records]
+        finally:
+            try:
+                os.remove(path)
+            except OSError:
+                pass
+
+    def upload(self, service, records):
+        if not self.available().get(service):
+            raise RuntimeError(f"{service} upload is not set up in config.ini")
+        records = [r for r in records if r.get("adif") and "<eor>" in r["adif"].lower()][:2000]
+        with self.lock:  # one upload at a time
+            results = {"qrz": self.upload_qrz, "clublog": self.upload_clublog, "lotw": self.upload_lotw}[service](records)
+        ok = sum(1 for r in results if r["ok"])
+        print(f"Upload to {service}: {ok} of {len(results)} OK" + "".join(
+            f"\n  {_first_call(rec['adif'])}: {res.get('error')}" for rec, res in zip(records, results) if not res["ok"])[:2000])
+        return results
+
+
 # ---------------------------------------------------------------- HTTP API
 
-def make_handler(rig, origins, wsjtx=None, lookup=None):
+def make_handler(rig, origins, wsjtx=None, lookup=None, uploader=None):
     class Handler(BaseHTTPRequestHandler):
         server_version = f"W4NEMRigHelper/{VERSION}"
 
@@ -499,6 +655,7 @@ def make_handler(rig, origins, wsjtx=None, lookup=None):
                 state["rig"] = rig.backend.name != "none"
                 state["wsjtx"] = wsjtx.summary() if wsjtx else None
                 state["lookup"] = lookup.service if lookup else None
+                state["uploads"] = uploader.available() if uploader else {}
                 return self._json(200, state)
             if path == "/lookup":
                 if not lookup:
@@ -522,6 +679,15 @@ def make_handler(rig, origins, wsjtx=None, lookup=None):
         def do_POST(self):
             if not self._origin_ok():
                 return self._json(403, {"error": "origin not allowed"})
+            if self.path == "/upload":
+                try:
+                    length = min(int(self.headers.get("Content-Length", 0)), 20_000_000)
+                    body = json.loads(self.rfile.read(length) or b"{}")
+                    if not uploader:
+                        raise RuntimeError("uploads are not set up")
+                    return self._json(200, {"results": uploader.upload(body.get("service"), body.get("records") or [])})
+                except Exception as e:
+                    return self._json(400, {"error": str(e)})
             if self.path != "/freq":
                 return self._json(404, {"error": "not found"})
             try:
@@ -554,8 +720,9 @@ def main():
     p.add_argument("--wsjtx-multicast", metavar="GROUP",
                    help="join a multicast group (e.g. 224.0.0.1) to share WSJT-X with other apps")
     p.add_argument("--no-wsjtx", action="store_true", help="don't listen for WSJT-X")
-    p.add_argument("--lookup-config", default=os.path.join(os.path.dirname(os.path.abspath(__file__)), "lookup.ini"),
-                   help="file with QRZ/HamQTH login (default: lookup.ini next to this script)")
+    p.add_argument("--config", "--lookup-config", dest="config",
+                   default=os.path.join(os.path.dirname(os.path.abspath(__file__)), "config.ini"),
+                   help="settings file with lookup and upload logins (default: config.ini next to this script)")
     a = p.parse_args()
 
     port = a.rig_port or {"rigctld": 4532, "flrig": 12345, "demo": 0, "none": 0}[a.backend]
@@ -573,17 +740,22 @@ def main():
             print(f"WSJT-X listener not started - UDP port {a.wsjtx_port} is busy ({e}).")
             print("  Another program (Log4OM, GridTracker, JTAlert) may be using it. See helper/README.md.")
 
-    lookup = load_lookup(a.lookup_config)
+    cfg = read_config(a.config)
+    lookup = load_lookup(cfg)
+    uploader = Uploader(cfg)
 
     origins = DEFAULT_ORIGINS + a.allow_origin
-    server = ThreadingHTTPServer(("127.0.0.1", a.port), make_handler(rig, origins, wsjtx, lookup))
+    server = ThreadingHTTPServer(("127.0.0.1", a.port), make_handler(rig, origins, wsjtx, lookup, uploader))
     where = {"demo": "simulated radio", "none": "no radio (WSJT-X only)"}.get(
         a.backend, f"{a.backend} at {a.rig_host}:{port}")
     print(f"W4NEM rig helper {VERSION} - {where}")
     if wsjtx:
         group = f" (multicast {a.wsjtx_multicast})" if a.wsjtx_multicast else ""
         print(f"Listening for WSJT-X logged QSOs on UDP {a.wsjtx_port}{group}")
-    print(f"Callsign lookup: {lookup.service.upper() if lookup else 'off (see lookup.example.ini)'}")
+    print(f"Callsign lookup: {lookup.service.upper() if lookup else 'off'}")
+    up = [k for k, v in uploader.available().items() if v]
+    print(f"Log uploads: {', '.join({'qrz': 'QRZ Logbook', 'clublog': 'Club Log', 'lotw': 'LoTW'}[x] for x in up) if up else 'off'}"
+          + ("" if cfg.path and os.path.exists(cfg.path) else "   (copy config.example.ini to config.ini to set up)"))
     print(f"Logger connects to http://127.0.0.1:{a.port}   (Ctrl+C to stop)")
     try:
         server.serve_forever()
