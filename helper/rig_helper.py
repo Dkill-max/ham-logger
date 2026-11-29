@@ -505,6 +505,7 @@ class Uploader:
         self.lock = threading.Lock()
         self.qrz_url = os.environ.get("W4NEM_QRZ_LOGBOOK_URL", "https://logbook.qrz.com/api")
         self.cl_base = os.environ.get("W4NEM_CLUBLOG_BASE", "https://clublog.org/")
+        self.cl_api = os.environ.get("W4NEM_CLUBLOG_API", "https://clublog.org/api/v1")
 
     def tqsl_path(self):
         p = (self.lotw.get("tqsl") or "").strip()
@@ -519,7 +520,8 @@ class Uploader:
     def available(self):
         return {
             "qrz": bool(self.qrz.get("api_key")),
-            "clublog": all(self.clublog.get(k) for k in ("email", "app_password", "callsign", "api_key")),
+            "clublog": bool(self.clublog.get("callsign")) and (bool((self.clublog.get("token") or "").strip()) or
+                                                                all(self.clublog.get(k) for k in ("email", "app_password", "api_key"))),
             "lotw": bool(self.lotw.get("station_location")) and bool(self.tqsl_path()),
         }
 
@@ -559,7 +561,65 @@ class Uploader:
                  "section of config.ini. Automatic Club Log uploads are paused until you change them, so Club Log "
                  "does not block your internet connection.")
 
+    CL_TOKEN_DENIED = ("Club Log did not accept the token (401). Create a new token at clublog.org -> Settings -> API "
+                       "(leave Test mode unticked) and put it in token under [clublog] in config.ini. Automatic Club Log "
+                       "uploads are paused until you change it.")
+    CL_TEST_MODE = ("This is a Club Log test-mode token: Club Log checked the QSO but stored nothing. Create a token with "
+                    "Test mode unticked at clublog.org -> Settings -> API.")
+
+    # --- Club Log REST API: one personal token from clublog.org -> Settings -> API
+    def upload_clublog_rest(self, records, auto=False):
+        token = (self.clublog.get("token") or "").strip()
+        call = (self.clublog.get("callsign") or "").strip().upper()
+        if auto and getattr(self, "cl_denied", None) == token:
+            return [{"id": r["id"], "ok": False, "error": self.CL_TOKEN_DENIED} for r in records]
+        head = {"Authorization": f"Bearer {token}", "Content-Type": "application/json", "Accept": "application/json"}
+
+        def one(r, j):
+            st = str(j.get("status") or "").lower()
+            if j.get("test_mode"):
+                return {"id": r["id"], "ok": False, "error": self.CL_TEST_MODE}
+            if st in ("created", "duplicate", "updated"):
+                return {"id": r["id"], "ok": True, "dup": st == "duplicate", "note": j.get("warning") or ""}
+            return {"id": r["id"], "ok": False, "error": _clean(j.get("message") or j.get("error") or st or "rejected by Club Log")[:200]}
+        out = []
+        try:
+            for i in range(0, len(records), 100):
+                chunk = records[i:i + 100]
+                single = len(records) == 1
+                body = {"call": call, "adif": chunk[0]["adif"]} if single else {"qsos": [{"call": call, "adif": r["adif"]} for r in chunk]}
+                code, text = self._post(self.cl_api + ("/qso" if single else "/qso/batch"), json.dumps(body).encode("utf-8"), head, timeout=60)
+                try:
+                    j = json.loads(text)
+                except ValueError:
+                    j = {"message": text}
+                rest = records[i:]
+                if code == 401:
+                    self.cl_denied = token
+                    return out + [{"id": r["id"], "ok": False, "error": self.CL_TOKEN_DENIED} for r in rest]
+                if code == 403:
+                    return out + [{"id": r["id"], "ok": False, "error": f"Club Log: the callsign {call} isn't on the Club Log "
+                                   "account that owns this token. Check callsign under [clublog] in config.ini."} for r in rest]
+                if code == 429:
+                    return out + [{"id": r["id"], "ok": False, "error": "Club Log is limiting uploads right now; try again later."} for r in rest]
+                if code >= 500:
+                    return out + [{"id": r["id"], "ok": False, "error": f"Club Log server error ({code}); try again later."} for r in rest]
+                self.cl_denied = None
+                if single:
+                    out.append({"id": chunk[0]["id"], "ok": False, "error": _clean(j.get("message") or "rejected by Club Log")[:200]}
+                               if code == 422 else one(chunk[0], j))
+                elif code == 422 or not isinstance(j.get("results"), list):
+                    out += [{"id": r["id"], "ok": False, "error": _clean(j.get("message") or f"HTTP {code}")[:200]} for r in chunk]
+                else:
+                    res = j["results"]
+                    out += [one(r, res[k] if k < len(res) else {}) for k, r in enumerate(chunk)]
+            return out
+        except Exception as e:
+            return out + [{"id": r["id"], "ok": False, "error": str(e)} for r in records[len(out):]]
+
     def upload_clublog(self, records, auto=False):
+        if (self.clublog.get("token") or "").strip():
+            return self.upload_clublog_rest(records, auto)
         c = self.clublog
         auth = {"email": c["email"].strip(), "password": c["app_password"], "callsign": c["callsign"].strip().upper(),
                 "api": c["api_key"].strip()}

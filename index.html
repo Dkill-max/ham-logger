@@ -292,15 +292,16 @@ body.setopen main,body.setopen .fdsec,body.setopen .ctsec,body.setopen #pTabs,bo
     <h2>Logbook uploads</h2>
       <div class="grid wide">
         <label>QRZ Logbook API key<input id="cfg_qrz_api_key" class="mono" autocomplete="off" placeholder="ABCD-1234-…"></label>
-        <label>Club Log email<input id="cfg_clublog_email" type="email" autocomplete="off"></label>
-        <label>Club Log app password<input id="cfg_clublog_app_password" type="password" autocomplete="off"></label>
-        <label>Club Log callsign<input id="cfg_clublog_callsign" class="mono" autocapitalize="characters"></label>
-        <label>Club Log API key<input id="cfg_clublog_api_key" class="mono" autocomplete="off"></label>
+        <label>Club Log token<input id="cfg_clublog_token" type="password" class="mono" autocomplete="off" placeholder="cl_…"></label>
+        <label>Club Log callsign<input id="cfg_clublog_callsign" class="mono" autocapitalize="characters" placeholder="W4NEM"></label>
+        <label>Club Log email (older method)<input id="cfg_clublog_email" type="email" autocomplete="off" placeholder="only without a token"></label>
+        <label>Club Log app password (older method)<input id="cfg_clublog_app_password" type="password" autocomplete="off"></label>
+        <label>Club Log API key (older method)<input id="cfg_clublog_api_key" class="mono" autocomplete="off"></label>
         <label>TQSL station location<input id="cfg_lotw_station_location" list="tqslLocs" autocomplete="off" placeholder="pick from the list"><datalist id="tqslLocs"></datalist></label>
         <label>TQSL program (optional)<input id="cfg_lotw_tqsl" class="mono" placeholder="found automatically"></label>
         <label>Certificate password (optional)<input id="cfg_lotw_certificate_password" type="password" autocomplete="off"></label>
       </div>
-      <p class="hint">QRZ: Logbook → Settings → API Key (needs an XML subscription). Club Log: create an app password under Settings → App Passwords; the API key comes from the Club Log helpdesk. LoTW: install TQSL, load your certificate and make a Station Location, then pick it here. Keys and passwords stay on this computer.</p>
+      <p class="hint">QRZ: Logbook → Settings → API Key (needs an XML subscription). Club Log: at clublog.org open Settings → API, type a label like NEM Logger, leave <b>Test mode</b> unticked, click Create token and paste it here with your callsign (the email, app password and API key are then not needed). LoTW: install TQSL, load your certificate and make a Station Location, then pick it here. Keys and passwords stay on this computer.</p>
       <p class="hint" id="tqslHint"></p>
   </div>
   <div class="stab dk" data-st="dx" hidden>
@@ -2150,7 +2151,7 @@ $('settingsBox').addEventListener('input',e=>{if(/^cfg_/.test(e.target.id||''))c
 $('settingsBox').addEventListener('change',e=>{if(/^cfg_/.test(e.target.id||''))cfgDirty=true});
 
 /* ---------- version and the feedback form (a GitHub issue form, filled in with what we already know) ---------- */
-const APP_VER='1.7.0';
+const APP_VER='1.7.1';
 let appVersion=APP_VER;
 (async()=>{if(DESKTOP)try{appVersion=await window.desktop.version()}catch(e){}$('appVer').textContent=`NEM Logger ${appVersion}${DESKTOP?'':' (web app)'}`})();
 function feedbackUrl(){

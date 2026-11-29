@@ -193,6 +193,8 @@ const TQSL_CODES = { 0: [true, null], 8: [true, 'all QSOs were already uploaded 
   7: [false, 'TQSL could not write a file'], 10: [false, 'TQSL command error'], 11: [false, 'could not reach LoTW'] };
 const ADIF_HEAD = '<ADIF_VER:5>3.1.4 <PROGRAMID:10>NEM Logger <EOH>\n';
 const CL_DENIED = 'Club Log refused the login (403). Check your Club Log email, app password, callsign and API key in Settings → Logbook uploads. Automatic Club Log uploads are paused until you change them, so Club Log does not block your internet connection.';
+const CL_TOKEN_DENIED = 'Club Log did not accept the token (401). Create a new token at clublog.org → Settings → API (leave Test mode unticked) and paste it in Settings → Logbook uploads. Automatic Club Log uploads are paused until you change it.';
+const CL_TEST_MODE = 'This is a Club Log test-mode token: Club Log checked the QSO but stored nothing. Create a token with Test mode unticked at clublog.org → Settings → API.';
 const clean = (t) => String(t || '').replace(/<[^>]*>/g, ' ').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ').trim();
 // TQSL keeps its station locations in station_data (same folder rules as TQSL itself)
 function tqslDir() {
@@ -221,6 +223,7 @@ class Uploader {
     this.qrz = cfg.qrz || {}; this.clublog = cfg.clublog || {}; this.lotw = cfg.lotw || {}; this.busy = Promise.resolve();
     this.qrzUrl = process.env.NEM_QRZ_LOGBOOK_URL || 'https://logbook.qrz.com/api';
     this.clBase = process.env.NEM_CLUBLOG_BASE || 'https://clublog.org/';
+    this.clApi = process.env.NEM_CLUBLOG_API || 'https://clublog.org/api/v1';
   }
   tqslPath() {
     const p = String(this.lotw.tqsl || '').trim();
@@ -231,7 +234,7 @@ class Uploader {
     return findOnPath('tqsl') || cands.find((c) => fs.existsSync(c)) || null;
   }
   available() {
-    return { qrz: !!this.qrz.api_key, clublog: ['email', 'app_password', 'callsign', 'api_key'].every((k) => this.clublog[k]),
+    return { qrz: !!this.qrz.api_key, clublog: !!this.clublog.callsign && (!!String(this.clublog.token || '').trim() || ['email', 'app_password', 'api_key'].every((k) => this.clublog[k])),
       lotw: !!this.lotw.station_location && !!this.tqslPath() };
   }
   async post(url, body, headers = {}, timeoutMs = 30000) {
@@ -257,7 +260,39 @@ class Uploader {
     }
     return out;
   }
+  // Club Log's REST API: one personal token (Settings → API on clublog.org), no app key
+  async uploadClublogRest(records, opts = {}) {
+    const token = String(this.clublog.token || '').trim(), call = String(this.clublog.callsign || '').trim().toUpperCase();
+    const fail = (error) => records.map((r) => ({ id: r.id, ok: false, error }));
+    if (this.clDenied === token && opts.auto) return fail(CL_TOKEN_DENIED);
+    const head = { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json', Accept: 'application/json' };
+    const one = (r, j) => {   // one result object from Club Log -> our result
+      const st = String(j.status || '').toLowerCase();
+      if (j.test_mode) return { id: r.id, ok: false, error: CL_TEST_MODE };
+      if (st === 'created' || st === 'duplicate' || st === 'updated') return { id: r.id, ok: true, dup: st === 'duplicate', note: j.warning || '' };
+      return { id: r.id, ok: false, error: clean(j.message || j.error || st || 'rejected by Club Log').slice(0, 200) };
+    };
+    const out = [];
+    try {
+      for (let i = 0; i < records.length; i += 100) {
+        const chunk = records.slice(i, i + 100), single = records.length === 1;
+        const body = single ? { call, adif: chunk[0].adif } : { qsos: chunk.map((r) => ({ call, adif: r.adif })) };
+        const r = await fetch(this.clApi + (single ? '/qso' : '/qso/batch'), { method: 'POST', headers: { 'User-Agent': UA, ...head }, body: JSON.stringify(body), signal: AbortSignal.timeout(60000) });
+        let j = {}; const text = await r.text(); try { j = JSON.parse(text); } catch (_) { j = { message: text }; }
+        if (r.status === 401) { this.clDenied = token; return [...out, ...fail(CL_TOKEN_DENIED).slice(out.length)]; }
+        if (r.status === 403) return [...out, ...records.slice(i).map((x) => ({ id: x.id, ok: false, error: `Club Log: the callsign ${call} isn't on the Club Log account that owns this token. Check Club Log callsign in Settings → Logbook uploads.` }))];
+        if (r.status === 429) return [...out, ...records.slice(i).map((x) => ({ id: x.id, ok: false, error: `Club Log is limiting uploads right now; try again in ${r.headers.get('retry-after') || 'a few'} seconds.` }))];
+        if (r.status >= 500) return [...out, ...records.slice(i).map((x) => ({ id: x.id, ok: false, error: `Club Log server error (${r.status}); try again later.` }))];
+        this.clDenied = null;
+        if (single) out.push(r.status === 422 ? { id: chunk[0].id, ok: false, error: clean(j.message || 'rejected by Club Log').slice(0, 200) } : one(chunk[0], j));
+        else if (r.status === 422 || !Array.isArray(j.results)) out.push(...chunk.map((x) => ({ id: x.id, ok: false, error: clean(j.message || `HTTP ${r.status}`).slice(0, 200) })));
+        else chunk.forEach((x, k) => out.push(one(x, j.results[k] || {})));
+      }
+      return out;
+    } catch (e) { return [...out, ...records.slice(out.length).map((x) => ({ id: x.id, ok: false, error: e.name === 'TimeoutError' ? 'Club Log did not answer' : e.message }))]; }
+  }
   async uploadClublog(records, opts = {}) {
+    if (String(this.clublog.token || '').trim()) return this.uploadClublogRest(records, opts);
     const c = this.clublog, auth = { email: String(c.email).trim(), password: c.app_password, callsign: String(c.callsign).trim().toUpperCase(), api: String(c.api_key).trim() };
     const key = JSON.stringify(auth), fail = (error) => records.map((r) => ({ id: r.id, ok: false, error }));
     // Club Log firewalls an internet address that keeps sending a bad login, so after a 403

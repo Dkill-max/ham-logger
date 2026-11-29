@@ -112,14 +112,10 @@ Needs a QRZ **XML Logbook Data subscription or higher** (QRZ's rule for API acce
 
 ### Club Log — `[clublog]`
 
-- `email`: your Club Log login email.
-- `app_password`: create one in Club Log under **Settings → App Passwords**. Don't use your normal password.
-- `callsign`: the log to upload into (W4NEM).
-- `api_key`: Club Log gives these to logging programs. Request one by email to the Club Log helpdesk. It's a one-time step. For example:
+- `token`: the easy way. At clublog.org open **Settings → API**, type a label (NEM Logger), leave **Test mode** unticked and click **Create token**. Club Log shows it once, so copy it right away.
+- `callsign`: the log to upload into (W4NEM). It must belong to the Club Log account that made the token.
 
-  > Subject: API key request — NEM Logger
-  >
-  > Hello, I'm writing my own logging program (NEM Logger, https://github.com/Dkill-max/ham-logger) and would like an API key to upload my QSOs with realtime.php and putlogs.php. It's for my own station, W4NEM. Thank you, 73.
+Older method, only if you don't use a token: `email` (your Club Log login email), `app_password` (Club Log → Settings → App Passwords, not your normal password) and `api_key` (from the Club Log helpdesk).
 
 ### LoTW — `[lotw]`
 
