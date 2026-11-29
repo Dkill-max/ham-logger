@@ -28,7 +28,7 @@ An offline ham radio logger that runs in any modern browser — Linux, Windows, 
 
 ## Feedback
 
-Testing NEM Logger? Use **Send feedback** at the bottom of Station settings (or Help → Send feedback… in the desktop program). It opens a short form on GitHub with your version, computer and screen already filled in. You need a free GitHub account to send it. [See all reports](https://github.com/Dkill-max/ham-logger/issues?q=label%3Afeedback).
+Testing NEM Logger? Use **Send feedback** at the bottom of Station settings (or Help → Send feedback… in the desktop program). It opens a short form on GitHub with your version, computer and screen already filled in. You need a free GitHub account to send it. [See all reports](https://github.com/Dkill-max/ham-logger/issues).
 
 ## Under the log entry: Log, DX cluster, Map, Propagation
 
