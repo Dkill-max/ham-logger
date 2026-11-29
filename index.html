@@ -159,6 +159,18 @@ input.fromrig{border-color:var(--ok)}.lk{margin:0 0 10px;padding:8px 10px;border
 .dxcon pre{max-height:150px}.bstrip{display:flex;flex-direction:column;min-height:0}.bsbody{flex:1 1 auto;height:auto!important;min-height:200px}
 #mapSec .mapwrap{aspect-ratio:auto;max-height:none;height:var(--mapH)}
 @media(max-width:760px){#pane-dx .dxgrid{height:auto}.bsbody{height:320px!important;flex:none}}
+.pota-only{display:none}body[data-mode=pota] .ptabs .pota-only{display:inline-block}
+body[data-mode=pota][data-pota=hunt] .f-act{display:none!important}
+.potaspot{grid-template-columns:1fr 1fr .8fr .7fr 2fr auto}@media(max-width:800px){.potaspot{grid-template-columns:1fr 1fr}}
+#pane-pota{display:flex;flex-direction:column}#pane-pota>*{flex:none}#pane-pota>.scroll{flex:1 1 auto;min-height:150px;overflow:auto}
+.tag.np{background:light-dark(#fde3e1,#4a1714);color:var(--red)}.tag.p2p{background:light-dark(#dcf5e7,#0f3322);color:var(--ok)}.tag.qrt,.tag.mine{background:var(--panel);color:var(--mute)}.tag.seen{background:var(--panel);color:var(--ink)}
+.dxt tr.qrt td{color:var(--mute)}
+.ctnew{display:flex;align-items:flex-end}.ctnew .b{min-height:44px;width:100%}
+.seg{display:inline-flex;border:1px solid var(--rule);border-radius:9px;overflow:hidden;margin-bottom:10px}.seg button{border:0;background:none;color:var(--ink);font:600 15px "IBM Plex Sans Condensed",system-ui,sans-serif;padding:8px 14px;cursor:pointer;min-height:40px}
+.seg button[aria-pressed=true]{background:var(--red);color:#fff}
+.actbox{background:var(--bg);border-radius:10px;padding:10px 12px;margin:10px 0}.actbox h3{margin:0 0 6px;font-size:16px}.actbox .row{display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap}.actbox label{flex:1;min-width:120px}
+.pastact{width:100%;font-size:14px}.pastact td{padding:4px 6px;border-bottom:1px solid var(--rule)}.pastact button{background:none;border:0;color:var(--red);font:600 14px inherit;cursor:pointer;padding:0}
+.potalast{display:flex;gap:8px;align-items:center;flex-wrap:wrap;background:var(--bg);border-radius:10px;padding:8px 10px;margin:10px 0;font-size:14px}
 @media(prefers-reduced-motion:reduce){.meter i{transition:none}}
 @media(max-width:600px){table{font-size:13px}.logbar input{width:100%}.clock{margin-left:0;text-align:left}}
 </style>
@@ -251,6 +263,8 @@ input.fromrig{border-color:var(--ok)}.lk{margin:0 0 10px;padding:8px 10px;border
     <label>Class<select id="fd_letter"></select></label>
     <label>ARRL section<input id="fd_sect" class="mono" list="sectList" autocapitalize="characters" placeholder="SFL"></label>
     <label>Power<select id="fd_power"></select></label>
+    <label>Event<select id="fd_event"></select></label>
+    <div class="ctnew"><button class="b" type="button" id="fdNewEv">New event</button></div>
     <label>This computer is<select id="fd_role"><option value="main">A main station</option><option value="gota">The GOTA station</option><option value="vhf">The free VHF station</option></select></label>
     <label class="fd-gota">GOTA callsign<input id="fd_gota" class="mono" autocapitalize="characters"></label>
     <label>Club name (optional)<input id="fd_club"></label>
@@ -285,6 +299,7 @@ input.fromrig{border-color:var(--ok)}.lk{margin:0 0 10px;padding:8px 10px;border
   <div class="grid fdgrid">
     <label class="ctwide">Contest<input id="ct_pick" list="ctList" autocomplete="off" placeholder="Type to search — CQ WW, Sweepstakes, Florida…"></label>
     <label>Session<select id="ct_session"></select></label>
+    <div class="ctnew"><button class="b" type="button" id="ctNewSess">New session</button></div>
     <label>Station callsign<input id="ct_call" class="mono" autocapitalize="characters" placeholder="your call"></label>
     <label class="ct-side">I am<select id="ct_side"></select></label>
     <label class="ct-tpl">Exchange<select id="ct_tpl"></select></label>
@@ -320,7 +335,7 @@ input.fromrig{border-color:var(--ok)}.lk{margin:0 0 10px;padding:8px 10px;border
       <label>Freq (MHz)<input id="freq" class="mono" inputmode="decimal" placeholder="14.074"></label>
       <label>Band<select id="band"></select></label>
       <label>Mode<select id="mode"></select></label>
-      <label class="f-pota">My park<input id="mypark" class="mono" placeholder="US-1234"></label>
+      <label class="f-pota f-act">My park<input id="mypark" class="mono" placeholder="US-1234"></label>
       <label class="f-pota">Their park (P2P)<input id="park" class="mono" placeholder="optional"></label>
       <div id="ctRcvd" class="ctrcvd"></div>
       <label class="f-fd">Their class<input id="cls" class="mono" placeholder="2A"></label>
@@ -350,6 +365,7 @@ input.fromrig{border-color:var(--ok)}.lk{margin:0 0 10px;padding:8px 10px;border
 <div class="ptabs" role="tablist" aria-label="Log, cluster, map and propagation">
   <button type="button" role="tab" data-p="log" aria-selected="true">Log <span class="hint" id="count"></span></button>
   <button type="button" role="tab" data-p="dx" class="dk">DX cluster <span class="hint" id="dxCount"></span></button>
+  <button type="button" role="tab" data-p="pota" class="pota-only">POTA spots <span class="hint" id="potaCount"></span></button>
   <button type="button" role="tab" data-p="map">Map</button>
   <button type="button" role="tab" data-p="prop">Propagation</button>
 </div>
@@ -380,6 +396,25 @@ input.fromrig{border-color:var(--ok)}.lk{margin:0 0 10px;padding:8px 10px;border
       <p class="hint">Follows your radio's band</p>
     </aside>
   </div>
+</div>
+<div class="pane" id="pane-pota" role="tabpanel" hidden>
+  <div class="dxbar">
+    <span class="dxst" id="potaState">Loading POTA spots…</span>
+    <select id="potaBand" aria-label="Band filter"><option value="">All bands</option></select>
+    <select id="potaMode" aria-label="Mode filter"><option value="">All modes</option><option value="CW">CW</option><option value="PH">Phone</option><option value="DG">Digital</option></select>
+    <label class="chk"><input type="checkbox" id="potaHide"> Hide worked today</label>
+  </div>
+  <form class="dxspot potaspot" id="potaForm" autocomplete="off">
+    <label><span id="potaWho">Activator</span><input id="ps_call" class="mono" autocapitalize="characters"></label>
+    <label>Park<input id="ps_ref" class="mono" autocapitalize="characters" placeholder="US-1234"></label>
+    <label>Freq (kHz)<input id="ps_freq" class="mono" inputmode="decimal" placeholder="14062"></label>
+    <label>Mode<input id="ps_mode" class="mono" autocapitalize="characters" placeholder="SSB"></label>
+    <label class="dxwide">Comment<input id="ps_cmt" maxlength="60" placeholder="QRV"></label>
+    <button class="b" type="submit" id="ps_go">Spot</button>
+  </form>
+  <p class="dxerr" id="potaErr" role="alert"></p>
+  <div class="scroll"><table class="dxt"><thead><tr><th>UTC</th><th>Activator</th><th>Freq</th><th>Mode</th><th>Park</th><th>Park name</th><th>Where</th><th>Comment</th><th>Status</th></tr></thead><tbody id="potaRows"></tbody></table></div>
+  <p class="hint">Click a spot to fill in New QSO and tune the radio. Spots come from pota.app and refresh every minute.</p>
 </div>
 <div class="pane" id="pane-prop" role="tabpanel" hidden>
   <div class="propk" id="propK"></div>
@@ -465,7 +500,7 @@ function setAuto(on){autoDT=on;fillNow();
 ['date','time'].forEach(id=>$(id).addEventListener('input',()=>{if(autoDT)setAuto(false)}));
 
 /* ---------- mode tabs ---------- */
-const setMode=m=>{const was=S.mode;S.mode=m;document.body.dataset.mode=m;if(typeof applyFold==='function'&&S.fd)applyFold();if(m==='fd'&&S.fd)queueFD();shPlace();if(m==='ct'&&S.ct){ctBuildRcvd();queueCt()}if((was==='fd'||was==='ct'||m==='fd'||m==='ct')&&was!==m&&S.share&&S.share.role!=='off')shConfig();document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===m));$('expAct').style.display=m==='pota'?'':'none';save();check();renderSide()};
+const setMode=m=>{const was=S.mode;S.mode=m;document.body.dataset.mode=m;document.body.dataset.pota=potaRole();if(m!=='pota'&&typeof curPane!=='undefined'&&curPane==='pota')showPane('log');if(m==='pota'&&S.pota&&Date.now()-POTA.at>50e3)potaFetch(false);if(typeof applyFold==='function'&&S.fd)applyFold();if(m==='fd'&&S.fd)queueFD();shPlace();if(m==='ct'&&S.ct){ctBuildRcvd();queueCt()}if((was==='fd'||was==='ct'||m==='fd'||m==='ct')&&was!==m&&S.share&&S.share.role!=='off')shConfig();document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===m));$('expAct').style.display=m==='pota'?'':'none';save();check();renderSide()};
 document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>setMode(b.dataset.m));
 
 /* ---------- settings ---------- */
@@ -807,7 +842,7 @@ function current(){
   if(t.length===3)t='0'+t;
   return{call:val('call'),rsts:val('rsts'),rstr:val('rstr'),freq:val('freq'),band:val('band')||bandOf(val('freq')),mode:val('mode'),
     park:val('park'),cls:val('cls'),sect:val('sect'),name:val('name'),qth:val('qth'),grid:val('grid'),comment:val('comment'),
-    date:autoDT?n.date:(val('date')||n.date),time:autoDT?n.time:(t||n.time).slice(0,6),logmode:S.mode,mypark:S.mode==='pota'?val('mypark'):'',
+    date:autoDT?n.date:(val('date')||n.date),time:autoDT?n.time:(t||n.time).slice(0,6),logmode:S.mode==='pota'&&S.pota&&S.pota.role==='hunt'?'log':S.mode,mypark:S.mode==='pota'&&!(S.pota&&S.pota.role==='hunt')?val('mypark'):'',
     mycall:S.mode==='fd'?fdMyCall():S.call,op:S.mode==='fd'?(S.fd.op||S.op):S.op,mygrid:S.grid,pwr:S.pwr,stx:S.mode==='fd'?fdExch():'',
     ...(S.mode==='fd'?{event:fdEvent(),fdst:S.fd.role,nat:S.fd.nat?1:0}:{}),...(S.mode==='ct'?{...ctCurrent(),mycall:ctMyCall(),op:S.fd.op||S.op}:{}),...lkFields(val('call'))};
 }
@@ -837,7 +872,7 @@ $('entry').onsubmit=e=>{
     if(FDR&&!FDR.bands.includes(c.band)){flash(`${c.band} is not a Field Day band`);$('freq').focus();return}
   }
   if(editId){const i=Q.findIndex(q=>q.id===editId);const was=Q[i].up||{};Q[i]={...Q[i],...c,up:{},mod:Date.now(),event:Q[i].event||evOf(Q[i])||undefined,fdst:Q[i].fdst,nat:Q[i].nat,stx:Q[i].stx||c.stx,...(Q[i].logmode==='ct'?{ctx:Q[i].ctx,srx:Q[i].srx,contest:Q[i].contest,event:Q[i].event,stn:Q[i].stn}:{}),mycall:Q[i].mycall,op:Q[i].op,logmode:Q[i].logmode,mypark:Q[i].logmode==='pota'?c.mypark||Q[i].mypark:''};flash('QSO updated');const eq=Q[i];markShare(eq);setTimeout(()=>autoUpload([eq]),50)}
-  else{const nq={id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),...c,up:{},mod:Date.now()};Q.push(nq);markShare(nq);flash(`Logged ${c.call}`);setTimeout(()=>autoUpload([nq]),50)}
+  else{const nq={id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),...c,up:{},mod:Date.now()};Q.push(nq);markShare(nq);if(S.mode==='pota'&&c.park&&potaRefOk(firstRef(c.park)))POTA.last={call:c.call,ref:firstRef(c.park),khz:Math.round(parseFloat(c.freq)*10000)/10,mode:c.mode};flash(`Logged ${c.call}`);setTimeout(()=>autoUpload([nq]),50)}
   S.last={freq:c.freq,band:c.band,mode:c.mode};save();clearForm();renderSide();
 };
 document.querySelectorAll('#entry input').forEach(i=>i.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('entry').requestSubmit()}}));
@@ -857,12 +892,7 @@ const tally=(arr,f)=>arr.reduce((o,q)=>(o[f(q)]=(o[f(q)]||0)+1,o),{});
 function renderSide(){
   queueMap();if(curPane==='dx')dxRender();
   const p=$('progress'),today=nowUTC().date;
-  if(S.mode==='pota'){
-    const act=Q.filter(q=>q.logmode==='pota'&&q.mypark&&q.mypark===S.mypark&&q.date===today),n=act.length;
-    p.innerHTML=`<h2>Activation — ${esc(S.mypark||'set your park')}</h2><div class="big">${n}<span class="hint" style="font-size:18px"> / 10</span></div>
-    <div class="meter ${n>=10?'done':''}"><i style="width:${Math.min(100,n*10)}%"></i></div>
-    <p class="hint">${n>=10?'Valid activation. Keep going for the hunters.':`${10-n} more to a valid activation (UTC day ${today}).`}</p>
-    <p class="hint">P2P contacts: ${act.filter(q=>q.park).length}</p>${barList(tally(act,q=>q.band))}`;
+  if(S.mode==='pota'){potaSide(p);
   }else if(S.mode==='ct'){renderCtSide(p);
   }else if(S.mode==='fd'){
     const st=fdStats(),bon=fdBonus(st),m=fdPower().mult,score=st.pts*m+bon.total,all=fdSects().map(x=>x[0]);
@@ -1050,7 +1080,7 @@ if(DESKTOP){
 let FDR=null,fdCheck=null;
 const FD_DEF={call:'',tx:'1',letter:'A',sect:'',power:'low',role:'main',gota:'',club:'',op:'',nat:false,bonus:{'7.3.14':true}};
 const SH_DEF={role:'off',name:'',host:'',key:'',seq:0,session:'',pend:[],tomb:[]};
-const fdEvent=()=>'ARRL-FD-'+nowUTC().date.slice(0,4);
+const fdEvent=()=>(S.fd&&S.fd.event)||'ARRL-FD-'+nowUTC().date.slice(0,4);
 const evOf=q=>q.event||(q.logmode==='fd'?'ARRL-FD-'+String(q.date||'').slice(0,4):'');
 const fdList=()=>Q.filter(q=>evOf(q)===fdEvent()).sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time));
 const fdMyCall=()=>(S.fd.role==='gota'&&S.fd.gota?S.fd.gota:(S.fd.call||S.call)).toUpperCase();
@@ -1141,6 +1171,7 @@ $('fdBonus').addEventListener('change',e=>{const t=e.target;S.fd.bonus=S.fd.bonu
   if(t.dataset.bc)S.fd.bonus[t.dataset.bc]=t.checked;if(t.dataset.bn)S.fd.bonus[t.dataset.bn]=Math.max(0,parseInt(t.value,10)||0);save();queueFD()});
 let fdQ=false;function queueFD(){if(fdQ)return;fdQ=true;requestAnimationFrame(()=>{fdQ=false;renderFD()})}
 function renderFD(){
+  if(document.activeElement!==$('fd_event'))fdEvFill();
   $('fdExch').textContent=`${fdMyCall()||'CALL?'} · ${fdExch()}`;
   const c=fdClass(),w=[];
   document.querySelectorAll('.fd-gota').forEach(el=>el.style.display=c.gota?'':'none');
@@ -1351,7 +1382,7 @@ function ctFill(){
 function ctSessions(){
   const ev=[...new Set(Q.filter(q=>q.contest===S.ct.id&&q.event).map(q=>q.event))].sort().reverse();
   const today=`${S.ct.id}:${nowUTC().date}`;if(S.ct.event&&!ev.includes(S.ct.event))ev.unshift(S.ct.event);
-  $('ct_session').innerHTML=ev.map(e=>`<option value="${esc(e)}">${esc(e.split(':')[1]||e)} (${Q.filter(q=>q.event===e).length} QSOs)</option>`).join('')+(ev.includes(today)?'':`<option value="${esc(today)}">New session starting ${esc(nowUTC().date)}</option>`);
+  $('ct_session').innerHTML=ev.map(e=>`<option value="${esc(e)}">${esc(e.slice(e.indexOf(':')+1)||e)} (${Q.filter(q=>q.event===e).length} QSOs)</option>`).join('')+(ev.includes(today)?'':`<option value="${esc(today)}">New session starting ${esc(nowUTC().date)}</option>`);
   $('ct_session').value=S.ct.event||today;
 }
 $('ct_pick').addEventListener('change',()=>{
@@ -1362,7 +1393,7 @@ $('ct_pick').addEventListener('change',()=>{
   if(id===S.ct.id){ctFill();return}
   S.ct.id=id;S.ct.side='';S.ct.tpl='';S.ui=S.ui||{};S.ui.ctOpen=true;
   const ev=Q.filter(q=>q.contest===id&&q.event).map(q=>q.event).sort().pop();
-  const recent=ev&&(Date.now()-Date.parse(ev.split(':')[1]))<4*864e5;S.ct.event=recent?ev:`${id}:${nowUTC().date}`;
+  const recent=ev&&(Date.now()-Date.parse(ev.split(':')[1].slice(0,10)))<4*864e5;S.ct.event=recent?ev:`${id}:${nowUTC().date}`;
   save();renderCt();ctBuildRcvd();check();if(S.share.role!=='off')shConfig();
 });
 $('ct_session').onchange=()=>{S.ct.event=$('ct_session').value;save();renderCt();renderRows();if(S.share.role!=='off')shConfig()};
@@ -1532,10 +1563,10 @@ $('ctImp').onchange=async e=>{
 /* ---------- tabs under the entry area: Log, DX cluster (desktop), Map, Propagation ---------- */
 let curPane='log';
 function showPane(p){
-  if(p==='dx'&&!DESKTOP)p='log';curPane=p;
+  if(p==='dx'&&!DESKTOP)p='log';if(p==='pota'&&S.mode!=='pota')p='log';curPane=p;
   document.querySelectorAll('.ptabs [data-p]').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.p===p)));
   document.querySelectorAll('#pTabs .pane').forEach(x=>x.hidden=x.id!==(p==='map'?'mapSec':'pane-'+p));
-  if(p==='map'&&mapDirty)queueMap();if(p==='prop')propLoad(false);if(p==='dx'){dxRender();dxPrefill()}
+  if(p==='map'&&mapDirty)queueMap();if(p==='prop')propLoad(false);if(p==='dx'){dxRender();dxPrefill()}if(p==='pota'){potaRender();if(Date.now()-POTA.at>50e3)potaFetch(false)}
 }
 document.querySelector('.ptabs').addEventListener('click',e=>{const b=e.target.closest('[data-p]');if(b)showPane(b.dataset.p)});
 document.querySelector('.ptabs').addEventListener('keydown',e=>{if(!['ArrowLeft','ArrowRight'].includes(e.key))return;
@@ -1712,6 +1743,147 @@ function propRender(){
   $('propSrc').textContent=`From ${p.source||'—'}${p.updated?' · updated '+p.updated:''}${est&&bands.length?' · band conditions estimated from solar flux and K index':''}${p.stale?' · offline, showing the last data loaded':''}`;
 }
 $('propRefresh').onclick=()=>propLoad(true);
+
+/* ---------- POTA: active activators, self-spots, spotting the activators you hunt ---------- */
+const POTA_DEF={role:'act',band:'',mode:'',hide:false};
+let POTA={spots:[],at:0,err:'',busy:false,last:null,view:[],ending:null};
+const potaRole=()=>(S.pota&&S.pota.role)||'act';
+const potaRefOk=r=>/^[A-Z0-9]{1,4}-[0-9]{4,5}$/.test(String(r||'').toUpperCase());
+const potaMode=m=>{m=String(m||'').toUpperCase();return m==='USB'||m==='LSB'?'SSB':m==='DATA'?'FT8':m};
+const firstRef=r=>String(r||'').split(/[,\s]+/)[0].toUpperCase();
+async function potaFetch(fresh){
+  if(POTA.busy)return;POTA.busy=true;
+  try{
+    let j;if(DESKTOP){const r=await fetch('pota/spots'+(fresh?'?fresh=1':''),{cache:'no-store'});j=await r.json();if(!r.ok)throw new Error(j.error||'failed');j=j.spots}
+    else{const r=await fetch('https://api.pota.app/spot/activator',{cache:'no-store'});if(!r.ok)throw new Error('POTA answered '+r.status);j=await r.json()}
+    POTA.spots=(Array.isArray(j)?j:[]).map(x=>({id:x.spotId,call:String(x.activator||'').toUpperCase(),khz:parseFloat(x.frequency)||0,mode:potaMode(x.mode),ref:String(x.reference||'').toUpperCase(),
+      park:x.name||x.parkName||'',where:String(x.locationDesc||''),time:String(x.spotTime||'').slice(11,16).replace(':',''),comment:String(x.comments||''),spotter:String(x.spotter||''),grid:x.grid6||x.grid4||'',lat:x.latitude,lon:x.longitude}))
+      .filter(x=>x.call&&x.khz).sort((a,b)=>b.time.localeCompare(a.time)).filter((x,i,a)=>a.findIndex(y=>y.call===x.call)===i);
+    POTA.at=Date.now();POTA.err='';
+  }catch(e){POTA.err=DESKTOP?e.message:'POTA spots could not be loaded here (offline, or pota.app does not let web pages read them). They always work in the desktop program.'}
+  finally{POTA.busy=false;potaRender()}
+}
+setInterval(()=>{if(S.mode==='pota')potaFetch(false)},60e3);
+function potaStatus(sp){
+  const band=bandOf(sp.khz/1000),c=cat(sp.mode||'SSB'),today=nowUTC().date;
+  if(S.call&&sp.call===String(S.call).toUpperCase())return'mine';
+  if(/\bQRT\b/i.test(sp.comment))return'qrt';
+  const same=q=>q.date===today&&q.call===sp.call&&q.band===band&&cat(q.mode)===c&&firstRef(q.park)===sp.ref;
+  if(potaRole()==='act'){const mp=firstRef(S.mypark);return Q.some(q=>q.logmode==='pota'&&firstRef(q.mypark)===mp&&same(q))?'wk':'p2p'}
+  if(Q.some(same))return'wk';
+  const hunted=Q.filter(q=>q.park&&String(q.park).toUpperCase().split(/[,\s]+/).includes(sp.ref));
+  if(!hunted.length)return'np';if(!hunted.some(q=>q.band===band))return'nb';return'seen';
+}
+const POTA_LABEL={mine:'your spot',np:'new park',nb:'new band',wk:'worked today',seen:'park worked before',p2p:'park-to-park',qrt:'QRT'};
+function potaRender(){
+  if(!$('potaRows'))return;
+  const st=$('potaState');st.className='dxst '+(POTA.err?'err':POTA.at?'ok':'');
+  st.textContent=POTA.err?POTA.err:POTA.at?`${POTA.spots.length} activators on the air · updated ${new Date(POTA.at).toISOString().slice(11,16)}Z`:'Loading POTA spots…';
+  const bands=[...new Set(POTA.spots.map(s=>bandOf(s.khz/1000)).filter(Boolean))].sort((a,b)=>BANDS.findIndex(x=>x[0]===a)-BANDS.findIndex(x=>x[0]===b));
+  $('potaBand').innerHTML='<option value="">All bands</option>'+[...new Set([...bands,...(S.pota.band?[S.pota.band]:[])])].map(b=>`<option>${esc(b)}</option>`).join('');$('potaBand').value=S.pota.band||'';
+  $('potaMode').value=S.pota.mode||'';$('potaHide').checked=!!S.pota.hide;
+  const list=POTA.spots.map(s=>({...s,st:potaStatus(s)})).filter(s=>(!S.pota.band||bandOf(s.khz/1000)===S.pota.band)&&(!S.pota.mode||cat(s.mode||'SSB')===S.pota.mode)&&(!S.pota.hide||s.st!=='wk'))
+    .sort((a,b)=>(a.st==='qrt')-(b.st==='qrt')||b.time.localeCompare(a.time));
+  POTA.view=list;$('potaCount').textContent=list.length?String(list.length):'';
+  $('potaRows').innerHTML=list.length?list.map((s,i)=>`<tr data-i="${i}" tabindex="0" class="${s.st==='qrt'?'qrt':''}"><td class="mono">${esc(s.time)}</td><td class="mono"><b>${esc(s.call)}</b></td><td class="mono">${s.khz.toFixed(1)}</td><td>${esc(s.mode)}</td><td class="mono">${esc(s.ref)}</td><td>${esc(s.park)}</td><td>${esc(s.where)}</td><td>${esc(s.comment)}</td><td><span class="tag ${s.st}">${POTA_LABEL[s.st]}</span></td></tr>`).join('')
+    :`<tr><td colspan="9" class="hint">${POTA.err?'':POTA.at?'No activators match these filters.':'Loading…'}</td></tr>`;
+  potaFormRole();
+}
+['potaBand','potaMode'].forEach(id=>$(id).onchange=()=>{S.pota[id==='potaBand'?'band':'mode']=$(id).value;save();potaRender()});
+$('potaHide').onchange=()=>{S.pota.hide=$('potaHide').checked;save();potaRender()};
+function potaUse(s){  // fill New QSO from a POTA spot and tune the radio
+  const mhz=+(s.khz/1000).toFixed(4);if(editId)clearForm();
+  $('call').value=s.call;$('park').value=s.ref;$('freq').value=String(mhz);$('band').value=bandOf(mhz);
+  if([...$('mode').options].some(o=>o.value===s.mode)){$('mode').value=s.mode;$('mode').dispatchEvent(new Event('change'))}
+  const st=(s.where.split(/[,\s]+/)[0]||'').split('-')[1]||'';if(st&&!val('qth'))$('qth').value=st;if(s.grid&&!val('grid'))$('grid').value=String(s.grid).toUpperCase();
+  $('freq').dispatchEvent(new Event('change'));$('call').dispatchEvent(new Event('input'));$('call').focus({preventScroll:true});
+  if(potaRole()==='hunt'){$('ps_call').value=s.call;$('ps_ref').value=s.ref;$('ps_freq').value=s.khz.toFixed(1);$('ps_mode').value=s.mode}
+  flash(`${s.call} at ${s.ref}${s.park?' — '+s.park:''}`);
+}
+$('potaRows').addEventListener('click',e=>{const tr=e.target.closest('tr[data-i]');if(tr)potaUse(POTA.view[+tr.dataset.i])});
+$('potaRows').addEventListener('keydown',e=>{if(e.key!=='Enter')return;const tr=e.target.closest('tr[data-i]');if(tr)potaUse(POTA.view[+tr.dataset.i])});
+let potaFormDirty=false;
+function potaFormRole(force){
+  const act=potaRole()==='act';$('potaWho').textContent=act?'My call (self-spot)':'Activator';$('ps_go').textContent=act?'Spot me':'Spot';
+  if(act&&(force||!potaFormDirty)){$('ps_call').value=S.call||'';$('ps_ref').value=firstRef(S.mypark);const f=parseFloat(val('freq'));$('ps_freq').value=f?(f*1000).toFixed(1):'';$('ps_mode').value=val('mode')||''}
+}
+['mypark','freq','mode'].forEach(id=>$(id).addEventListener(id==='mode'?'change':'input',()=>{if(S.mode==='pota'&&potaRole()==='act')potaFormRole()}));
+['ps_call','ps_ref','ps_freq','ps_mode'].forEach(id=>$(id).addEventListener('input',()=>{potaFormDirty=true;$('potaErr').textContent='';$(id).value=id==='ps_freq'?$(id).value:$(id).value.toUpperCase()}));
+async function potaPost(sp){
+  const b={activator:sp.call,spotter:S.call,reference:sp.ref,frequency:sp.khz,mode:sp.mode,comments:sp.comment||''};
+  if(!/^[A-Z0-9/]{3,}$/.test(b.activator))throw new Error('Enter the activator’s callsign');
+  if(!S.call)throw new Error('Set your callsign in Station settings first');
+  if(!potaRefOk(b.reference))throw new Error('Enter a park reference like US-1234');
+  if(!(b.frequency>=1800&&b.frequency<=1300000))throw new Error('Enter the frequency in kHz, like 14062');
+  if(DESKTOP){const r=await fetch('pota/spot',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)});const j=await r.json();if(!r.ok)throw new Error(j.error||'Spot failed')}
+  else{const r=await fetch('https://api.pota.app/spot/',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...b,frequency:String(b.frequency),source:'NEM Logger'})}).catch(()=>{throw new Error('Spots can’t be sent from the browser. Use the desktop program, or spot on pota.app.')});
+    if(!r.ok)throw new Error('POTA did not take the spot ('+r.status+')')}
+  setTimeout(()=>potaFetch(true),1500);
+}
+$('potaForm').onsubmit=async e=>{e.preventDefault();
+  const sp={call:$('ps_call').value.trim().toUpperCase(),ref:$('ps_ref').value.trim().toUpperCase(),khz:parseFloat($('ps_freq').value),mode:potaMode($('ps_mode').value.trim()),comment:$('ps_cmt').value.trim()};
+  $('ps_go').disabled=true;
+  try{await potaPost(sp);$('potaErr').textContent='';$('ps_cmt').value='';potaFormDirty=false;flash(`Spotted ${sp.call} at ${sp.ref} on ${sp.khz}`)}catch(err){$('potaErr').textContent=err.message}
+  finally{$('ps_go').disabled=false}
+};
+/* side panel in POTA mode: activating (meter, end/new activation, past activations) or hunting */
+function potaSide(p){
+  const today=nowUTC().date,role=potaRole(),seg=`<div class="seg" role="group" aria-label="POTA role"><button type="button" data-prole="act" aria-pressed="${role==='act'}">I'm activating</button><button type="button" data-prole="hunt" aria-pressed="${role==='hunt'}">I'm hunting</button></div>`;
+  const last=POTA.last?`<div class="potalast"><span>Logged <b class="mono">${esc(POTA.last.call)}</b> at <b class="mono">${esc(POTA.last.ref)}</b></span><button class="b" type="button" id="potaSpotThem">Spot them</button><button class="b" type="button" id="potaSpotNo" aria-label="Dismiss">✕</button></div>`:'';
+  if(role==='hunt'){
+    const t=Q.filter(q=>q.date===today&&q.park),parks=new Set(t.map(q=>firstRef(q.park)));
+    const first={};for(const q of Q)if(q.park)for(const r of String(q.park).toUpperCase().split(/[,\s]+/))if(r&&(!first[r]||q.date<first[r]))first[r]=q.date;
+    const newP=[...parks].filter(r=>first[r]===today).length,p2p=t.filter(q=>q.mypark).length;
+    p.innerHTML=`${seg}<h2>Hunting today</h2><div class="kpis"><div>Parks<b>${parks.size}</b></div><div>New parks<b>${newP}</b></div><div>P2P<b>${p2p}</b></div></div>${last}
+      <p class="hint">Contacts go in your general log with the activator's park. Pick a spot in the POTA spots tab below.</p>${barList(tally(t,q=>q.band))}`;
+    return;
+  }
+  const park=firstRef(S.mypark),act=Q.filter(q=>q.logmode==='pota'&&q.mypark&&q.mypark===S.mypark&&q.date===today),n=act.length,pp=act.filter(q=>q.park).length;
+  let box='';
+  if(POTA.ending){const e=POTA.ending;box=`<div class="actbox"><h3>${esc(e.park)} · ${esc(e.date)}</h3><p class="hint" style="margin:0 0 8px">${e.n} QSOs · ${e.p2p} park-to-park · ${e.n>=10?'valid activation':'not valid yet (needs 10)'}</p>
+    <div class="row"><button class="b" type="button" data-pexp="${esc(e.park)}|${esc(e.date)}">Export for POTA</button></div>
+    <div class="row" style="margin-top:8px"><label>Next park<input id="potaNext" class="mono" autocapitalize="characters" placeholder="US-1234"></label><button class="b p" type="button" id="potaStart">${e.warn?'Start anyway':'Start activation'}</button><button class="b" type="button" id="potaCancel">Cancel</button></div>
+    ${e.warn?`<p class="hint" style="color:var(--warn);margin:6px 0 0">${esc(e.warn)}</p>`:''}</div>`}
+  const past=[...new Map(Q.filter(q=>q.logmode==='pota'&&q.mypark).map(q=>[q.mypark+'|'+q.date,{park:q.mypark,date:q.date}])).values()].sort((a,b)=>b.date.localeCompare(a.date)).slice(0,8);
+  const pastHtml=past.length?`<details style="margin-top:10px"><summary class="hint" style="cursor:pointer">Past activations (${past.length})</summary><table class="pastact"><tbody>${past.map(a=>{const c=Q.filter(q=>q.logmode==='pota'&&q.mypark===a.park&&q.date===a.date).length;return`<tr><td class="mono">${esc(a.date)}</td><td class="mono">${esc(a.park)}</td><td>${c} QSOs${c>=10?' ✓':''}</td><td><button type="button" data-pexp="${esc(a.park)}|${esc(a.date)}">Export</button></td></tr>`}).join('')}</tbody></table></details>`:'';
+  p.innerHTML=`${seg}<h2>Activation — ${esc(S.mypark||'set your park')}</h2><div class="big">${n}<span class="hint" style="font-size:18px"> / 10</span></div>
+    <div class="meter ${n>=10?'done':''}"><i style="width:${Math.min(100,n*10)}%"></i></div>
+    <p class="hint">${!park?'Enter My park to start an activation.':n>=10?'Valid activation. Keep going for the hunters.':`${10-n} more to a valid activation (UTC day ${today}).`}</p>
+    <p class="hint">P2P contacts: ${pp}</p>${last}
+    ${POTA.ending?box:park?`<div class="actions" style="margin:8px 0"><button class="b" type="button" id="potaEnd">End activation / start a new one</button></div>`:''}
+    ${barList(tally(act,q=>q.band))}${pastHtml}`;
+}
+function potaExport(park,date){const list=Q.filter(q=>q.logmode==='pota'&&q.mypark===park&&q.date===date);if(!list.length)return flash('No QSOs in that activation');
+  exportFile(`${S.call.replace(/\//g,'-')}@${park.split(',')[0]}-${date.replace(/-/g,'')}.adi`,toADIF(list),'text/plain')}
+$('progress').addEventListener('click',async e=>{
+  const t=e.target.closest('button');if(!t)return;
+  if(t.dataset.prole){S.pota.role=t.dataset.prole;document.body.dataset.pota=S.pota.role;save();potaFormDirty=false;renderSide();check();potaRender();return}
+  if(t.dataset.pexp){const[pk,d]=t.dataset.pexp.split('|');potaExport(pk,d);return}
+  if(t.id==='potaEnd'){const today=nowUTC().date,act=Q.filter(q=>q.logmode==='pota'&&q.mypark===S.mypark&&q.date===today);POTA.ending={park:S.mypark,date:today,n:act.length,p2p:act.filter(q=>q.park).length};renderSide();setTimeout(()=>$('potaNext')&&$('potaNext').focus(),0);return}
+  if(t.id==='potaCancel'){POTA.ending=null;renderSide();return}
+  if(t.id==='potaStart'){const nx=$('potaNext').value.trim().toUpperCase().replace(/\s+/g,''),e0=POTA.ending,today=nowUTC().date;
+    if(!nx.split(',').every(potaRefOk)){flash('Enter the next park like US-1234');$('potaNext').focus();return}
+    if(nx===e0.park&&e0.date===today&&!e0.warn){e0.warn='POTA counts one activation per park per UTC day, so this continues the same activation. Start anyway, use another park, or wait until 0000 UTC.';renderSide();$('potaNext').value=nx;return}
+    S.mypark=nx;$('mypark').value=nx;POTA.ending=null;save();renderSide();check();potaFormRole(true);flash(`New activation at ${nx}`);return}
+  if(t.id==='potaSpotNo'){POTA.last=null;renderSide();return}
+  if(t.id==='potaSpotThem'){const l=POTA.last;t.disabled=true;try{await potaPost({call:l.call,ref:l.ref,khz:l.khz,mode:l.mode,comment:'tnx QSO'});flash(`Spotted ${l.call} at ${l.ref}`);POTA.last=null;renderSide()}catch(err){t.disabled=false;flash(err.message)}}
+});
+
+/* ---------- Contest: new session · Field Day: new event ---------- */
+$('ctNewSess').onclick=()=>{
+  if(!S.ct.id){flash('Choose a contest first');return}
+  const base=`${S.ct.id}:${nowUTC().date}`,used=new Set(Q.map(q=>q.event).filter(Boolean));let ev=base,n=2;
+  if(S.ct.event===base||used.has(base))while(used.has(ev)||ev===S.ct.event)ev=`${base}#${n++}`;
+  S.ct.event=ev;save();renderCt();renderRows();renderSide();if(S.share.role!=='off')shConfig();
+  flash(`New ${S.ct.id} session started — score and serial numbers start over. Earlier sessions are in the Session list.`);
+};
+function fdEvents(){const y=nowUTC().date.slice(0,4),ev=new Set([`ARRL-FD-${y}`,fdEvent()]);for(const q of Q)if(q.logmode==='fd')ev.add(evOf(q));return[...ev].sort().reverse()}
+const fdEvLabel=e=>{const m=e.match(/^ARRL-FD-(\d{4})(?:-(\d+))?$/);return m?(m[2]?`${m[1]} · event ${m[2]}`:m[1]):e};
+function fdEvFill(){const cur=fdEvent();$('fd_event').innerHTML=fdEvents().map(e=>`<option value="${esc(e)}">${esc(fdEvLabel(e))} (${Q.filter(q=>evOf(q)===e).length} QSOs)</option>`).join('');$('fd_event').value=cur}
+$('fd_event').onchange=()=>{const v=$('fd_event').value,y=nowUTC().date.slice(0,4);S.fd.event=v===`ARRL-FD-${y}`?'':v;save();queueFD();renderRows();renderSide();if(S.share.role!=='off')shConfig()};
+$('fdNewEv').onclick=()=>{const y=nowUTC().date.slice(0,4),have=new Set(fdEvents());let n=2;while(have.has(`ARRL-FD-${y}-${n}`))n++;
+  S.fd.event=`ARRL-FD-${y}-${n}`;save();queueFD();renderRows();renderSide();if(S.share.role!=='off')shConfig();
+  flash(`New Field Day event started (${y} · event ${n}). Switch back any time in the Event list.`)};
 
 /* ---------- fold the Field Day / Contest setup to one line once it is filled in ---------- */
 const fdReady=()=>!!fdMyCall()&&fdSectOk(S.fd.sect);
@@ -1897,7 +2069,7 @@ $('s_grid').addEventListener('input',queueMap);
   const q=await DB.get('qsos'),s=await DB.get('settings');
   if(Array.isArray(q))Q=q;
 try{const lc=await DB.get('lookups');if(lc&&typeof lc==='object')lkCache=lc}catch(e){}if(s)S={...S,...s,last:{...S.last,...(s.last||{})}};
-  {const s0=s||{};S.fd={...FD_DEF,...(s0.fd||{})};S.share={...SH_DEF,...(s0.share||{})};S.dx={...DX_DEF,...(s0.dx||{})};S.ct={...CT_DEF,...(s0.ct||{}),setup:{...((s0.ct||{}).setup||{})},obj:{...((s0.ct||{}).obj||{})}};
+  {const s0=s||{};S.fd={...FD_DEF,...(s0.fd||{})};S.share={...SH_DEF,...(s0.share||{})};S.dx={...DX_DEF,...(s0.dx||{})};S.pota={...POTA_DEF,...(s0.pota||{})};S.ct={...CT_DEF,...(s0.ct||{}),setup:{...((s0.ct||{}).setup||{})},obj:{...((s0.ct||{}).obj||{})}};
    if(!s0.fd&&s0.fdclass){const m=String(s0.fdclass).match(/^(\d+)([A-F])$/i);if(m){S.fd.tx=m[1];S.fd.letter=m[2].toUpperCase()}S.fd.sect=String(s0.fdsect||'').toUpperCase()}}
   $('store').textContent=DB.db?'Saved on this device':'Not saving here — export ADIF before closing';$('store').className='store '+(DB.db?'on':'off');
   ['call','op','grid','pwr'].forEach(k=>$('s_'+k).value=S[k]||'');$('mypark').value=S.mypark||'';

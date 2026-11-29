@@ -411,12 +411,41 @@ async function fetchProp() {
   return out;
 }
 
+/* ---------- POTA: active spots, self-spots and spotting hunted activators (api.pota.app) ---------- */
+const POTA_API = process.env.NEM_POTA_BASE || 'https://api.pota.app/';
+const POTA_CALL = /^[A-Z0-9]{1,3}[0-9][A-Z0-9]{0,5}(\/[A-Z0-9]{1,4})?$/, POTA_REF = /^[A-Z0-9]{1,4}-[0-9]{4,5}$/;
+class Pota {
+  constructor(log) { this.log = log; this.cache = null; this.at = 0; this.lastPost = 0; }
+  async spots(fresh) {
+    if (this.cache && !fresh && Date.now() - this.at < 30000) return this.cache;
+    const r = await fetch(POTA_API + 'spot/activator', { headers: { 'User-Agent': UA, Accept: 'application/json' }, signal: AbortSignal.timeout(15000) });
+    if (!r.ok) throw new Error(`POTA answered ${r.status}`);
+    const j = await r.json(); this.cache = Array.isArray(j) ? j : []; this.at = Date.now(); return this.cache;
+  }
+  async spot(b) {
+    const activator = String(b.activator || '').trim().toUpperCase(), spotter = String(b.spotter || '').trim().toUpperCase(), reference = String(b.reference || '').trim().toUpperCase();
+    const frequency = Number(b.frequency), mode = String(b.mode || '').trim().toUpperCase().slice(0, 12), comments = String(b.comments || '').replace(/[\x00-\x1f\x7f]/g, '').trim().slice(0, 100);
+    if (!POTA_CALL.test(activator)) throw new Error('enter the activator\'s callsign');
+    if (!POTA_CALL.test(spotter)) throw new Error('set your callsign in Station settings first');
+    if (!POTA_REF.test(reference)) throw new Error('enter a park reference like US-1234');
+    if (!(frequency >= 1800 && frequency <= 1300000)) throw new Error('enter the frequency in kHz, like 14062');
+    const wait = 15000 - (Date.now() - this.lastPost); if (wait > 0) throw new Error(`wait ${Math.ceil(wait / 1000)} s between spots`);
+    this.lastPost = Date.now();
+    const r = await fetch(POTA_API + 'spot/', { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'User-Agent': UA },
+      body: JSON.stringify({ activator, spotter, frequency: String(frequency), reference, mode, source: 'NEM Logger', comments }), signal: AbortSignal.timeout(15000) });
+    const text = (await r.text()).slice(0, 300);
+    if (!r.ok) throw new Error(`POTA did not take the spot (${r.status}${text ? ': ' + text.replace(/<[^>]*>/g, '').trim().slice(0, 120) : ''})`);
+    this.cache = null; this.log(`POTA spot: ${activator} at ${reference} on ${frequency} by ${spotter}`);
+    return { ok: true };
+  }
+}
+
 class Engine {
   constructor({ port, webDir, dataDir, log = () => {} }) {
     this.port = port; this.webDir = webDir; this.dataDir = dataDir || os.tmpdir(); this.log = log; this.server = null; this.udp = null; this.timer = null;
     this.share = { role: 'off', key: '', host: '', event: '', lanPort: 52074, server: null, error: '' };
     this.hubs = new ShareHub(this.dataDir, log);
-    this.cluster = new Cluster(log); this.prop = null; this.propAt = 0;
+    this.cluster = new Cluster(log); this.pota = new Pota(log); this.prop = null; this.propAt = 0;
     this.origins = [`http://127.0.0.1:${port}`, `http://localhost:${port}`];
   }
   async start(cfg = {}) {
@@ -577,6 +606,10 @@ class Engine {
       }
       if (p === '/rules-check') return this.json(res, 200, await this.checkRulesPage(u.searchParams.get('pack') || ''));
       if (p === '/share/status') return this.json(res, 200, this.shareStatus());
+      if (p === '/pota/spots') {
+        try { return this.json(res, 200, { spots: await this.pota.spots(!!u.searchParams.get('fresh')) }); }
+        catch (e) { return this.json(res, 502, { error: e.name === 'TimeoutError' ? 'POTA did not answer' : (e.cause && e.cause.code === 'ENOTFOUND' ? 'no internet connection' : e.message) }); }
+      }
       if (p === '/cluster/status') return this.json(res, 200, this.cluster.status());
       if (p === '/cluster/spots') {
         const c = this.cluster, since = parseInt(u.searchParams.get('since'), 10) || 0, lsince = parseInt(u.searchParams.get('lsince'), 10) || 0;
@@ -607,6 +640,10 @@ class Engine {
     if (req.method === 'POST' && p === '/share/sync') {
       try { return this.json(res, 200, await this.shareSync(await this.readBody(req, 8e6))); }
       catch (e) { return this.json(res, 502, { error: e.name === 'TimeoutError' ? 'main station did not answer' : (e.cause && e.cause.code === 'ECONNREFUSED' ? "can't reach the main station" : e.message) }); }
+    }
+    if (req.method === 'POST' && p === '/pota/spot') {
+      try { return this.json(res, 200, await this.pota.spot(await this.readBody(req, 4000))); }
+      catch (e) { return this.json(res, 400, { error: e.name === 'TimeoutError' ? 'POTA did not answer' : e.message }); }
     }
     if (req.method === 'POST' && p.startsWith('/cluster/')) {
       try {
