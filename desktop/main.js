@@ -149,6 +149,7 @@ app.whenReady().then(async () => {
     { label: 'View', submenu: [{ role: 'reload' }, { role: 'toggleDevTools' }, { type: 'separator' }, { label: 'Actual size (fit to window)', accelerator: 'CmdOrCtrl+0', click: () => zoomStep(0) }, { label: 'Larger', accelerator: 'CmdOrCtrl+=', click: () => zoomStep(1) }, { label: 'Larger', accelerator: 'CmdOrCtrl+Plus', visible: false, click: () => zoomStep(1) }, { label: 'Smaller', accelerator: 'CmdOrCtrl+-', click: () => zoomStep(-1) }, { role: 'togglefullscreen' }] },
     { label: 'Help', submenu: [
       { label: 'Check for updates…', click: () => updates.check(true) },
+      { label: 'Send feedback…', click: () => { if (win && !win.isDestroyed()) win.webContents.send('app:feedback'); } },
       { label: 'Release notes', click: () => shell.openExternal('https://github.com/Dkill-max/ham-logger/releases') },
       { label: 'Project page', click: () => shell.openExternal('https://github.com/Dkill-max/ham-logger') },
       { label: `About NEM Logger ${app.getVersion()}`, click: () => dialog.showMessageBox(win, { message: `NEM Logger ${app.getVersion()}`, detail: 'Ham radio logger by W4NEM.\nhttps://github.com/Dkill-max/ham-logger\n\n73!' }) },

@@ -1,0 +1,83 @@
+name: NEM Logger feedback
+description: Report a problem, something confusing, or an idea while testing NEM Logger.
+title: "[Feedback] "
+labels: ["feedback"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for testing NEM Logger! One report per problem or idea, please. Screenshots help a lot: drag them into any box below.
+        Tip: keep a backup while testing (Log tab → Export ADIF).
+  - type: dropdown
+    id: kind
+    attributes:
+      label: What kind of feedback is this?
+      options:
+        - Something is broken or wrong
+        - Something is confusing or hard to use
+        - Idea or request
+        - It worked! (confirming something on my setup)
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Which part of the app?
+      options:
+        - Logging a QSO (New QSO, dupes, call history)
+        - POTA spots, Spot me / Spot them
+        - Find park / starting a new activation
+        - DX cluster / band map
+        - Field Day
+        - Contest (rules, exchange, score, Cabrillo)
+        - Rig control (radio frequency/mode)
+        - WSJT-X / JTDX auto-logging
+        - Uploads (QRZ, Club Log, LoTW)
+        - Callsign lookup (QRZ / HamQTH)
+        - Map
+        - Propagation
+        - Screen size, text size, layout
+        - Installing or updating
+        - Something else
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What did you click or type, and what did you see? Drag screenshots here.
+      placeholder: "I clicked a POTA spot for K4SWL, then Log QSO, and…"
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect instead?
+  - type: input
+    id: version
+    attributes:
+      label: NEM Logger version
+      description: Shown at the bottom of Station settings (filled in for you when you use Send feedback in the app).
+      placeholder: "1.6.4, or web app"
+  - type: dropdown
+    id: platform
+    attributes:
+      label: Your computer
+      options:
+        - Windows (installed)
+        - Windows (portable or zip)
+        - Ubuntu / Debian (.deb)
+        - Linux (AppImage)
+        - Web app in a browser on a computer
+        - Web app on a phone or tablet
+        - Mac
+        - Other
+  - type: input
+    id: details
+    attributes:
+      label: Screen size, radio, contest or park (anything else that helps)
+      placeholder: "1920×1080 at 110%, IC-7300 over USB, CQ WW CW…"
+  - type: input
+    id: call
+    attributes:
+      label: Your callsign (optional)

@@ -26,6 +26,10 @@ An offline ham radio logger that runs in any modern browser — Linux, Windows, 
   - exports: contest ADIF (CONTEST_ID, STX/SRX strings) and Cabrillo 3.0 with the correct category header and claimed score
   - multi-op: merge other stations' logs, or share live over the network like Field Day (desktop program)
 
+## Feedback
+
+Testing NEM Logger? Use **Send feedback** at the bottom of Station settings (or Help → Send feedback… in the desktop program). It opens a short form on GitHub with your version, computer and screen already filled in. You need a free GitHub account to send it. [See all reports](https://github.com/Dkill-max/ham-logger/issues?q=label%3Afeedback).
+
 ## Under the log entry: Log, DX cluster, Map, Propagation
 
 The area under New QSO has tabs. It always opens on **Log**.

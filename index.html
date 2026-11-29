@@ -182,6 +182,7 @@ html.scaled body{min-width:1200px}
 header .clock{margin-left:0}
 html.scaled main,html.scaled .fdsec,html.scaled details.settings,html.scaled .ptabsec,html.scaled section.log,html.scaled .mapsec{max-width:none;padding-left:24px;padding-right:24px}
 html.scaled .pfsec{max-width:none;width:calc(100% - 48px)}html.scaled .ptabsec{padding-bottom:8px}html.scaled main{padding-top:16px}
+.verline{margin:14px 0 4px}.verline a{color:var(--red);font-weight:600}
 @media(prefers-reduced-motion:reduce){.meter i{transition:none}}
 @media(max-width:600px){table{font-size:13px}.logbar input{width:100%}.clock{margin-left:0;text-align:left}}
 </style>
@@ -262,6 +263,7 @@ html.scaled .pfsec{max-width:none;width:calc(100% - 48px)}html.scaled .ptabsec{p
     <div class="actions"><label class="chk"><input type="checkbox" id="dx_auto"> Connect when the program starts</label><button class="b" type="button" id="dxConn">Connect</button><span class="hint" id="dxSetMsg"></span></div>
     <p class="hint">Spots show in the DX cluster tab under the log entry. Some clusters ask for your name and QTH the first time — answer in the command box on the DX cluster tab.</p>
   </div>
+  <p class="hint verline"><span id="appVer">NEM Logger</span> · <a href="#" id="fbLink">Send feedback</a> · <a href="https://github.com/Dkill-max/ham-logger/issues?q=label%3Afeedback" target="_blank" rel="noopener">See reports</a></p>
 </details>
 
 <section class="fdsec" id="fdSec">
@@ -1978,6 +1980,21 @@ $('fdNewEv').onclick=()=>{const y=nowUTC().date.slice(0,4),have=new Set(fdEvents
   S.fd.event=`ARRL-FD-${y}-${n}`;save();queueFD();renderRows();renderSide();if(S.share.role!=='off')shConfig();
   flash(`New Field Day event started (${y} · event ${n}). Switch back any time in the Event list.`)};
 
+/* ---------- version and the feedback form (a GitHub issue form, filled in with what we already know) ---------- */
+const APP_VER='1.6.5';
+let appVersion=APP_VER;
+(async()=>{if(DESKTOP)try{appVersion=await window.desktop.version()}catch(e){}$('appVer').textContent=`NEM Logger ${appVersion}${DESKTOP?'':' (web app)'}`})();
+function feedbackUrl(){
+  const ua=navigator.userAgent,os=/Windows/.test(ua)?'Windows':/Mac OS/.test(ua)?'Mac':/Android|iPhone|iPad/.test(ua)?'phone':'Linux';
+  const platform=DESKTOP?(os==='Windows'?'Windows (installed)':os==='Mac'?'Mac':'Ubuntu / Debian (.deb)'):(os==='phone'?'Web app on a phone or tablet':'Web app in a browser on a computer');
+  const u=uiScale(),details=`${screen.width}×${screen.height} screen, window ${outerWidth}×${outerHeight}, text ${Math.round(u.mult*100)}%, ${({log:'General log',pota:'POTA',fd:'Field Day',ct:'Contest'})[S.mode]||S.mode} mode${S.mode==='ct'&&S.ct.id?' ('+S.ct.id+')':''}`;
+  const q=new URLSearchParams({template:'feedback.yml',version:DESKTOP?appVersion:'web app '+APP_VER,platform,details,call:S.call||''});
+  return 'https://github.com/Dkill-max/ham-logger/issues/new?'+q.toString();
+}
+function openFeedback(){window.open(feedbackUrl(),'_blank','noopener')}
+$('fbLink').onclick=e=>{e.preventDefault();openFeedback()};
+if(DESKTOP&&window.desktop.onFeedback)window.desktop.onFeedback(openFeedback);
+
 /* ---------- fold the Field Day / Contest setup to one line once it is filled in ---------- */
 const fdReady=()=>!!fdMyCall()&&fdSectOk(S.fd.sect);
 const ctReady=()=>{if(!S.ct.id||!ctMyCall()||!CTR)return false;return(ctPack().setup||[]).every(f=>{const v=S.ct.setup[f.key]||setupAuto(f);return v&&!fieldErr(f,v)})};
@@ -1993,7 +2010,8 @@ document.querySelectorAll('[data-fold]').forEach(b=>b.onclick=()=>{const k=b.dat
 const DESIGN_W=1280,SCALE_STEPS=[0.8,0.9,1,1.1,1.2,1.3,1.45,1.6,1.8];
 const uiScale=()=>{const v=String(S.uiScale||'fit:1').split(':');return{fit:v[0]!=='fixed',mult:parseFloat(v[1])||1}};
 function zoomStep(d){const u=uiScale();if(d===0)S.uiScale='fit:1';else{let i=SCALE_STEPS.findIndex(x=>Math.abs(x-u.mult)<.01);if(i<0)i=SCALE_STEPS.findIndex(x=>x>=u.mult);if(i<0)i=2;i=Math.max(0,Math.min(SCALE_STEPS.length-1,i+d));S.uiScale=(u.fit?'fit:':'fixed:')+SCALE_STEPS[i]}save();applyScale()}
-let webZoom=1;const needH=1050;  // fixed: the size follows the window only, never the tab or mode you're onconst MIN_PANE=340,MIN_READ=0.85;  // never shrink below 85% just to fit the height: readable text comes first, the page scrolls a little instead
+let webZoom=1;const needH=1050;  // fixed: the size follows the window only, never the tab or mode you're on
+const MIN_PANE=340,MIN_READ=0.85;  // never shrink below 85% just to fit the height: readable text comes first, the page scrolls a little instead
 function applyScale(){
   const u=uiScale();
   if(DESKTOP&&window.desktop.setScale){window.desktop.setScale({...u,needH,minRead:MIN_READ});document.documentElement.classList.toggle('scaled',u.fit)}

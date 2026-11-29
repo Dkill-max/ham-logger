@@ -6,4 +6,5 @@ contextBridge.exposeInMainWorld('desktop', {
   setConfig: (cfg) => ipcRenderer.invoke('config:set', cfg),
   setScale: (s) => ipcRenderer.invoke('ui:scale', s),
   onScaleStep: (fn) => ipcRenderer.on('ui:step', (e, d) => fn(d)),
+  onFeedback: (fn) => ipcRenderer.on('app:feedback', () => fn()),
 });
