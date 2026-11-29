@@ -1,0 +1,651 @@
+{
+ "id": "ARRL-FD",
+ "name": "ARRL Field Day",
+ "packVersion": 1,
+ "rulesYear": 2026,
+ "revised": "March 1, 2026",
+ "rulesUrl": "https://www.arrl.org/field-day-rules",
+ "entryUrl": "https://field-day.arrl.org/fdentry.php",
+ "check": {
+  "url": "https://www.arrl.org/field-day-rules",
+  "revisedPattern": "Revised\\s+([A-Z][a-z]+\\s+\\d{1,2},\\s+\\d{4})"
+ },
+ "notes": "2026 rules: no changes from 2025. Fourth full weekend of June, 1800 UTC Saturday to 2059 UTC Sunday.",
+ "dates": {
+  "2026": {
+   "start": "2026-06-27T18:00:00Z",
+   "end": "2026-06-28T20:59:59Z",
+   "deadline": "2026-07-28"
+  }
+ },
+ "exchange": "class section",
+ "dupe": "band+mode",
+ "points": {
+  "PH": 1,
+  "CW": 2,
+  "DG": 2
+ },
+ "bands": [
+  "160m",
+  "80m",
+  "40m",
+  "20m",
+  "15m",
+  "10m",
+  "6m",
+  "2m",
+  "1.25m",
+  "70cm",
+  "33cm",
+  "23cm",
+  "SAT"
+ ],
+ "classes": [
+  {
+   "id": "A",
+   "name": "Club or group portable, 3+ people, emergency/independent power",
+   "gota": true,
+   "freeVhf": true,
+   "maxPower": 500,
+   "short": "Club/group portable, 3+ people"
+  },
+  {
+   "id": "B",
+   "name": "Portable, 1 or 2 people",
+   "gota": false,
+   "freeVhf": false,
+   "maxPower": 500,
+   "short": "Portable, 1 or 2 people"
+  },
+  {
+   "id": "C",
+   "name": "Mobile (vehicle, maritime or aeronautical)",
+   "gota": false,
+   "freeVhf": false,
+   "maxPower": 500,
+   "short": "Mobile"
+  },
+  {
+   "id": "D",
+   "name": "Home station, commercial power",
+   "gota": false,
+   "freeVhf": false,
+   "maxPower": 100,
+   "short": "Home, commercial power"
+  },
+  {
+   "id": "E",
+   "name": "Home station, emergency power",
+   "gota": false,
+   "freeVhf": false,
+   "maxPower": 100,
+   "short": "Home, emergency power"
+  },
+  {
+   "id": "F",
+   "name": "Emergency Operations Center (EOC)",
+   "gota": true,
+   "freeVhf": true,
+   "maxPower": 100,
+   "short": "Emergency Operations Center"
+  }
+ ],
+ "power": [
+  {
+   "id": "qrp",
+   "mult": 5,
+   "label": "5 W or less, not from mains or a generator (batteries, solar, wind, water)",
+   "cabrillo": "QRP",
+   "short": "5 W, natural power (\u00d75)"
+  },
+  {
+   "id": "low",
+   "mult": 2,
+   "label": "100 W or less (or 5 W from mains / generator)",
+   "cabrillo": "LOW",
+   "short": "Up to 100 W (\u00d72)"
+  },
+  {
+   "id": "high",
+   "mult": 1,
+   "label": "More than 100 W (Class A, B, C only; 500 W max)",
+   "cabrillo": "HIGH",
+   "classes": [
+    "A",
+    "B",
+    "C"
+   ],
+   "short": "Over 100 W (\u00d71)"
+  }
+ ],
+ "bonuses": [
+  {
+   "id": "7.3.1",
+   "label": "100% emergency power",
+   "points": 100,
+   "per": "transmitter",
+   "max": 2000,
+   "classes": [
+    "A",
+    "B",
+    "C",
+    "E",
+    "F"
+   ],
+   "auto": "transmitters",
+   "help": "100 per transmitter (max 20); GOTA and free VHF don't count"
+  },
+  {
+   "id": "7.3.2",
+   "label": "Media publicity",
+   "points": 100,
+   "classes": "all",
+   "help": "Copy of the coverage required"
+  },
+  {
+   "id": "7.3.3",
+   "label": "Public location",
+   "points": 100,
+   "classes": [
+    "A",
+    "B",
+    "F"
+   ]
+  },
+  {
+   "id": "7.3.4",
+   "label": "Public information table",
+   "points": 100,
+   "classes": [
+    "A",
+    "B",
+    "F"
+   ]
+  },
+  {
+   "id": "7.3.5",
+   "label": "Message to Section Manager / SEC via RF",
+   "points": 100,
+   "classes": "all",
+   "help": "NTS or ICS-213 format"
+  },
+  {
+   "id": "7.3.6",
+   "label": "Message handling",
+   "points": 10,
+   "per": "message",
+   "max": 100,
+   "classes": "all",
+   "help": "10 per formal message, up to 10 (not the 7.3.5 message)"
+  },
+  {
+   "id": "7.3.7",
+   "label": "Satellite QSO",
+   "points": 100,
+   "classes": [
+    "A",
+    "B",
+    "F"
+   ],
+   "auto": "satellite",
+   "help": "Log at least one QSO on band SAT"
+  },
+  {
+   "id": "7.3.8",
+   "label": "Natural power (5+ QSOs)",
+   "points": 100,
+   "classes": [
+    "A",
+    "B",
+    "E",
+    "F"
+   ],
+   "auto": "natural",
+   "help": "QSOs made while 'natural power' is switched on are listed in the summary"
+  },
+  {
+   "id": "7.3.9",
+   "label": "W1AW Field Day bulletin copied",
+   "points": 100,
+   "classes": "all"
+  },
+  {
+   "id": "7.3.10",
+   "label": "Educational activity",
+   "points": 100,
+   "classes": [
+    "A",
+    "F",
+    "D",
+    "E"
+   ],
+   "help": "Class D/E only for club groups of 3+"
+  },
+  {
+   "id": "7.3.11",
+   "label": "Elected official visit",
+   "points": 100,
+   "classes": "all"
+  },
+  {
+   "id": "7.3.12",
+   "label": "Served agency visit",
+   "points": 100,
+   "classes": "all"
+  },
+  {
+   "id": "7.3.13.1",
+   "label": "GOTA contacts",
+   "points": 5,
+   "per": "gota-qso",
+   "classes": [
+    "A",
+    "F"
+   ],
+   "auto": "gota",
+   "multiplied": false,
+   "help": "5 per GOTA contact (counted from the log)"
+  },
+  {
+   "id": "7.3.13.2",
+   "label": "GOTA coach (10+ coached QSOs)",
+   "points": 100,
+   "classes": [
+    "A",
+    "F"
+   ]
+  },
+  {
+   "id": "7.3.14",
+   "label": "Entry submitted via the ARRL web app",
+   "points": 50,
+   "classes": "all",
+   "default": true
+  },
+  {
+   "id": "7.3.15",
+   "label": "Youth participation",
+   "points": 20,
+   "per": "youth",
+   "max": 100,
+   "classes": "all",
+   "help": "20 per operator age 18 or under who makes a QSO (max 5; Class B: max 1 for 1 op, 2 for 2 ops)"
+  },
+  {
+   "id": "7.3.16",
+   "label": "Social media promotion",
+   "points": 100,
+   "classes": "all",
+   "help": "Clubs and groups only"
+  },
+  {
+   "id": "7.3.17",
+   "label": "Safety officer",
+   "points": 100,
+   "classes": [
+    "A"
+   ]
+  },
+  {
+   "id": "7.3.18",
+   "label": "Site responsibilities person",
+   "points": 50,
+   "classes": [
+    "B",
+    "C",
+    "D",
+    "E",
+    "F"
+   ]
+  }
+ ],
+ "sections": {
+  "US": [
+   [
+    "CO",
+    "Colorado"
+   ],
+   [
+    "IA",
+    "Iowa"
+   ],
+   [
+    "KS",
+    "Kansas"
+   ],
+   [
+    "MN",
+    "Minnesota"
+   ],
+   [
+    "MO",
+    "Missouri"
+   ],
+   [
+    "ND",
+    "North Dakota"
+   ],
+   [
+    "NE",
+    "Nebraska"
+   ],
+   [
+    "SD",
+    "South Dakota"
+   ],
+   [
+    "CT",
+    "Connecticut"
+   ],
+   [
+    "EMA",
+    "Eastern Massachusetts"
+   ],
+   [
+    "ME",
+    "Maine"
+   ],
+   [
+    "NH",
+    "New Hampshire"
+   ],
+   [
+    "RI",
+    "Rhode Island"
+   ],
+   [
+    "VT",
+    "Vermont"
+   ],
+   [
+    "WMA",
+    "Western Massachusetts"
+   ],
+   [
+    "ENY",
+    "Eastern New York"
+   ],
+   [
+    "NLI",
+    "New York City-Long Island"
+   ],
+   [
+    "NNJ",
+    "Northern New Jersey"
+   ],
+   [
+    "NNY",
+    "Northern New York"
+   ],
+   [
+    "SNJ",
+    "Southern New Jersey"
+   ],
+   [
+    "WNY",
+    "Western New York"
+   ],
+   [
+    "DE",
+    "Delaware"
+   ],
+   [
+    "EPA",
+    "Eastern Pennsylvania"
+   ],
+   [
+    "MDC",
+    "Maryland-DC"
+   ],
+   [
+    "WPA",
+    "Western Pennsylvania"
+   ],
+   [
+    "AL",
+    "Alabama"
+   ],
+   [
+    "GA",
+    "Georgia"
+   ],
+   [
+    "KY",
+    "Kentucky"
+   ],
+   [
+    "NC",
+    "North Carolina"
+   ],
+   [
+    "NFL",
+    "Northern Florida"
+   ],
+   [
+    "PR",
+    "Puerto Rico"
+   ],
+   [
+    "SC",
+    "South Carolina"
+   ],
+   [
+    "SFL",
+    "Southern Florida"
+   ],
+   [
+    "TN",
+    "Tennessee"
+   ],
+   [
+    "VA",
+    "Virginia"
+   ],
+   [
+    "VI",
+    "US Virgin Islands"
+   ],
+   [
+    "WCF",
+    "West Central Florida"
+   ],
+   [
+    "AR",
+    "Arkansas"
+   ],
+   [
+    "LA",
+    "Louisiana"
+   ],
+   [
+    "MS",
+    "Mississippi"
+   ],
+   [
+    "NM",
+    "New Mexico"
+   ],
+   [
+    "NTX",
+    "North Texas"
+   ],
+   [
+    "OK",
+    "Oklahoma"
+   ],
+   [
+    "STX",
+    "South Texas"
+   ],
+   [
+    "WTX",
+    "West Texas"
+   ],
+   [
+    "EB",
+    "East Bay"
+   ],
+   [
+    "LAX",
+    "Los Angeles"
+   ],
+   [
+    "ORG",
+    "Orange"
+   ],
+   [
+    "PAC",
+    "Pacific"
+   ],
+   [
+    "SB",
+    "Santa Barbara"
+   ],
+   [
+    "SCV",
+    "Santa Clara Valley"
+   ],
+   [
+    "SDG",
+    "San Diego"
+   ],
+   [
+    "SF",
+    "San Francisco"
+   ],
+   [
+    "SJV",
+    "San Joaquin Valley"
+   ],
+   [
+    "SV",
+    "Sacramento Valley"
+   ],
+   [
+    "AK",
+    "Alaska"
+   ],
+   [
+    "AZ",
+    "Arizona"
+   ],
+   [
+    "EWA",
+    "Eastern Washington"
+   ],
+   [
+    "ID",
+    "Idaho"
+   ],
+   [
+    "MT",
+    "Montana"
+   ],
+   [
+    "NV",
+    "Nevada"
+   ],
+   [
+    "OR",
+    "Oregon"
+   ],
+   [
+    "UT",
+    "Utah"
+   ],
+   [
+    "WWA",
+    "Western Washington"
+   ],
+   [
+    "WY",
+    "Wyoming"
+   ],
+   [
+    "MI",
+    "Michigan"
+   ],
+   [
+    "OH",
+    "Ohio"
+   ],
+   [
+    "WV",
+    "West Virginia"
+   ],
+   [
+    "IL",
+    "Illinois"
+   ],
+   [
+    "IN",
+    "Indiana"
+   ],
+   [
+    "WI",
+    "Wisconsin"
+   ]
+  ],
+  "VE": [
+   [
+    "AB",
+    "Alberta"
+   ],
+   [
+    "BC",
+    "British Columbia"
+   ],
+   [
+    "GH",
+    "Ontario Golden Horseshoe"
+   ],
+   [
+    "MB",
+    "Manitoba"
+   ],
+   [
+    "NB",
+    "New Brunswick"
+   ],
+   [
+    "NL",
+    "Newfoundland and Labrador"
+   ],
+   [
+    "NS",
+    "Nova Scotia"
+   ],
+   [
+    "ONE",
+    "Ontario East"
+   ],
+   [
+    "ONN",
+    "Ontario North"
+   ],
+   [
+    "ONS",
+    "Ontario South"
+   ],
+   [
+    "PE",
+    "Prince Edward Island"
+   ],
+   [
+    "QC",
+    "Quebec"
+   ],
+   [
+    "SK",
+    "Saskatchewan"
+   ],
+   [
+    "TER",
+    "Territories"
+   ]
+  ]
+ },
+ "cabrillo": {
+  "contest": "ARRL-FD"
+ }
+}

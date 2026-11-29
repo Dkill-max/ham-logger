@@ -10,7 +10,14 @@ An offline ham radio logger that runs in any modern browser — Linux, Windows, 
 
 - **General log** — everyday shack logging, all bands and modes.
 - **POTA** — activator logging with your park reference, P2P (their park), a 10-QSO activation meter, and one-click export named the way POTA expects (`CALL@PARK-YYYYMMDD.adi`).
-- **Field Day** — class/section exchange, dupe checking by band and mode group, QSO points and sections worked.
+- **ARRL Field Day** — built from the official rules (rule pack in `rules/arrl-fd.json`, updated without a new release):
+  - club (several operators) or single operator; station callsign, class, ARRL section, power level; main, GOTA or free VHF station
+  - exchange checking against the 85 ARRL/RAC sections, Field Day bands only (plus SAT), dupes per band and mode
+  - live claimed score: QSO points × power multiplier + bonus points, with the full bonus checklist (rule 7.3)
+  - an Operator box so every contact is credited, with per-operator totals and a sections-worked board
+  - exports: Field Day-only ADIF, Cabrillo 3.0, dupe sheet and a summary for the ARRL web app
+  - combine stations: merge other computers' logs, or share live over the site network (desktop program)
+  - the desktop program checks ARRL's rules page and warns when ARRL publishes a new revision
 
 ## Features
 

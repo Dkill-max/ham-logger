@@ -1,7 +1,7 @@
 {
   "name": "nem-logger",
   "productName": "NEM Logger",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "description": "Ham radio logger with POTA, Field Day, rig control, WSJT-X, lookups, map and QRZ/Club Log/LoTW uploads",
   "author": "Nemury Valladares W4NEM <w4nem@users.noreply.github.com>",
   "homepage": "https://github.com/Dkill-max/ham-logger",
@@ -41,7 +41,8 @@
           "world.js",
           "manifest.json",
           "icon.svg",
-          "sw.js"
+          "sw.js",
+          "rules/*.json"
         ]
       }
     ],

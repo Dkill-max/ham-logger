@@ -31,6 +31,14 @@ Open **NEM Logger** from the app menu. To remove it: `sudo apt remove nem-logger
 
 NEM Logger checks for a new release when it starts and every few hours, or on demand with **Help → Check for updates…**. When there is one, it shows what's new with **Download and install**, **Later** or **Skip this version**. The Windows installer, AppImage and .deb copies update themselves; the .deb asks for your password. Portable and zip copies open the download page instead. Your log and settings are kept.
 
+## Field Day with several computers
+
+1. On the main computer, open **Field Day → Share the log with other computers** and choose **This is the main computer (host)**. It shows its address and an event key.
+2. On every other computer, choose **Join the main computer** and type that address and key. Give each station a name, like "20m CW" or "GOTA".
+3. Every contact now shows up on every computer within a couple of seconds. Dupes are checked site-wide, and the score counts the whole site.
+
+All computers need to be on the same network: the site Wi-Fi, a travel router or network cables. No internet is needed. If Windows asks, allow NEM Logger on **private networks**. If a computer drops off, it keeps logging and catches up when it reconnects. You can also merge logs at the end with **Merge another station's log**.
+
 ## First run
 
 1. **Moving your log from the web version:** in the web logger click **Export ADIF**, then **Import ADIF** in the program. The two keep separate logs.

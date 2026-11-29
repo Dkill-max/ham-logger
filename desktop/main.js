@@ -50,7 +50,7 @@ let logStream = null;
 const log = (m) => { try { (logStream ||= fs.createWriteStream(logPath(), { flags: 'a' })).write(`${new Date().toISOString()} ${m}\n`); } catch (_) {} };
 async function startEngine() {
   if (!fs.existsSync(cfgPath())) writeIni(cfgPath(), { radio: { backend: 'none' } });
-  engine = new Engine({ port: PORT, webDir: appDir(), log });
+  engine = new Engine({ port: PORT, webDir: appDir(), dataDir: app.getPath('userData'), log });
   await engine.start(readIni(cfgPath()));
 }
 async function restartEngine() {

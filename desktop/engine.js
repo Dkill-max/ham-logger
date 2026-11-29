@@ -290,10 +290,46 @@ class Uploader {
   }
 }
 
+/* ---------------------------------------------------------------- rule packs (Field Day, contests) */
+const RULES_RAW = process.env.NEM_RULES_BASE || 'https://raw.githubusercontent.com/Dkill-max/ham-logger/main/rules/';
+const RULE_FILES = ['arrl-fd.json'];
+
+/* ---------------------------------------------------------------- live log sharing (Field Day / contests) */
+class ShareHub {
+  constructor(dir, log) { this.dir = dir; this.log = log; this.events = new Map(); this.session = crypto.randomBytes(4).toString('hex'); }
+  file(ev) { return path.join(this.dir, `share-${ev.replace(/[^A-Za-z0-9_-]/g, '_')}.json`); }
+  hub(ev) {
+    if (!this.events.has(ev)) {
+      const h = { seq: 0, items: new Map(), stations: new Map() };
+      try { const d = JSON.parse(fs.readFileSync(this.file(ev), 'utf8')); for (const q of d.items || []) { h.seq++; h.items.set(q.id, { seq: h.seq, q }); } } catch (_) {}
+      this.events.set(ev, h);
+    }
+    return this.events.get(ev);
+  }
+  sync(ev, since, changes, station) {
+    const h = this.hub(ev); let changed = false;
+    for (const c of (changes || []).slice(0, 5000)) {
+      if (!c || typeof c.id !== 'string' || c.id.length > 40) continue;
+      const prev = h.items.get(c.id);
+      if (prev && (prev.q.mod || 0) >= (c.mod || 0)) continue;
+      h.seq++; h.items.set(c.id, { seq: h.seq, q: { ...c, event: ev } }); changed = true;
+    }
+    if (station && station.name) h.stations.set(String(station.name).slice(0, 40), { name: String(station.name).slice(0, 40), op: String(station.op || '').slice(0, 15), count: +station.count || 0, seen: Date.now() });
+    if (changed) { clearTimeout(this.saveT); this.saveT = setTimeout(() => this.save(ev), 1000); }
+    const out = [...h.items.values()].filter((x) => x.seq > (+since || 0)).map((x) => x.q);
+    return { session: this.session, seq: h.seq, changes: out, stations: [...h.stations.values()].filter((s) => Date.now() - s.seen < 120000) };
+  }
+  save(ev) { try { const h = this.hub(ev); fs.writeFileSync(this.file(ev), JSON.stringify({ items: [...h.items.values()].map((x) => x.q) })); } catch (e) { this.log('share save failed: ' + e.message); } }
+}
+const lanAddresses = () => Object.values(os.networkInterfaces()).flat().filter((a) => a && a.family === 'IPv4' && !a.internal).map((a) => a.address);
+const keyOk = (a, b) => { const x = Buffer.from(String(a || '')), y = Buffer.from(String(b || '')); return x.length === y.length && x.length > 0 && crypto.timingSafeEqual(x, y); };
+
 /* ---------------------------------------------------------------- the engine */
 class Engine {
-  constructor({ port, webDir, log = () => {} }) {
-    this.port = port; this.webDir = webDir; this.log = log; this.server = null; this.udp = null; this.timer = null;
+  constructor({ port, webDir, dataDir, log = () => {} }) {
+    this.port = port; this.webDir = webDir; this.dataDir = dataDir || os.tmpdir(); this.log = log; this.server = null; this.udp = null; this.timer = null;
+    this.share = { role: 'off', key: '', host: '', event: '', lanPort: 52074, server: null, error: '' };
+    this.hubs = new ShareHub(this.dataDir, log);
     this.origins = [`http://127.0.0.1:${port}`, `http://localhost:${port}`];
   }
   async start(cfg = {}) {
@@ -315,6 +351,7 @@ class Engine {
       this.server.once('error', reject);
       this.server.listen(this.port, '127.0.0.1', resolve);
     });
+    this.refreshRules();
     this.log(`NEM Logger engine ${VERSION} - radio: ${this.backend.name}, lookup: ${this.lookup ? this.lookup.service : 'off'}, uploads: ${Object.entries(this.uploader.available()).filter(([, v]) => v).map(([k]) => k).join(', ') || 'off'}`);
   }
   startUdp() {
@@ -344,8 +381,79 @@ class Engine {
       this.state = { connected: false, backend: this.backend.name, error: e.code === 'ECONNREFUSED' ? `can't connect to ${this.backend.name} (is it running?)` : e.message };
     } finally { this.polling = false; }
   }
+  /* rule packs: bundled copy, replaced by a newer one from GitHub when available */
+  rulesCache(f) { return path.join(this.dataDir, 'rules', f); }
+  async refreshRules() {
+    for (const f of RULE_FILES) {
+      try {
+        const r = await fetch(RULES_RAW + f, { headers: { 'User-Agent': UA }, signal: AbortSignal.timeout(15000) });
+        if (!r.ok) continue;
+        const txt = await r.text(), pack = JSON.parse(txt);
+        let bundled = {}; try { bundled = JSON.parse(fs.readFileSync(path.join(this.webDir, 'rules', f), 'utf8')); } catch (_) {}
+        if ((pack.packVersion || 0) >= (bundled.packVersion || 0) && pack.id) {
+          fs.mkdirSync(path.dirname(this.rulesCache(f)), { recursive: true }); fs.writeFileSync(this.rulesCache(f), txt);
+          this.log(`rules ${f}: version ${pack.packVersion} (${pack.revised})`);
+        }
+      } catch (e) { /* offline: keep what we have */ }
+    }
+  }
+  async checkRulesPage(file) {
+    let pack; try { pack = JSON.parse(this.readRules(file)); } catch (_) { return { error: 'unknown rule pack' }; }
+    if (!pack.check || !pack.check.url) return { error: 'no check for this pack' };
+    try {
+      const r = await fetch(pack.check.url, { headers: { 'User-Agent': UA }, signal: AbortSignal.timeout(15000) });
+      const text = (await r.text()).replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ');
+      const m = text.match(new RegExp(pack.check.revisedPattern, 'i'));
+      if (!m) return { checked: true, found: null, pack: pack.revised, changed: null };
+      const found = m[1].replace(/\s+/g, ' ').trim();
+      return { checked: true, found, pack: pack.revised, changed: found.toLowerCase() !== String(pack.revised).toLowerCase() };
+    } catch (e) { return { checked: false, error: e.name === 'TimeoutError' ? 'timed out' : e.message }; }
+  }
+  readRules(f) {
+    if (!/^[a-z0-9-]+\.json$/.test(f)) throw new Error('bad name');
+    const c = this.rulesCache(f);
+    return fs.existsSync(c) ? fs.readFileSync(c, 'utf8') : fs.readFileSync(path.join(this.webDir, 'rules', f), 'utf8');
+  }
+
+  /* live sharing: the main station hosts a hub on the LAN, others join with the event key */
+  async shareConfig(c) {
+    const role = ['off', 'host', 'client'].includes(c.role) ? c.role : 'off';
+    Object.assign(this.share, { role, key: String(c.key || ''), host: String(c.host || '').trim(), event: String(c.event || '') });
+    if (role === 'host' && !this.share.server) {
+      await new Promise((resolve) => {
+        const srv = http.createServer((q, s) => this.handleLan(q, s).catch((e) => this.json(s, 500, { error: e.message })));
+        srv.once('error', (e) => { this.share.error = `can't host on port ${this.share.lanPort} (${e.code})`; this.log(this.share.error); resolve(); });
+        srv.listen(this.share.lanPort, '0.0.0.0', () => { this.share.server = srv; this.share.error = ''; this.log(`sharing: hosting on ${lanAddresses().join(', ')}:${this.share.lanPort}`); resolve(); });
+      });
+    }
+    if (role !== 'host' && this.share.server) { this.share.server.close(); this.share.server.closeAllConnections && this.share.server.closeAllConnections(); this.share.server = null; }
+    return this.shareStatus();
+  }
+  shareStatus() { return { role: this.share.role, hosting: !!this.share.server, addresses: lanAddresses(), port: this.share.lanPort, error: this.share.error }; }
+  async handleLan(req, res) {
+    if (req.method === 'GET' && req.url === '/ping') return this.json(res, 200, { ok: true, app: 'NEM Logger' });
+    if (req.method !== 'POST' || req.url !== '/sync') return this.json(res, 404, { error: 'not found' });
+    const b = await this.readBody(req, 8e6);
+    if (!keyOk(b.key, this.share.key)) return this.json(res, 403, { error: 'wrong event key' });
+    if (b.event !== this.share.event) return this.json(res, 409, { error: `the main station is logging ${this.share.event || 'no event'}` });
+    return this.json(res, 200, this.hubs.sync(b.event, b.since, b.changes, b.station));
+  }
+  async shareSync(b) {
+    const sh = this.share;
+    if (sh.role === 'host') return this.hubs.sync(sh.event, b.since, b.changes, b.station);
+    if (sh.role === 'client') {
+      if (!sh.host) throw new Error('enter the main station address');
+      const host = sh.host.includes(':') ? sh.host : `${sh.host}:${sh.lanPort}`;
+      const r = await fetch(`http://${host}/sync`, { method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ key: sh.key, event: sh.event, since: b.since, changes: b.changes, station: b.station }), signal: AbortSignal.timeout(8000) });
+      const j = await r.json(); if (!r.ok) throw new Error(j.error || `main station answered ${r.status}`); return j;
+    }
+    throw new Error('sharing is off');
+  }
+
   async stop() {
     clearInterval(this.timer);
+    if (this.share.server) { this.share.server.close(); this.share.server.closeAllConnections && this.share.server.closeAllConnections(); this.share.server = null; }
     if (this.backend && this.backend.close) this.backend.close();
     if (this.udp) { try { this.udp.close(); } catch (_) {} this.udp = null; }
     if (this.server) { await new Promise((r) => { this.server.close(() => r()); this.server.closeAllConnections && this.server.closeAllConnections(); }); this.server = null; }
@@ -374,6 +482,12 @@ class Engine {
           wsjtx: w.off ? null : { port: w.port, multicast: w.multicast, session: w.session, last_seq: w.seq, count: w.items.length },
           lookup: this.lookup ? this.lookup.service : null, uploads: this.uploader.available() });
       }
+      if (p.startsWith('/rules/')) {
+        try { const t = this.readRules(p.slice(7)); res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' }); return res.end(t); }
+        catch (_) { return this.json(res, 404, { error: 'no such rule pack' }); }
+      }
+      if (p === '/rules-check') return this.json(res, 200, await this.checkRulesPage(u.searchParams.get('pack') || ''));
+      if (p === '/share/status') return this.json(res, 200, this.shareStatus());
       if (p === '/qsos') { const since = parseInt(u.searchParams.get('since'), 10) || 0; return this.json(res, 200, { session: this.wsjtx.session, items: this.wsjtx.items.filter((i) => i.seq > since) }); }
       if (p === '/lookup') {
         if (!this.lookup) return this.json(res, 404, { found: false, error: 'lookup is not set up' });
@@ -388,6 +502,13 @@ class Engine {
         if (!(mhz >= 0.1 && mhz <= 1300)) throw new Error('frequency out of range');
         await this.backend.setFreq(Math.round(mhz * 1e6)); await this.poll(); return this.json(res, 200, this.state);
       } catch (e) { return this.json(res, 400, { error: e.message }); }
+    }
+    if (req.method === 'POST' && p === '/share/config') {
+      try { return this.json(res, 200, await this.shareConfig(await this.readBody(req, 10000))); } catch (e) { return this.json(res, 400, { error: e.message }); }
+    }
+    if (req.method === 'POST' && p === '/share/sync') {
+      try { return this.json(res, 200, await this.shareSync(await this.readBody(req, 8e6))); }
+      catch (e) { return this.json(res, 502, { error: e.name === 'TimeoutError' ? 'main station did not answer' : (e.cause && e.cause.code === 'ECONNREFUSED' ? "can't reach the main station" : e.message) }); }
     }
     if (req.method === 'POST' && p === '/upload') {
       try { const b = await this.readBody(req, 20e6); return this.json(res, 200, { results: await this.uploader.upload(b.service, b.records) }); }
