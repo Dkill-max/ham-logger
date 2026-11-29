@@ -100,7 +100,7 @@ input.fromrig{border-color:var(--ok)}.lk{margin:0 0 10px;padding:8px 10px;border
 .mapbar select{width:auto;min-width:120px}.chk{flex-direction:row;align-items:center;gap:6px;color:var(--ink);font-size:15px;min-height:44px}.chk input{width:auto;min-height:0}
 .mapwrap{position:relative;border-top:2px solid var(--red);background:light-dark(#dfe8f1,#0b1620);aspect-ratio:2/1;max-height:560px;width:100%;overflow:hidden;touch-action:none;cursor:grab}
 .mapwrap.drag{cursor:grabbing}#map{position:absolute;inset:0;width:100%;height:100%;display:block}
-#map .land{fill:light-dark(#fbfbf8,#1d252e);stroke:none}#map .bord{fill:none;stroke:light-dark(#c3cad3,#334150);stroke-width:.6;vector-effect:non-scaling-stroke}
+#map .land{fill:light-dark(#fbfbf8,#26303b);stroke:none}#map .bord{fill:none;stroke:light-dark(#c3cad3,#46566a);stroke-width:.6;vector-effect:non-scaling-stroke}
 #map .grat{fill:none;stroke:light-dark(#cfd9e4,#15222e);stroke-width:.5;vector-effect:non-scaling-stroke}
 #map .path{fill:none;stroke-width:1.2;opacity:.55;vector-effect:non-scaling-stroke}
 #map .pt{stroke:light-dark(#fff,#0f1215);vector-effect:non-scaling-stroke;stroke-width:1.2;cursor:pointer}#map .pt:hover{stroke:var(--ink);stroke-width:2}
@@ -112,6 +112,43 @@ input.fromrig{border-color:var(--ok)}.lk{margin:0 0 10px;padding:8px 10px;border
 .legend{display:flex;flex-wrap:wrap;gap:4px 14px;margin:10px 0 0;font-size:13px;color:var(--mute)}.legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;vertical-align:-1px}
 .mstats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:12px}
 .mstats div{background:var(--panel);border-radius:10px;padding:10px 12px;font-size:13px;color:var(--mute)}.mstats b{display:block;font:600 24px "IBM Plex Mono",monospace;color:var(--ink)}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.ptabsec{max-width:1400px;margin:0 auto;padding:0 max(4vw,14px) 40px}.ptabsec section.log,.ptabsec .mapsec{padding:0;max-width:none}
+.ptabs{display:flex;gap:2px;border-bottom:1px solid var(--rule);margin-bottom:14px;overflow-x:auto}
+.ptabs button{border:0;border-bottom:3px solid transparent;background:none;color:var(--ink);font:600 17px "IBM Plex Sans Condensed",system-ui,sans-serif;padding:10px 18px;cursor:pointer;min-height:44px;white-space:nowrap}
+.ptabs button[aria-selected=true]{border-bottom-color:var(--red);color:var(--red)}.ptabs .hint{font-weight:400}
+#pTabs .pane[hidden]{display:none!important}.logbar #search{margin-right:auto}
+.dxgrid{display:grid;grid-template-columns:minmax(0,1fr) 190px;gap:18px}@media(max-width:760px){.dxgrid{grid-template-columns:minmax(0,1fr)}.bstrip{border-left:0!important;padding-left:0!important}}
+.dxbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px}.dxbar select{width:auto;min-width:110px}
+.dxst{margin-right:auto;font-size:15px;color:var(--mute)}.dxst::before{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--rule);margin-right:7px}
+.dxst.ok{color:var(--ok)}.dxst.ok::before{background:var(--ok)}.dxst.err{color:var(--warn)}.dxst.err::before{background:var(--warn)}
+.dxspot{display:grid;grid-template-columns:1fr 1fr 2fr auto;gap:8px;align-items:end;background:var(--panel);padding:10px 12px;border-radius:10px}
+@media(max-width:600px){.dxspot{grid-template-columns:1fr 1fr}.dxwide{grid-column:1/-1}}
+.dxerr{color:var(--red);min-height:1.3em;margin:4px 0 6px;font-size:14px}
+.dxt tbody tr[data-i]{cursor:pointer}.dxt tbody tr[data-i]:hover,.dxt tbody tr[data-i]:focus{background:var(--panel);outline:none}.dxt tr.mine td{background:light-dark(#e8f0fe,#14233a)}
+.tag{display:inline-block;font-size:12px;font-weight:600;padding:1px 8px;border-radius:6px;white-space:nowrap}
+.tag.nw{background:light-dark(#fde3e1,#4a1714);color:var(--red)}.tag.nb{background:light-dark(#fff0d4,#3d2a08);color:var(--warn)}.tag.wk{background:var(--panel);color:var(--mute)}
+.tag.dupe{background:var(--panel);color:var(--mute);text-decoration:line-through}.tag.new{background:light-dark(#dcf5e7,#0f3322);color:var(--ok)}
+.dxcon{margin-top:12px}.dxcon summary{cursor:pointer;font-weight:600}.dxcon pre{max-height:240px;overflow:auto;background:var(--panel);padding:10px;border-radius:8px;font:13px/1.4 "IBM Plex Mono",monospace;white-space:pre-wrap;margin:8px 0}
+.dxcmd{display:flex;gap:8px}.dxcmd input{flex:1}
+.bstrip{border-left:1px solid var(--rule);padding-left:14px}.bshead{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px}
+.bsbody{position:relative;height:460px;margin:8px 0 8px 58px;border-left:2px solid var(--rule)}
+.bsbody .tk{position:absolute;left:-60px;font:12px "IBM Plex Mono",monospace;color:var(--mute);transform:translateY(-50%)}
+.bsbody .tk::after{content:"";position:absolute;left:54px;top:50%;width:6px;border-top:1px solid var(--rule)}
+.bsp{position:absolute;left:8px;transform:translateY(-50%);background:none;border:0;padding:0 2px;font:600 13px "IBM Plex Mono",monospace;color:var(--mute);cursor:pointer;white-space:nowrap;min-height:0}
+.bsp.nw,.bsp.new{color:var(--red)}.bsp.nb{color:var(--warn)}.bsp.dupe{text-decoration:line-through}.bsp:hover{text-decoration:underline}
+.bsbody .rf{position:absolute;left:-8px;width:14px;height:3px;background:var(--red);transform:translateY(-50%)}
+.propk{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-bottom:14px}
+.propk div{background:var(--panel);border-radius:10px;padding:10px 12px;font-size:13px;color:var(--mute)}.propk b{display:block;font:600 26px "IBM Plex Mono",monospace;color:var(--ink)}.propk b.sm{font-size:17px}.propk span{font-size:13px}
+.propt{max-width:520px}.propt td,.propt th{padding:8px 10px}.c-good{color:var(--ok);font-weight:600}.c-fair{color:var(--warn);font-weight:600}.c-poor{color:var(--red);font-weight:600}
+#map .sea{fill:light-dark(#dfe8f1,#0b1620)}.mapwrap.az{background:var(--panel)}
+#map .st{fill:none;stroke:light-dark(#d9dee5,#2a3542);stroke-width:.4;vector-effect:non-scaling-stroke}
+#map .night{fill:light-dark(rgba(20,40,90,.13),rgba(0,0,0,.42));stroke:none;pointer-events:none}
+#map .term{fill:none;stroke:light-dark(#7d8aa0,#6b7b92);stroke-width:1;stroke-dasharray:4 3;vector-effect:non-scaling-stroke}
+#map .gl{fill:none;stroke:light-dark(rgba(215,38,30,.28),rgba(255,90,78,.3));stroke-width:.7;vector-effect:non-scaling-stroke}#map .gt{fill:light-dark(rgba(180,30,25,.75),rgba(255,120,110,.8));font-family:"IBM Plex Mono",monospace;pointer-events:none}
+#map .cmp{fill:var(--mute);font:600 4px "IBM Plex Sans Condensed",sans-serif;text-anchor:middle;dominant-baseline:middle}
+#map .spot{stroke:light-dark(#fff,#0f1215);stroke-width:1;vector-effect:non-scaling-stroke;fill:var(--mute);cursor:pointer}#map .spot.nw,#map .spot.new{fill:var(--red)}#map .spot.nb{fill:var(--warn)}
+.legend i.lg-nw{background:var(--red);border-radius:2px}.legend i.lg-nb{background:var(--warn);border-radius:2px}
 @media(prefers-reduced-motion:reduce){.meter i{transition:none}}
 @media(max-width:600px){table{font-size:13px}.logbar input{width:100%}.clock{margin-left:0;text-align:left}}
 </style>
@@ -136,6 +173,7 @@ input.fromrig{border-color:var(--ok)}.lk{margin:0 0 10px;padding:8px 10px;border
     <label>Operator<input id="s_op" class="mono" autocapitalize="characters"></label>
     <label>My grid<input id="s_grid" class="mono" placeholder="EL96"></label>
     <label>Power (W)<input id="s_pwr" inputmode="decimal" placeholder="100"></label>
+    <label>Appearance<select id="s_theme"><option value="">Follow my computer</option><option value="light">Light</option><option value="dark">Dark</option></select></label>
   </div>
   <h3>Radio</h3>
   <div class="grid">
@@ -178,6 +216,17 @@ input.fromrig{border-color:var(--ok)}.lk{margin:0 0 10px;padding:8px 10px;border
     <p class="hint">QRZ: Logbook → Settings → API Key (needs an XML subscription). Club Log: create an app password under Settings → App Passwords; the API key comes from the Club Log helpdesk. LoTW: install TQSL, load your certificate and make a Station Location — type its exact name here. Keys and passwords stay on this computer.</p>
   </div>
   <div class="actions dk"><button class="b p" type="button" id="cfgSave">Save settings</button><span class="hint" id="cfgMsg"></span></div>
+  <div class="dk">
+    <h3>DX cluster</h3>
+    <div class="grid wide">
+      <label>Cluster<select id="dx_pick"></select></label>
+      <label>Address<input id="dx_host" class="mono" autocomplete="off" placeholder="dxc.example.net"></label>
+      <label>Port<input id="dx_port" class="mono" inputmode="numeric" placeholder="23"></label>
+      <label>Log in as<input id="dx_call" class="mono" autocapitalize="characters" placeholder="your call"></label>
+    </div>
+    <div class="actions"><label class="chk"><input type="checkbox" id="dx_auto"> Connect when the program starts</label><button class="b" type="button" id="dxConn">Connect</button><span class="hint" id="dxSetMsg"></span></div>
+    <p class="hint">Spots show in the DX cluster tab under the log entry. Some clusters ask for your name and QTH the first time — answer in the command box on the DX cluster tab.</p>
+  </div>
 </details>
 
 <section class="fdsec" id="fdSec">
@@ -285,13 +334,57 @@ input.fromrig{border-color:var(--ok)}.lk{margin:0 0 10px;padding:8px 10px;border
   </div>
 </main>
 
-<section class="mapsec" id="mapSec">
+<section class="ptabsec" id="pTabs">
+<div class="ptabs" role="tablist" aria-label="Log, cluster, map and propagation">
+  <button type="button" role="tab" data-p="log" aria-selected="true">Log <span class="hint" id="count"></span></button>
+  <button type="button" role="tab" data-p="dx" class="dk">DX cluster <span class="hint" id="dxCount"></span></button>
+  <button type="button" role="tab" data-p="map">Map</button>
+  <button type="button" role="tab" data-p="prop">Propagation</button>
+</div>
+<div class="pane" id="pane-dx" role="tabpanel" hidden>
+  <div class="dxgrid">
+    <div class="dxmain">
+      <div class="dxbar">
+        <span class="dxst" id="dxState">Not connected</span>
+        <select id="dxBand" aria-label="Band filter"><option value="">All bands</option></select>
+        <select id="dxMode" aria-label="Mode filter"><option value="">All modes</option><option value="CW">CW</option><option value="PH">Phone</option><option value="DG">Digital</option></select>
+        <label class="chk"><input type="checkbox" id="dxNew"> Only new</label>
+      </div>
+      <form class="dxspot" id="dxSpotForm" autocomplete="off">
+        <label>Spot call<input id="dxs_call" class="mono" autocapitalize="characters"></label>
+        <label>Freq (kHz)<input id="dxs_freq" class="mono" inputmode="decimal" placeholder="14023.0"></label>
+        <label class="dxwide">Comment<input id="dxs_cmt" maxlength="30" placeholder="CW 599 up 2"></label>
+        <button class="b" type="submit" id="dxSpotBtn">Spot it</button>
+      </form>
+      <p class="dxerr" id="dxErr" role="alert"></p>
+      <div class="scroll"><table class="dxt"><thead><tr><th>UTC</th><th>Freq</th><th>Call</th><th>Country</th><th>Comment</th><th>de</th><th>Status</th></tr></thead><tbody id="dxRows"></tbody></table></div>
+      <p class="hint" id="dxHint">Click a spot to fill in New QSO and tune the radio.</p>
+      <details class="dxcon"><summary>Cluster console</summary><pre id="dxLines"></pre>
+        <form id="dxCmdForm" class="dxcmd" autocomplete="off"><input id="dxCmd" class="mono" placeholder="sh/dx 20" aria-label="Cluster command"><button class="b" type="submit">Send</button></form></details>
+    </div>
+    <aside class="bstrip" aria-label="Band map">
+      <div class="bshead"><b>Band map</b><span class="hint" id="bsBand"></span></div>
+      <div class="bsbody" id="bsBody"></div>
+      <p class="hint">Follows your radio's band</p>
+    </aside>
+  </div>
+</div>
+<div class="pane" id="pane-prop" role="tabpanel" hidden>
+  <div class="propk" id="propK"></div>
+  <div id="propBands"></div>
+  <p class="hint" id="propSrc">Loading solar data…</p>
+  <div class="actions"><button class="b" type="button" id="propRefresh">Refresh</button></div>
+</div>
+<section class="mapsec pane" id="mapSec" role="tabpanel" hidden>
   <div class="mapbar">
-    <h2>Contact map <span class="hint" id="mapCount"></span></h2>
+    <h2 class="sr-only">Contact map</h2><span class="hint" id="mapCount" style="margin-right:auto"></span>
     <select id="mapScope" aria-label="Which contacts"><option value="all">Whole log</option><option value="today">Today (UTC)</option><option value="act">This activation</option><option value="fd">Field Day</option></select>
     <select id="mapBand" aria-label="Band"><option value="">All bands</option></select>
     <select id="mapMode" aria-label="Mode"><option value="">All modes</option></select>
+    <select id="mapView" aria-label="Map view"><option value="world">World</option><option value="az">From my station</option></select>
     <label class="chk"><input type="checkbox" id="mapLines" checked> Paths</label>
+    <label class="chk"><input type="checkbox" id="mapNight" checked> Gray line</label>
+    <label class="chk dk"><input type="checkbox" id="mapSpots" checked> Spots</label>
   </div>
   <div class="mapwrap" id="mapWrap">
     <svg id="map" viewBox="0 0 360 180" preserveAspectRatio="xMidYMid meet" role="img" aria-label="World map of contacts"></svg>
@@ -302,9 +395,9 @@ input.fromrig{border-color:var(--ok)}.lk{margin:0 0 10px;padding:8px 10px;border
   <div class="mstats" id="mapStats"></div>
 </section>
 
-<section class="log">
+<section class="log pane" id="pane-log" role="tabpanel">
   <div class="logbar">
-    <h2>Log <span class="hint" id="count"></span></h2>
+    <h2 class="sr-only">Log</h2>
     <input id="search" type="search" placeholder="Search call, park, name…">
     <button class="b" id="expAll">Export ADIF</button>
     <button class="b" id="expAct">Export activation</button>
@@ -320,6 +413,7 @@ input.fromrig{border-color:var(--ok)}.lk{margin:0 0 10px;padding:8px 10px;border
   <div id="exportBox"><p class="hint" id="expMsg"></p><textarea id="expText" readonly></textarea><div class="actions"><button class="b" id="copyBtn">Copy</button><button class="b" id="closeExp">Close</button></div></div>
   <div class="scroll"><table><thead><tr><th>Date</th><th>UTC</th><th>Call</th><th>Band</th><th>Freq</th><th>Mode</th><th>Sent</th><th>Rcvd</th><th>Park / Exch</th><th>Name</th><th>Comment</th><th>Sent</th><th></th></tr></thead><tbody id="rows"></tbody></table></div>
   <div id="more"></div>
+</section>
 </section>
 <div class="toast" id="toast"><span id="toastMsg"></span><button id="undo">Undo</button></div>
 
@@ -749,7 +843,7 @@ function renderHist(call){
 const barList=(obj)=>{const e=Object.entries(obj).sort((a,b)=>b[1]-a[1]);const m=Math.max(1,...e.map(x=>x[1]));return e.length?`<div class="bars">${e.map(([k,v])=>`<div><span>${esc(k)}</span><span><em style="width:${v/m*100}%"></em></span><span class="mono">${v}</span></div>`).join('')}</div>`:'<p class="hint">No contacts yet.</p>'};
 const tally=(arr,f)=>arr.reduce((o,q)=>(o[f(q)]=(o[f(q)]||0)+1,o),{});
 function renderSide(){
-  queueMap();
+  queueMap();if(curPane==='dx')dxRender();
   const p=$('progress'),today=nowUTC().date;
   if(S.mode==='pota'){
     const act=Q.filter(q=>q.logmode==='pota'&&q.mypark&&q.mypark===S.mypark&&q.date===today),n=act.length;
@@ -1236,7 +1330,7 @@ async function ctLoad(){
   ctLists();
   $('ctList').innerHTML=CTR.contests.map(c=>`<option value="${esc(c.name)} · ${esc(c.id)}">${CTR.packs[c.id]?'★ full rules':''}</option>`).join('');
   $('ct_tpl').innerHTML=Object.entries(TPL).map(([k,t])=>`<option value="${k}">${esc(t.label)}</option>`).join('');
-  ctFill();renderCt();
+  ctFill();if(S.mode==='ct')ctBuildRcvd();renderCt();
 }
 function ctFill(){
   if(document.activeElement!==$('ct_pick'))$('ct_pick').value=S.ct.id?`${ctName(S.ct.id)} · ${S.ct.id}`:'';
@@ -1423,7 +1517,191 @@ $('ctImp').onchange=async e=>{
   save();renderRows();renderSide();queueCt();flash(`Merged ${n} of ${tot} QSOs${tot-n?` (${tot-n} already in the log)`:''}`);e.target.value='';
 };
 
-/* ---------- contact map (offline world outline, Natural Earth 1:110m) ---------- */
+/* ---------- tabs under the entry area: Log, DX cluster (desktop), Map, Propagation ---------- */
+let curPane='log';
+function showPane(p){
+  if(p==='dx'&&!DESKTOP)p='log';curPane=p;
+  document.querySelectorAll('.ptabs [data-p]').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.p===p)));
+  document.querySelectorAll('#pTabs .pane').forEach(x=>x.hidden=x.id!==(p==='map'?'mapSec':'pane-'+p));
+  if(p==='map'&&mapDirty)queueMap();if(p==='prop')propLoad(false);if(p==='dx'){dxRender();dxPrefill()}
+}
+document.querySelector('.ptabs').addEventListener('click',e=>{const b=e.target.closest('[data-p]');if(b)showPane(b.dataset.p)});
+document.querySelector('.ptabs').addEventListener('keydown',e=>{if(!['ArrowLeft','ArrowRight'].includes(e.key))return;
+  const bs=[...document.querySelectorAll('.ptabs [data-p]')].filter(b=>b.offsetParent),i=bs.findIndex(b=>b.dataset.p===curPane);
+  const n=bs[(i+(e.key==='ArrowRight'?1:bs.length-1))%bs.length];showPane(n.dataset.p);n.focus()});
+
+/* ---------- appearance ---------- */
+function applyTheme(){const t=S.theme||'';if(t)document.documentElement.dataset.theme=t;else delete document.documentElement.dataset.theme;$('s_theme').value=t}
+$('s_theme').onchange=()=>{S.theme=$('s_theme').value;save();applyTheme()};
+
+/* ---------- DX cluster (desktop program: the engine keeps the telnet connection) ---------- */
+const DX_DEF={id:'ve7cc',host:'ve7cc.net',port:23,call:'',auto:false,band:'',mode:'',onlyNew:false};
+let DXL=[],DX={spots:[],seq:0,lseq:0,st:{state:'off'},busy:false,lines:[]};
+const dxCur=()=>DXL.find(c=>c.id===S.dx.id);
+async function dxLoadList(){
+  try{const r=await fetch('rules/clusters.json',{cache:'no-store'});DXL=(await r.json()).clusters||[]}catch(e){DXL=[]}
+  $('dx_pick').innerHTML=DXL.map(c=>`<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('')+'<option value="custom">Other cluster (type the address)</option>';
+  dxFillSet();
+}
+function dxFillSet(){
+  $('dx_pick').value=DXL.some(c=>c.id===S.dx.id)?S.dx.id:'custom';
+  $('dx_host').value=S.dx.host||'';$('dx_port').value=S.dx.port||'';$('dx_call').value=S.dx.call||'';$('dx_call').placeholder=S.call||'your call';$('dx_auto').checked=!!S.dx.auto;
+  $('dxBand').value=S.dx.band||'';$('dxMode').value=S.dx.mode||'';$('dxNew').checked=!!S.dx.onlyNew;
+}
+$('dx_pick').onchange=()=>{const id=$('dx_pick').value,c=DXL.find(x=>x.id===id);S.dx.id=id;if(c){S.dx.host=c.host;S.dx.port=c.port}else{S.dx.host='';S.dx.port=23}save();dxFillSet();if(!c)$('dx_host').focus()};
+['host','port','call'].forEach(k=>$('dx_'+k).addEventListener('change',()=>{const v=$('dx_'+k).value.trim();S.dx[k]=k==='port'?(parseInt(v,10)||''):k==='call'?v.toUpperCase():v;
+  const c=dxCur();if(c&&(c.host!==S.dx.host||c.port!==+S.dx.port))S.dx.id='custom';save();dxFillSet()}));
+$('dx_auto').onchange=()=>{S.dx.auto=$('dx_auto').checked;save()};
+async function dxPost(path,body){const r=await fetch(path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});const j=await r.json();if(!r.ok)throw new Error(j.error||'failed');return j}
+async function dxConnect(on){
+  try{DX.st=await dxPost('cluster/config',{host:S.dx.host,port:S.dx.port,call:S.dx.call||S.call,on});$('dxSetMsg').textContent=on?'Connecting…':'Disconnected';
+    if(on){DX.spots=[];DX.seq=0;DX.lseq=0}}
+  catch(e){$('dxSetMsg').textContent=e.message;DX.st={state:'error',error:e.message}}
+  dxRender();
+}
+$('dxConn').onclick=()=>dxConnect(!['connected','connecting'].includes(DX.st.state));
+async function dxPoll(){
+  if(!DESKTOP||DX.busy)return;DX.busy=true;
+  try{const r=await fetch(`cluster/spots?since=${DX.seq}&lsince=${DX.lseq}`,{cache:'no-store'});const j=await r.json();
+    if(j.seq<DX.seq){DX.seq=0;DX.lseq=0;DX.spots=[]}
+    const was=DX.st.state;DX.st=j;
+    if(j.spots.length){DX.spots.push(...j.spots);DX.seq=j.seq;if(DX.spots.length>600)DX.spots.splice(0,DX.spots.length-600)}
+    if(j.lines.length){DX.lines.push(...j.lines.map(l=>l.t));DX.lseq=j.lseq;if(DX.lines.length>300)DX.lines.splice(0,DX.lines.length-300);dxConsole()}
+    if(j.spots.length||was!==j.state){dxRender();if(mapVisible()&&$('mapSpots').checked)queueMap()}
+  }catch(e){}finally{DX.busy=false}
+}
+setInterval(dxPoll,2000);
+/* spot status against the log: new country, new band, worked; dupe or new in Field Day / contests */
+let WK={key:'',ent:new Set(),eb:new Set()};
+function worked(){
+  const k=Q.length+':'+(Q.length?Q[Q.length-1].id:'')+':'+(CTY?1:0);if(WK.key===k)return WK;
+  const ent=new Set(),eb=new Set(),cache={};
+  for(const q of Q){const c=cache[q.call]||(cache[q.call]=ctyOf(q.call));if(!c)continue;ent.add(c.code);eb.add(c.code+'|'+q.band)}
+  return WK={key:k,ent,eb};
+}
+const FT8F=[1840,3573,7074,10136,14074,18100,21074,24915,28074,50313],FT4F=[3575,7047.5,10140,14080,18104,21140,24919,28180];
+const CWTOP={'160m':1840,'80m':3600,'40m':7100,'30m':10150,'20m':14100,'17m':18110,'15m':21200,'12m':24930,'10m':28300,'6m':50100};
+function spotMode(sp){
+  const c=sp.comment.toUpperCase(),f=sp.freq;
+  if(/\bFT8\b/.test(c))return'FT8';if(/\bFT4\b/.test(c))return'FT4';if(/RTTY/.test(c))return'RTTY';if(/\bJS8\b/.test(c))return'JS8';if(/\bPSK/.test(c))return'PSK31';
+  if(/\bCW\b|WPM|\bDB\b/.test(c))return'CW';if(/\bSSB\b|\bUSB\b|\bLSB\b/.test(c))return'SSB';if(/\bFM\b/.test(c))return'FM';
+  if(FT8F.some(x=>Math.abs(f-x)<=3))return'FT8';if(FT4F.some(x=>Math.abs(f-x)<=2))return'FT4';
+  const b=bandOf(f/1000);return CWTOP[b]&&f<CWTOP[b]?'CW':'SSB';
+}
+function dxStatus(sp){
+  const band=bandOf(sp.freq/1000),mode=spotMode(sp);
+  if(S.mode==='ct'&&S.ct.id){const P=ctPack(),c={call:sp.call,band,mode,mycall:ctMyCall()},k=ctDupeKey(P,c);return Q.some(q=>q.event===ctEvent()&&q.call===sp.call&&ctDupeKey(P,q)===k)?'dupe':'new'}
+  if(S.mode==='fd')return Q.some(q=>evOf(q)===fdEvent()&&q.call===sp.call&&q.band===band&&cat(q.mode)===cat(mode))?'dupe':'new';
+  const e=ctyOf(sp.call);if(!e)return'';const W=worked();
+  if(!W.ent.has(e.code))return'nw';if(!W.eb.has(e.code+'|'+band))return'nb';return'wk';
+}
+const ST_LABEL={nw:'new country',nb:'new band',wk:'worked',dupe:'dupe',new:'new'};
+function dxVisible(){  // newest spot per call and band, last 30 minutes, with filters
+  const cut=Date.now()-30*60e3,seen=new Set(),out=[];
+  for(let i=DX.spots.length-1;i>=0;i--){const s=DX.spots[i];if(s.at<cut)break;const band=bandOf(s.freq/1000),k=s.call+'|'+band;if(seen.has(k))continue;seen.add(k);
+    if(S.dx.band&&band!==S.dx.band)continue;const m=spotMode(s);if(S.dx.mode&&cat(m)!==S.dx.mode)continue;
+    const st=dxStatus(s);if(S.dx.onlyNew&&!['nw','nb','new'].includes(st))continue;out.push({...s,band,mode:m,st})}
+  return out;
+}
+function dxRender(){
+  if(!DESKTOP)return;const st=DX.st||{},el=$('dxState');
+  el.className='dxst '+(st.state==='connected'?'ok':st.state==='error'?'err':'');
+  el.textContent=st.state==='connected'?`Connected · ${st.host}`:st.state==='connecting'?`Connecting to ${st.host}…`:st.state==='error'?`Not connected — ${st.error||'error'}${S.dx.host?' · retrying every 30 s':''}`:'Not connected — pick a cluster in Station settings';
+  $('dxConn').textContent=['connected','connecting'].includes(st.state)?'Disconnect':'Connect';
+  if($('dxSetMsg').textContent&&st.state==='connected')$('dxSetMsg').textContent='Connected';
+  const bands=[...new Set(DX.spots.map(s=>bandOf(s.freq/1000)).filter(Boolean))].sort((a,b)=>BANDS.findIndex(x=>x[0]===a)-BANDS.findIndex(x=>x[0]===b));
+  const cur=S.dx.band;$('dxBand').innerHTML='<option value="">All bands</option>'+[...new Set([...bands,...(cur?[cur]:[])])].map(b=>`<option>${esc(b)}</option>`).join('');$('dxBand').value=cur||'';
+  const list=dxVisible(),me=(S.dx.call||S.call||'').toUpperCase();
+  $('dxCount').textContent=list.length?String(list.length):'';
+  $('dxRows').innerHTML=list.length?list.slice(0,200).map((s,i)=>{const e=ctyOf(s.call);return`<tr data-i="${i}" class="${s.de===me?'mine':''}" tabindex="0"><td class="mono">${esc(s.time)}</td><td class="mono">${s.freq.toFixed(1)}</td><td class="mono"><b>${esc(s.call)}</b></td><td>${esc(e?e.name:'')}</td><td>${esc(s.comment)}</td><td class="mono hint">${esc(s.de)}</td><td>${s.st?`<span class="tag ${s.st}">${ST_LABEL[s.st]}</span>`:''}</td></tr>`}).join('')
+    :`<tr><td colspan="7" class="hint">${st.state==='connected'?'Waiting for spots…':'No spots yet.'}</td></tr>`;
+  DX.view=list;$('dxSpotBtn').disabled=false;bsRender();
+}
+function dxConsole(){const pre=$('dxLines');const atEnd=pre.scrollTop+pre.clientHeight>=pre.scrollHeight-20;pre.textContent=DX.lines.slice(-200).join('\n');if(atEnd)pre.scrollTop=pre.scrollHeight}
+['dxBand','dxMode'].forEach(id=>$(id).onchange=()=>{S.dx[id==='dxBand'?'band':'mode']=$(id).value;save();dxRender()});
+$('dxNew').onchange=()=>{S.dx.onlyNew=$('dxNew').checked;save();dxRender()};
+function dxUse(sp){  // fill New QSO from a spot and tune the radio
+  const mhz=+(sp.freq/1000).toFixed(4),mode=sp.mode||spotMode(sp);
+  if(editId)clearForm();
+  $('call').value=sp.call;$('freq').value=String(mhz);$('band').value=bandOf(mhz);
+  if([...$('mode').options].some(o=>o.value===mode)){$('mode').value=mode;$('mode').dispatchEvent(new Event('change'))}
+  $('freq').dispatchEvent(new Event('change'));$('call').dispatchEvent(new Event('input'));
+  $('dxHint').textContent=`${sp.call} on ${mhz} MHz ${mode} — ${S.rig?'radio tuned, ':''}fill in the rest and log it.`;
+  const first=S.mode==='ct'?$('ctRcvd').querySelector('input'):null;(first||$('call')).focus({preventScroll:true});
+  dxPrefill(true);
+}
+$('dxRows').addEventListener('click',e=>{const tr=e.target.closest('tr[data-i]');if(tr)dxUse(DX.view[+tr.dataset.i])});
+$('dxRows').addEventListener('keydown',e=>{if(e.key!=='Enter')return;const tr=e.target.closest('tr[data-i]');if(tr)dxUse(DX.view[+tr.dataset.i])});
+/* sending a spot */
+const dxDirty={call:false,freq:false};
+function dxPrefill(force){
+  const last=Q.length?[...Q].sort((a,b)=>(b.date+b.time).localeCompare(a.date+a.time))[0]:null;
+  const c=val('call')||(last?last.call:''),f=parseFloat(val('freq'))||(last?parseFloat(last.freq):0);
+  if(force||!dxDirty.call)$('dxs_call').value=c;if(force||!dxDirty.freq)$('dxs_freq').value=f?(f*1000).toFixed(1):'';
+  if(force)dxDirty.call=dxDirty.freq=false;
+}
+['call','freq'].forEach(k=>$('dxs_'+k).addEventListener('input',()=>{dxDirty[k]=true;$('dxErr').textContent=''}));
+['call','freq'].forEach(id=>$(id).addEventListener('input',()=>{if(curPane==='dx')dxPrefill(false)}));
+$('dxSpotForm').onsubmit=async e=>{
+  e.preventDefault();const call=$('dxs_call').value.trim().toUpperCase(),f=parseFloat($('dxs_freq').value),cmt=$('dxs_cmt').value.trim();
+  if(!/^[A-Z0-9/]{3,15}$/.test(call)){$('dxErr').textContent='Enter a valid callsign to spot';$('dxs_call').focus();return}
+  if(!(f>=1800&&f<=1300000)){$('dxErr').textContent='Enter the frequency in kHz, like 14023.0';$('dxs_freq').focus();return}
+  const c=dxCur();if(c&&c.receiveOnly){$('dxErr').textContent=`${c.name.split(' —')[0]} only sends spots — pick another cluster in Station settings to post one`;return}
+  if(DX.st.state!=='connected'){$('dxErr').textContent='Not connected to a cluster';return}
+  try{await dxPost('cluster/spot',{call,freq:f,comment:cmt});$('dxErr').textContent='';$('dxs_cmt').value='';dxDirty.call=dxDirty.freq=false;flash(`Spotted ${call} on ${f.toFixed(1)}`)}
+  catch(err){$('dxErr').textContent=err.message}
+};
+$('dxCmdForm').onsubmit=async e=>{e.preventDefault();const v=$('dxCmd').value.trim();if(!v)return;try{await dxPost('cluster/send',{cmd:v});$('dxCmd').value=''}catch(err){flash(err.message)}};
+/* band map strip: spots on the band the radio is on */
+function bsRender(){
+  if(!DESKTOP)return;const band=$('band').value||bandOf(val('freq'))||S.last.band||'20m',B=BANDS.find(b=>b[0]===band),body=$('bsBody');
+  $('bsBand').textContent=band;if(!B){body.innerHTML='';return}
+  const lo=B[1]*1000,hi=B[2]*1000,H=body.clientHeight||460,y=f=>(f-lo)/(hi-lo)*H;
+  let h='';for(let i=0;i<=5;i++){const f=lo+(hi-lo)*i/5;h+=`<span class="tk" style="top:${y(f)}px">${(f/1000).toFixed(3)}</span>`}
+  const cut=Date.now()-30*60e3,seen=new Set(),sp=[];
+  for(let i=DX.spots.length-1;i>=0;i--){const s=DX.spots[i];if(s.at<cut)break;if(s.freq<lo||s.freq>hi||seen.has(s.call))continue;seen.add(s.call);sp.push({...s,st:dxStatus(s)})}
+  sp.sort((a,b)=>a.freq-b.freq);let last=-99;
+  for(const s of sp){let yy=Math.max(y(s.freq),last+15);last=yy;h+=`<button type="button" class="bsp ${s.st}" style="top:${yy}px" data-c="${esc(s.call)}" data-f="${s.freq}" title="${(s.freq/1000).toFixed(4)} MHz · ${esc(s.comment)}">${esc(s.call)}</button>`}
+  const rf=parseFloat(val('freq'))*1000;if(rf>=lo&&rf<=hi)h+=`<span class="rf" style="top:${y(rf)}px" title="Your radio"></span>`;
+  body.innerHTML=h;
+}
+$('bsBody').addEventListener('click',e=>{const b=e.target.closest('.bsp');if(!b)return;const s=[...DX.spots].reverse().find(x=>x.call===b.dataset.c&&x.freq==b.dataset.f);if(s)dxUse(s)});
+setInterval(()=>{if(curPane==='dx')bsRender()},1000);
+window.addEventListener('resize',()=>{if(curPane==='dx')bsRender()});
+
+/* ---------- propagation ---------- */
+let PROP=null,propAt=0,propBusy=false;
+async function propNoaa(){
+  const[f,k]=await Promise.all([fetch('https://services.swpc.noaa.gov/json/f107_cm_flux.json').then(r=>r.json()),fetch('https://services.swpc.noaa.gov/products/noaa-planetary-k-index.json').then(r=>r.json())]);
+  const fl=(Array.isArray(f)?f:[]).filter(x=>x&&x.flux).sort((a,b)=>String(b.time_tag).localeCompare(String(a.time_tag)))[0],last=Array.isArray(k)?k[k.length-1]:null;
+  return{source:'NOAA SWPC',updated:fl?fl.time_tag:'',sfi:fl?Math.round(+fl.flux):null,k:last?(Array.isArray(last)?parseFloat(last[1]):parseFloat(last.Kp??last.kp_index)):null,a:last?(Array.isArray(last)?parseFloat(last[2]):parseFloat(last.a_running)):null,ssn:null,bands:[]};
+}
+async function propLoad(force){
+  if(!force&&PROP&&!PROP.error&&Date.now()-propAt<10*60e3){propRender();return}
+  if(propBusy)return;propBusy=true;$('propSrc').textContent='Loading solar data…';
+  try{PROP=DESKTOP?await (await fetch('prop'+(force?'?fresh=1':''),{cache:'no-store'})).json():await propNoaa();propAt=Date.now();try{DB.set('prop',PROP)}catch(e){}}
+  catch(e){const old=await DB.get('prop').catch(()=>null);PROP=old?{...old,stale:true}:{error:'Solar data could not be loaded. Check your internet connection.'}}
+  finally{propBusy=false}
+  propRender();
+}
+function estBands(sfi,k){  // rough day/night estimate when no published band conditions
+  const L=['Poor','Fair','Good'],dn=k>=6?2:k>=4?1:0,g=(n)=>L[Math.max(0,Math.min(2,n-dn))];
+  return[{name:'80m-40m',day:g(sfi>=150?1:2),night:g(2)},{name:'30m-20m',day:g(sfi>=90?2:1),night:g(sfi>=150?2:sfi>=110?1:0)},
+    {name:'17m-15m',day:g(sfi>=130?2:sfi>=90?1:0),night:g(sfi>=180?1:0)},{name:'12m-10m',day:g(sfi>=150?2:sfi>=110?1:0),night:g(sfi>=200?1:0)}];
+}
+function propRender(){
+  const p=PROP;if(!p){return}
+  if(p.error&&p.sfi==null){$('propK').innerHTML='';$('propBands').innerHTML='';$('propSrc').textContent=p.error;return}
+  const kd=p.k==null?'':p.k>=5?'storm':p.k>=4?'active':p.k>=3?'unsettled':'quiet';
+  const v=x=>x==null||isNaN(x)?'—':String(Math.round(x*10)/10);
+  $('propK').innerHTML=`<div>Solar flux<b>${v(p.sfi)}</b></div><div>Sunspots<b>${v(p.ssn)}</b></div><div>A index<b>${v(p.a)}</b></div><div>K index<b>${v(p.k)}</b><span>${kd}</span></div>`+(p.geomag?`<div>Geomagnetic field<b class="sm">${esc(p.geomag)}</b></div>`:'')+(p.noise?`<div>Noise level<b class="sm">${esc(p.noise)}</b></div>`:'');
+  const est=!(p.bands&&p.bands.length),bands=est?(p.sfi!=null?estBands(p.sfi,p.k||0):[]):p.bands;
+  $('propBands').innerHTML=bands.length?`<table class="propt"><thead><tr><th>Bands</th><th>Day</th><th>Night</th></tr></thead><tbody>${bands.map(b=>`<tr><td>${esc(b.name)}</td><td class="c-${esc(String(b.day||'').toLowerCase())}">${esc(b.day||'—')}</td><td class="c-${esc(String(b.night||'').toLowerCase())}">${esc(b.night||'—')}</td></tr>`).join('')}</tbody></table>`:'';
+  $('propSrc').textContent=`From ${p.source||'—'}${p.updated?' · updated '+p.updated:''}${est&&bands.length?' · band conditions estimated from solar flux and K index':''}${p.stale?' · offline, showing the last data loaded':''}`;
+}
+$('propRefresh').onclick=()=>propLoad(true);
+
+/* ---------- contact map (offline: Natural Earth 1:50m land and borders, US states) ---------- */
 const BANDCOL={'160m':'#7b3f9e','80m':'#8e44ad','60m':'#5b2c6f','40m':'#2e86de','30m':'#17a2b8','20m':'#e03131','17m':'#e8590c','15m':'#f59f00','12m':'#94b800','10m':'#2b8a3e','6m':'#c2255c','2m':'#495057','1.25m':'#868e96','70cm':'#343a40'};
 const bandColor=b=>BANDCOL[b]||'#666';
 const STATES='AL AK AZ AR CA CO CT DE FL GA HI ID IL IN IA KS KY LA ME MD MA MI MN MS MO MT NE NV NH NJ NM NY NC ND OH OK OR PA RI SC SD TN TX UT VT VA WA WV WI WY'.split(' ');
@@ -1436,7 +1714,10 @@ function gridLL(g){
 const qLL=q=>{const la=parseFloat(q.lat),lo=parseFloat(q.lon);if(isFinite(la)&&isFinite(lo)&&(la||lo))return[la,lo];return gridLL(q.grid)};
 const rad=d=>d*Math.PI/180,deg=r=>r*180/Math.PI;
 function distKm(a,b){const[f1,l1]=a.map(rad),[f2,l2]=b.map(rad);const h=Math.sin((f2-f1)/2)**2+Math.cos(f1)*Math.cos(f2)*Math.sin((l2-l1)/2)**2;return 12742*Math.asin(Math.min(1,Math.sqrt(h)))}
-function gcPath(a,b){  // great-circle path as SVG, split where it crosses the date line
+function bearing(a,b){const[f1,l1]=a.map(rad),[f2,l2]=b.map(rad);const y=Math.sin(l2-l1)*Math.cos(f2),x=Math.cos(f1)*Math.sin(f2)-Math.sin(f1)*Math.cos(f2)*Math.cos(l2-l1);return Math.round((deg(Math.atan2(y,x))+360)%360)}
+function destPt(ll,brg,dDeg){const[f1,l1]=ll.map(rad),b=rad(brg),d=rad(dDeg);const f2=Math.asin(Math.sin(f1)*Math.cos(d)+Math.cos(f1)*Math.sin(d)*Math.cos(b));
+  const l2=l1+Math.atan2(Math.sin(b)*Math.sin(d)*Math.cos(f1),Math.cos(d)-Math.sin(f1)*Math.sin(f2));return[deg(f2),((deg(l2)+540)%360)-180]}
+function gcPath(a,b){  // great-circle path in the world view, split where it crosses the date line
   const[f1,l1]=a.map(rad),[f2,l2]=b.map(rad),d=distKm(a,b)/6371;if(d<1e-6)return'';
   const n=Math.max(8,Math.round(deg(d)/3));let s='',prev=null;
   for(let i=0;i<=n;i++){const t=i/n,A=Math.sin((1-t)*d)/Math.sin(d),B=Math.sin(t*d)/Math.sin(d);
@@ -1445,33 +1726,100 @@ function gcPath(a,b){  // great-circle path as SVG, split where it crosses the d
     s+=(prev===null||Math.abs(lon-prev)>180?'M':'L')+X+' '+Y;prev=lon}
   return s;
 }
-const MAPW=360,MAPH=180;let vb={x:0,y:0,w:MAPW,h:MAPH},mapPts=[],mapQueued=false;
-function setVB(){vb.w=Math.min(MAPW,Math.max(6,vb.w));vb.h=vb.w/2;vb.x=Math.min(MAPW-vb.w,Math.max(0,vb.x));vb.y=Math.min(MAPH-vb.h,Math.max(0,vb.y));
-  $('map').setAttribute('viewBox',`${vb.x} ${vb.y} ${vb.w} ${vb.h}`);const r=(3.2*vb.w/MAPW).toFixed(3);document.querySelectorAll('#map .pt').forEach(c=>c.setAttribute('r',r))}
-function queueMap(){if(mapQueued)return;mapQueued=true;requestAnimationFrame(()=>{mapQueued=false;drawMap()})}
+/* map data: rings of [lon,lat] decoded once from world.js */
+let GEO=null;
+function geo(){
+  if(GEO||!window.WORLD2)return GEO;const q=WORLD2.q;
+  const dec=s=>s?s.split(';').map(r=>{const a=r.split(',').map(Number),o=[];let x=0,y=0;for(let i=0;i+1<a.length;i+=2){x+=a[i];y+=a[i+1];o.push([x/q,y/q])}return o}):[];
+  GEO={land:dec(WORLD2.land),bord:dec(WORLD2.bord),st:dec(WORLD2.st),cache:{}};return GEO;
+}
+const f2=n=>Math.round(n*100)/100;
+function worldRing(r){  // unwrap across the date line; draw shifted copies so nothing is cut off
+  let off=0,prev=null;const pts=[];
+  for(const[lo,la]of r){let x=lo+off;if(prev!==null){if(x-prev>180){off-=360;x-=360}else if(prev-x>180){off+=360;x+=360}}pts.push([x,la]);prev=x}
+  if(Math.abs(off)>=360){const s=pts[0][1]+pts[pts.length-1][1]<0?-90:90;pts.push([pts[pts.length-1][0],s],[pts[0][0],s])}
+  const d=sh=>'M'+pts.map(([x,y])=>f2(x+180+sh)+' '+f2(90-y)).join('L')+'Z';
+  const xs=pts.map(p=>p[0]),mn=Math.min(...xs),mx=Math.max(...xs);
+  return d(0)+(mx>180?d(-360):'')+(mn<-180?d(360):'');
+}
+function worldLines(ls){return ls.map(l=>{let s='',p=null;for(const[lo,la]of l){s+=(p===null||Math.abs(lo-p)>180?'M':'L')+f2(lo+180)+' '+f2(90-la);p=lo}return s}).join('')}
+/* azimuthal equidistant view centred on the station: straight lines from the centre are beam headings */
+const AZR=88;
+function azProj(home){
+  const f0=rad(home[0]),l0=rad(home[1]),sf0=Math.sin(f0),cf0=Math.cos(f0),k=AZR/Math.PI;
+  return(lat,lon)=>{const f=rad(lat),dl=rad(lon)-l0,cf=Math.cos(f),sf=Math.sin(f),cc=Math.max(-1,Math.min(1,sf0*sf+cf0*cf*Math.cos(dl))),c=Math.acos(cc);
+    const s=c<1e-9?1:c/Math.sin(c);return[180+k*s*cf*Math.sin(dl),90-k*s*(cf0*sf-sf0*cf*Math.cos(dl)),c]};
+}
+function azLines(P,ls,close){
+  return ls.map(l=>{let s='',p=null,n=0;for(const[lo,la]of l){const q=P(la,lo);
+    if(p&&(Math.hypot(q[0]-p[0],q[1]-p[1])>25)){s+=(close&&n>2?'Z':'');n=0}
+    s+=(n===0?'M':'L')+f2(q[0])+' '+f2(q[1]);n++;p=q}return s+(close&&n>2?'Z':'')}).join('');
+}
+function subSolar(){const d=new Date(),y0=Date.UTC(d.getUTCFullYear(),0,0),day=(d-y0)/864e5,dec=-23.44*Math.cos(2*Math.PI*(day+10)/365);
+  const h=d.getUTCHours()+d.getUTCMinutes()/60;return[dec,((12-h)*15+540)%360-180]}
+const MAPW=360,MAPH=180;let vb={x:0,y:0,w:MAPW,h:MAPH},mapPts=[],mapQueued=false,mapDirty=true,mapProj=null;
+function setVB(){vb.w=Math.min(MAPW,Math.max(4,vb.w));vb.h=vb.w/2;vb.x=Math.min(MAPW-vb.w,Math.max(0,vb.x));vb.y=Math.min(MAPH-vb.h,Math.max(0,vb.y));
+  $('map').setAttribute('viewBox',`${vb.x} ${vb.y} ${vb.w} ${vb.h}`);const r=(3.2*vb.w/MAPW).toFixed(3);document.querySelectorAll('#map .pt,#map .spot').forEach(c=>c.setAttribute('r',r));gridLayer()}
+const mapVisible=()=>!$('mapSec').hidden;
+function queueMap(){if(!mapVisible()){mapDirty=true;return}if(mapQueued)return;mapQueued=true;requestAnimationFrame(()=>{mapQueued=false;drawMap()})}
 function mapList(){
   const sc=$('mapScope').value,b=$('mapBand').value,m=$('mapMode').value,today=nowUTC().date;
   return Q.filter(q=>(sc==='all'||(sc==='today'&&q.date===today)||(sc==='act'&&q.logmode==='pota'&&q.mypark===S.mypark&&q.date===today)||(sc==='fd'&&evOf(q)===fdEvent()))&&(!b||q.band===b)&&(!m||q.mode===m));
 }
 function fillSel(id,vals,label){const el=$(id),cur=el.value;el.innerHTML=`<option value="">${label}</option>`+vals.map(v=>`<option>${esc(v)}</option>`).join('');el.value=vals.includes(cur)?cur:''}
+function gridLayer(){  // Maidenhead fields and squares when zoomed in (world view)
+  const g=$('mapGrid');if(!g)return;if(S.mapView==='az'||vb.w>150){g.innerHTML='';return}
+  const sq=vb.w<=36,sx=sq?2:20,sy=sq?1:10,fs=sq?Math.min(.24,vb.w/60).toFixed(3):Math.min(2.4,vb.w/45).toFixed(3);let p='',t='';
+  const X0=Math.max(0,vb.x-vb.w/2),X1=Math.min(MAPW,vb.x+vb.w*1.5),x0=Math.floor(X0/sx)*sx,y0=Math.floor(vb.y/sy)*sy;
+  for(let x=x0;x<=X1;x+=sx)p+=`M${x} ${vb.y}V${vb.y+vb.h}`;for(let y=y0;y<=vb.y+vb.h;y+=sy)p+=`M${X0} ${y}H${X1}`;
+  let n=0;for(let x=x0;x<X1&&n<600;x+=sx)for(let y=y0;y<vb.y+vb.h&&n<600;y+=sy){const lon=x-180,lat=90-y-sy;if(lat<-90||lon>=180)continue;
+    const F=String.fromCharCode(65+Math.floor((lon+180)/20))+String.fromCharCode(65+Math.floor((lat+90)/10));
+    const L=sq?F+Math.floor(((lon+180)%20)/2)+Math.floor((lat+90)%10):F;t+=`<text class="gt" x="${x+sx*.06}" y="${y+sy*.06}" font-size="${fs}" dominant-baseline="hanging">${L}</text>`;n++}
+  g.innerHTML=`<path class="gl" d="${p}"/>${t}`;
+}
 function drawMap(){
-  if(!window.WORLD)return;
+  const G=geo();if(!G)return;mapDirty=false;
+  const az=S.mapView==='az',home=gridLL(S.grid);$('mapView').value=az?'az':'world';
   const bands=[...new Set(Q.map(q=>q.band).filter(Boolean))].sort((a,b)=>BANDS.findIndex(x=>x[0]===a)-BANDS.findIndex(x=>x[0]===b));
   fillSel('mapBand',bands,'All bands');fillSel('mapMode',[...new Set(Q.map(q=>q.mode).filter(Boolean))].sort(),'All modes');
-  const list=mapList(),home=gridLL(S.grid),groups=new Map();let noLoc=0;
+  const list=mapList(),groups=new Map();let noLoc=0;
   for(const q of list){const ll=qLL(q);if(!ll){noLoc++;continue}
     const k=ll[0].toFixed(2)+','+ll[1].toFixed(2);if(!groups.has(k))groups.set(k,{ll,qs:[]});groups.get(k).qs.push(q)}
   mapPts=[...groups.values()];
-  const grat=[];for(let x=30;x<MAPW;x+=30)grat.push(`M${x} 0V180`);for(let y=30;y<MAPH;y+=30)grat.push(`M0 ${y}H360`);
-  let paths='';if($('mapLines').checked&&home)for(const g of mapPts){const latest=g.qs[g.qs.length-1];paths+=`<path class="path" d="${gcPath(home,g.ll)}" stroke="${bandColor(latest.band)}"/>`}
+  let base,P;
+  if(az&&home){
+    P=azProj(home);const key='az'+home.join();
+    if(!G.cache[key]){const rings=[];for(const km of [2000,5000,10000,15000])rings.push(`<circle class="grat" cx="180" cy="90" r="${f2(AZR*km/20015)}"/>`);
+      let sp='';for(let b=0;b<360;b+=30){const a=rad(b);sp+=`M180 90L${f2(180+AZR*Math.sin(a))} ${f2(90-AZR*Math.cos(a))}`}
+      const lab=[['N',0],['E',90],['S',180],['W',270]].map(([t,b])=>{const a=rad(b);return`<text class="cmp" x="${f2(180+(AZR-4)*Math.sin(a))}" y="${f2(90-(AZR-4)*Math.cos(a))}">${t}</text>`}).join('');
+      G.cache={[key]:`<circle class="sea" cx="180" cy="90" r="${AZR}"/>${rings.join('')}<path class="grat" d="${sp}"/><path class="land" d="${azLines(P,G.land,true)}"/><path class="bord" d="${azLines(P,G.bord)}"/><path class="st" d="${azLines(P,G.st)}"/>${lab}`}}
+    base=G.cache[key];
+  }else{
+    P=(lat,lon)=>[lon+180,90-lat];
+    if(!G.cache.world){const grat=[];for(let x=30;x<MAPW;x+=30)grat.push(`M${x} 0V180`);for(let y=30;y<MAPH;y+=30)grat.push(`M0 ${y}H360`);
+      G.cache.world=`<rect class="sea" x="-60" width="480" height="180"/><path class="grat" d="${grat.join('')}"/><path class="land" d="${G.land.map(worldRing).join('')}"/><path class="bord" d="${worldLines(G.bord)}"/><path class="st" d="${worldLines(G.st)}"/>`}
+    base=G.cache.world;
+  }
+  mapProj=P;
+  let night='';if($('mapNight').checked){const[dec,slon]=subSolar();
+    if(az&&home){const pts=[];for(let b=0;b<=360;b+=2)pts.push(destPt([dec,slon],b,90).reverse());night=`<path class="term" d="${azLines(P,[pts])}"/>`}
+    else{const dd=Math.abs(dec)<.1?.1:dec,pts=[];for(let lo=-240;lo<=240;lo+=2)pts.push([lo,deg(Math.atan(-Math.cos(rad(lo-slon))/Math.tan(rad(dd))))]);
+      const pole=dd>0?180:0;night=`<path class="night" d="M${pts.map(([lo,la])=>f2(lo+180)+' '+f2(90-la)).join('L')}L420 ${pole}L-60 ${pole}Z"/>`}}
+  let paths='';if($('mapLines').checked&&home)for(const g of mapPts){const latest=g.qs[g.qs.length-1];
+    if(az){const p=P(g.ll[0],g.ll[1]);paths+=`<path class="path" d="M180 90L${f2(p[0])} ${f2(p[1])}" stroke="${bandColor(latest.band)}"/>`}
+    else paths+=`<path class="path" d="${gcPath(home,g.ll)}" stroke="${bandColor(latest.band)}"/>`}
   const r=(3.2*vb.w/MAPW).toFixed(3);
-  const dots=mapPts.map((g,i)=>{const q=g.qs[g.qs.length-1];return`<circle class="pt" data-i="${i}" cx="${(g.ll[1]+180).toFixed(2)}" cy="${(90-g.ll[0]).toFixed(2)}" r="${r}" fill="${bandColor(q.band)}"/>`}).join('');
-  const hm=home?`<circle class="home" cx="${home[1]+180}" cy="${90-home[0]}" r="${(4.2*vb.w/MAPW).toFixed(3)}"><title>${esc(S.call)} ${esc(S.grid)}</title></circle>`:'';
-  $('map').innerHTML=`<path class="grat" d="${grat.join('')}"/><path class="land" d="${WORLD.land}"/><path class="bord" d="${WORLD.borders}"/>${paths}${dots}${hm}`;
+  const dots=mapPts.map((g,i)=>{const q=g.qs[g.qs.length-1],p=P(g.ll[0],g.ll[1]);return`<circle class="pt" data-i="${i}" cx="${f2(p[0])}" cy="${f2(p[1])}" r="${r}" fill="${bandColor(q.band)}"/>`}).join('');
+  let spots='';if(DESKTOP&&$('mapSpots').checked&&typeof dxVisible==='function')for(const sp of dxVisible().slice(0,150)){const e=ctyOf(sp.call);if(!e||e.lat==null)continue;const p=P(e.lat,e.lon);
+    spots+=`<circle class="spot ${sp.st||''}" data-s="${esc(sp.call)}" cx="${f2(p[0])}" cy="${f2(p[1])}" r="${r}"><title>${esc(sp.call)} ${(sp.freq/1000).toFixed(3)} MHz</title></circle>`}
+  const hp=home?P(home[0],home[1]):null;
+  const hm=hp?`<circle class="home" cx="${f2(hp[0])}" cy="${f2(hp[1])}" r="${(4.2*vb.w/MAPW).toFixed(3)}"><title>${esc(S.call)} ${esc(S.grid)}</title></circle>`:'';
+  $('mapWrap').classList.toggle('az',az&&!!home);
+  $('map').innerHTML=`${base}${night}<g id="mapGrid"></g>${paths}${spots}${dots}${hm}`;
   setVB();
-  $('mapCount').textContent=`${list.length-noLoc} of ${list.length} QSOs placed`+(noLoc?` · ${noLoc} without grid`:'');
+  $('mapCount').textContent=`${list.length-noLoc} of ${list.length} QSOs placed`+(noLoc?` · ${noLoc} without grid`:'')+(az&&!home?' · set My grid for the station view':'');
   const used=[...new Set(list.map(q=>q.band))].filter(Boolean);
-  $('mapLegend').innerHTML=used.map(b=>`<span><i style="background:${bandColor(b)}"></i>${esc(b)}</span>`).join('')+(home?'':`<span>Set <b>My grid</b> in Station settings to show paths and distances.</span>`);
+  $('mapLegend').innerHTML=used.map(b=>`<span><i style="background:${bandColor(b)}"></i>${esc(b)}</span>`).join('')+(spots?'<span><i class="lg-nw"></i>spot: new country</span><span><i class="lg-nb"></i>spot: new band</span>':'')+(home?'':`<span>Set <b>My grid</b> in Station settings to show paths and distances.</span>`);
   const grids=new Set(list.map(q=>(q.grid||'').slice(0,4).toUpperCase()).filter(g=>/^[A-R]{2}\d\d$/.test(g)));
   const dx=new Set(list.map(q=>q.dxcc||q.country).filter(Boolean));
   const st=new Set(list.filter(q=>!q.country||/united states/i.test(q.country)).map(q=>(q.state||'').toUpperCase()).filter(x=>STATES.includes(x)));
@@ -1479,20 +1827,25 @@ function drawMap(){
   $('mapStats').innerHTML=`<div>Grid squares<b>${grids.size}</b></div><div>DXCC entities<b>${dx.size}</b></div><div>US states (WAS)<b>${st.size}<span class="hint" style="font-size:15px"> / 50</span></b></div>`+
     `<div>Farthest contact<b>${far?Math.round(far.d).toLocaleString()+' km':'—'}</b>${far?esc(far.q.call)+' · '+Math.round(far.d*0.621371).toLocaleString()+' mi':''}</div>`;
 }
+setInterval(()=>{if(mapVisible()&&$('mapNight').checked)queueMap()},120e3);
 /* tooltip, click-to-filter, zoom and pan */
 const tip=$('mapTip');
 $('map').addEventListener('pointermove',e=>{
+  const sc=e.target.closest('.spot');if(sc){const sp=dxVisible().find(x=>x.call===sc.dataset.s),home=gridLL(S.grid),en=sp&&ctyOf(sp.call),box=$('mapWrap').getBoundingClientRect();if(!sp){tip.hidden=true;return}
+    const ll=en?[en.lat,en.lon]:null;tip.innerHTML=`<b>${esc(sp.call)}</b> spotted ${(sp.freq/1000).toFixed(3)} MHz<br>${esc(en?en.name:'')}${home&&ll?` · beam ${bearing(home,ll)}°`:''}<br>${esc(sp.comment)} — click to work it`;
+    tip.hidden=false;const x=e.clientX-box.left,y=e.clientY-box.top;tip.style.left=Math.min(x+12,box.width-270)+'px';tip.style.top=(y>box.height-90?y-80:y+14)+'px';return}
   const c=e.target.closest('.pt');if(!c){tip.hidden=true;return}
   const g=mapPts[+c.dataset.i],home=gridLL(S.grid),box=$('mapWrap').getBoundingClientRect();
   const calls=[...new Set(g.qs.map(q=>q.call))],q=g.qs[g.qs.length-1];
-  tip.innerHTML=`<b>${esc(calls.slice(0,6).join(', '))}${calls.length>6?` +${calls.length-6}`:''}</b><br>${esc(q.date)} ${esc(q.band)} ${esc(q.mode)}${q.grid?' · '+esc(q.grid):''}${home?' · '+Math.round(distKm(home,g.ll)).toLocaleString()+' km':''}${g.qs.length>1?`<br>${g.qs.length} QSOs here — click to list`:''}`;
+  tip.innerHTML=`<b>${esc(calls.slice(0,6).join(', '))}${calls.length>6?` +${calls.length-6}`:''}</b><br>${esc(q.date)} ${esc(q.band)} ${esc(q.mode)}${q.grid?' · '+esc(q.grid):''}${home?`<br>${Math.round(distKm(home,g.ll)).toLocaleString()} km · ${Math.round(distKm(home,g.ll)*0.621371).toLocaleString()} mi · beam ${bearing(home,g.ll)}°`:''}${g.qs.length>1?`<br>${g.qs.length} QSOs here — click to list`:''}`;
   tip.hidden=false;const x=e.clientX-box.left,y=e.clientY-box.top;
   tip.style.left=Math.min(x+12,box.width-270)+'px';tip.style.top=(y>box.height-90?y-80:y+14)+'px';
 });
 $('map').addEventListener('pointerleave',()=>tip.hidden=true);
-$('map').addEventListener('click',e=>{const c=e.target.closest('.pt');if(!c||mapDrag.moved)return;const g=mapPts[+c.dataset.i];
+$('map').addEventListener('click',e=>{if(mapDrag.moved)return;const sc=e.target.closest('.spot');if(sc){const sp=dxVisible().find(x=>x.call===sc.dataset.s);if(sp)dxUse(sp);return}
+  const c=e.target.closest('.pt');if(!c)return;const g=mapPts[+c.dataset.i];
   $('search').value=g.qs.length===1||new Set(g.qs.map(q=>q.call)).size===1?g.qs[0].call:(g.qs[0].grid||g.qs[0].call);showAll=false;renderRows();
-  document.querySelector('section.log').scrollIntoView({behavior:'smooth'})});
+  showPane('log');$('pTabs').scrollIntoView({behavior:'smooth'})});
 const zoomAt=(f,cx=vb.x+vb.w/2,cy=vb.y+vb.h/2)=>{const nw=Math.min(MAPW,Math.max(6,vb.w*f));vb.x=cx-(cx-vb.x)*nw/vb.w;vb.y=cy-(cy-vb.y)*nw/vb.w;vb.w=nw;setVB()};
 const toMap=(e)=>{const b=$('map').getBoundingClientRect(),s=Math.min(b.width/vb.w,b.height/vb.h),ox=(b.width-vb.w*s)/2,oy=(b.height-vb.h*s)/2;return[vb.x+(e.clientX-b.left-ox)/s,vb.y+(e.clientY-b.top-oy)/s,s]};
 $('zIn').onclick=()=>zoomAt(.5);$('zOut').onclick=()=>zoomAt(2);$('zHome').onclick=()=>{vb={x:0,y:0,w:MAPW,h:MAPH};setVB()};
@@ -1503,7 +1856,8 @@ $('mapWrap').addEventListener('pointerdown',e=>{if(e.target.closest('.mapctl'))r
 window.addEventListener('pointermove',e=>{if(!mapDrag.on)return;const dx=e.clientX-mapDrag.x,dy=e.clientY-mapDrag.y;if(!mapDrag.moved&&Math.hypot(dx,dy)<4)return;
   mapDrag.moved=true;$('mapWrap').classList.add('drag');tip.hidden=true;const s=toMap(e)[2];vb.x-=dx/s;vb.y-=dy/s;mapDrag.x=e.clientX;mapDrag.y=e.clientY;setVB()});
 window.addEventListener('pointerup',()=>{mapDrag.on=false;$('mapWrap').classList.remove('drag');setTimeout(()=>mapDrag.moved=false,0)});
-['mapScope','mapBand','mapMode','mapLines'].forEach(id=>$(id).onchange=drawMap);
+['mapScope','mapBand','mapMode','mapLines','mapNight','mapSpots'].forEach(id=>$(id).onchange=drawMap);
+$('mapView').onchange=()=>{S.mapView=$('mapView').value;save();vb={x:0,y:0,w:MAPW,h:MAPH};drawMap()};
 $('s_grid').addEventListener('input',queueMap);
 
 /* ---------- boot ---------- */
@@ -1512,7 +1866,7 @@ $('s_grid').addEventListener('input',queueMap);
   const q=await DB.get('qsos'),s=await DB.get('settings');
   if(Array.isArray(q))Q=q;
 try{const lc=await DB.get('lookups');if(lc&&typeof lc==='object')lkCache=lc}catch(e){}if(s)S={...S,...s,last:{...S.last,...(s.last||{})}};
-  {const s0=s||{};S.fd={...FD_DEF,...(s0.fd||{})};S.share={...SH_DEF,...(s0.share||{})};S.ct={...CT_DEF,...(s0.ct||{}),setup:{...((s0.ct||{}).setup||{})},obj:{...((s0.ct||{}).obj||{})}};
+  {const s0=s||{};S.fd={...FD_DEF,...(s0.fd||{})};S.share={...SH_DEF,...(s0.share||{})};S.dx={...DX_DEF,...(s0.dx||{})};S.ct={...CT_DEF,...(s0.ct||{}),setup:{...((s0.ct||{}).setup||{})},obj:{...((s0.ct||{}).obj||{})}};
    if(!s0.fd&&s0.fdclass){const m=String(s0.fdclass).match(/^(\d+)([A-F])$/i);if(m){S.fd.tx=m[1];S.fd.letter=m[2].toUpperCase()}S.fd.sect=String(s0.fdsect||'').toUpperCase()}}
   $('store').textContent=DB.db?'Saved on this device':'Not saving here — export ADIF before closing';$('store').className='store '+(DB.db?'on':'off');
   ['call','op','grid','pwr'].forEach(k=>$('s_'+k).value=S[k]||'');$('mypark').value=S.mypark||'';
@@ -1520,7 +1874,9 @@ try{const lc=await DB.get('lookups');if(lc&&typeof lc==='object')lkCache=lc}catc
   $('s_baud').value=S.baud||BAUD[S.cat||'icom'];$('s_stop').value=S.stop||'1';showRigFields();
   $('s_lksvc').value=S.lksvc||'';$('s_lkuser').value=S.lkuser||'';$('s_lkpass').value=S.lkpass||'';
   if(S.rig==='on')setRig('','Connecting to rig helper…');else if(S.rig==='serial')serConnect(false);
-  wxResume();cfgLoad();fdLoadRules();ctLoad();shConfig();
+  applyTheme();wxResume();cfgLoad();fdLoadRules();ctLoad();shConfig();
+  if(DESKTOP){dxLoadList();if(S.dx.auto&&S.dx.host)dxConnect(true)}
+  showPane('log');
   if(!S.call)$('settingsBox').open=true;
   setMode(S.mode||'log');clearForm();
   try{if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}

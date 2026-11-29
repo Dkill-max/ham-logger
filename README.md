@@ -26,7 +26,15 @@ An offline ham radio logger that runs in any modern browser — Linux, Windows, 
   - exports: contest ADIF (CONTEST_ID, STX/SRX strings) and Cabrillo 3.0 with the correct category header and claimed score
   - multi-op: merge other stations' logs, or share live over the network like Field Day (desktop program)
 
-## Features
+## Under the log entry: Log, DX cluster, Map, Propagation
+
+The area under New QSO has tabs. It always opens on **Log**.
+
+- **DX cluster** (desktop program): pick a cluster in Station settings (VE7CC, W3LPL, N2KI, Reverse Beacon Network and others, or type any address and port), log in with your callsign and optionally connect when the program starts. Every spot is marked **new country**, **new band** or **worked** against your log (in Field Day and Contest mode: **new** or **dupe**). Click a spot to fill in New QSO and tune the radio. Send your own spots with **Spot it**. A **band map** strip beside the spots shows the callsigns on the band your radio is on. The cluster console lets you answer first-login questions and type cluster commands. The list of clusters lives in `rules/clusters.json` and updates from GitHub.
+- **Map**: a more detailed offline map (Natural Earth 1:50m countries and US states), live gray line, Maidenhead grid squares when you zoom in, beam heading and distance for every contact, and a **From my station** view centred on your grid. Live spots show on the map too (desktop).
+- **Propagation**: solar flux, sunspots, A and K index and day/night band conditions (N0NBH data in the desktop program, NOAA SWPC in the web app).
+- **Appearance** in Station settings: Light, Dark or Follow my computer.
+
 
 - Fast keyboard entry: type the call, press **Enter** to log, **Esc** to clear
 - Band fills in from the frequency; RST defaults follow the mode

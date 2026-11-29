@@ -1,0 +1,16 @@
+{
+  "packVersion": 1,
+  "id": "clusters",
+  "note": "DX cluster nodes offered in Settings. Any other node can be entered by hand.",
+  "clusters": [
+    {"id": "ve7cc", "name": "VE7CC — British Columbia, Canada", "host": "ve7cc.net", "port": 23},
+    {"id": "w3lpl", "name": "W3LPL — Maryland, USA", "host": "dxc.w3lpl.net", "port": 7373},
+    {"id": "n2ki", "name": "N2KI — New York, USA", "host": "dxc.n2ki.com", "port": 7300},
+    {"id": "k7ar", "name": "K7AR — Washington, USA", "host": "k7ar.net", "port": 7300},
+    {"id": "w1aaa", "name": "W1AAA (dxusa.net) — USA", "host": "dxusa.net", "port": 7300},
+    {"id": "f5len", "name": "F5LEN — France", "host": "dxcluster.f5len.org", "port": 7373},
+    {"id": "db0lj", "name": "DB0LJ — Germany", "host": "dx.hamnet.network", "port": 7300},
+    {"id": "rbn", "name": "Reverse Beacon Network — CW and RTTY skimmers (receive only)", "host": "telnet.reversebeacon.net", "port": 7000, "receiveOnly": true},
+    {"id": "rbnft8", "name": "Reverse Beacon Network — FT8 (receive only)", "host": "telnet.reversebeacon.net", "port": 7001, "receiveOnly": true}
+  ]
+}

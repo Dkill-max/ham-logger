@@ -292,7 +292,7 @@ class Uploader {
 
 /* ---------------------------------------------------------------- rule packs (Field Day, contests) */
 const RULES_RAW = process.env.NEM_RULES_BASE || 'https://raw.githubusercontent.com/Dkill-max/ham-logger/main/rules/';
-const RULE_FILES = ['arrl-fd.json', 'contests.json', 'cty.json'];
+const RULE_FILES = ['arrl-fd.json', 'contests.json', 'cty.json', 'clusters.json'];
 
 /* ---------------------------------------------------------------- live log sharing (Field Day / contests) */
 class ShareHub {
@@ -325,11 +325,98 @@ const lanAddresses = () => Object.values(os.networkInterfaces()).flat().filter((
 const keyOk = (a, b) => { const x = Buffer.from(String(a || '')), y = Buffer.from(String(b || '')); return x.length === y.length && x.length > 0 && crypto.timingSafeEqual(x, y); };
 
 /* ---------------------------------------------------------------- the engine */
+/* ---------- DX cluster (telnet) ---------- */
+const SPOT_RE = /^DX de\s+([A-Z0-9/#-]+?)[-#]*:?\s+(\d{3,6}(?:\.\d+)?)\s+([A-Z0-9/]{3,})\s+(.*?)\s*(\d{4})Z/i;
+const cleanLine = (s) => s.replace(/\xff[\xfb-\xfe][\s\S]|\xff[^\xfb-\xfe]/g, '').replace(/[\x00-\x08\x0b-\x1f\x7f]/g, '');
+class Cluster {
+  constructor(log) { this.log = log; this.sock = null; this.cfg = { host: '', port: 23, call: '', on: false }; this.spots = []; this.seq = 0; this.lines = []; this.lseq = 0; this.state = 'off'; this.error = ''; this.timer = null; this.loggedIn = false; this.buf = ''; }
+  status() { return { state: this.state, error: this.error, host: this.cfg.host, port: this.cfg.port, call: this.cfg.call, seq: this.seq, lseq: this.lseq }; }
+  config(c) {
+    const host = String(c.host || '').trim(), port = parseInt(c.port, 10) || 23, call = String(c.call || '').trim().toUpperCase();
+    if (c.on && !/^[A-Za-z0-9.-]{1,253}$/.test(host)) throw new Error('enter a cluster address');
+    if (c.on && !(port > 0 && port < 65536)) throw new Error('enter a port between 1 and 65535');
+    if (c.on && !/^[A-Z0-9/]{3,12}$/.test(call)) throw new Error('enter your callsign to log in');
+    const same = this.cfg.on && c.on && host === this.cfg.host && port === this.cfg.port && call === this.cfg.call && this.sock;
+    this.cfg = { host, port, call, on: !!c.on };
+    if (same) return this.status();
+    this.close(); if (this.cfg.on) this.connect(); else this.state = 'off';
+    return this.status();
+  }
+  close() { clearTimeout(this.timer); this.timer = null; if (this.sock) { this.sock.removeAllListeners(); this.sock.on('error', () => {}); this.sock.destroy(); this.sock = null; } this.loggedIn = false; this.buf = ''; }
+  addLine(t) { this.lseq++; this.lines.push({ seq: this.lseq, t }); if (this.lines.length > 300) this.lines.splice(0, this.lines.length - 300); }
+  connect() {
+    const { host, port, call } = this.cfg; this.state = 'connecting'; this.error = '';
+    const sock = net.connect({ host, port }); this.sock = sock; sock.setEncoding('latin1'); sock.setKeepAlive(true, 60000);
+    const login = () => { if (!this.loggedIn && this.sock === sock) { this.loggedIn = true; sock.write(call + '\r\n'); this.log(`cluster: logged in to ${host}:${port} as ${call}`); } };
+    const t0 = setTimeout(() => { if (this.sock === sock && sock.readyState !== 'open') { this.error = `no answer from ${host}:${port}`; sock.destroy(); } }, 15000);
+    sock.on('connect', () => { clearTimeout(t0); this.state = 'connected'; this.addLine(`*** connected to ${host}:${port}`); this.timer = setTimeout(login, 5000); });
+    sock.on('data', (d) => {
+      this.buf += d; const parts = this.buf.split(/\r?\n|\r/); this.buf = parts.pop();
+      for (const raw of parts) { const t = cleanLine(raw).trimEnd(); if (!t) continue; this.addLine(t); this.parse(t); }
+      const tail = cleanLine(this.buf);
+      if (!this.loggedIn && /(login|call(sign)?)[^:]{0,20}:\s*$/i.test(tail)) { clearTimeout(this.timer); login(); }
+      if (this.buf.length > 4096) this.buf = '';
+    });
+    const down = (why) => {
+      if (this.sock !== sock) return; clearTimeout(t0); this.sock = null; this.loggedIn = false;
+      this.state = 'error'; this.error = this.error || why; this.addLine(`*** disconnected: ${this.error}`);
+      if (this.cfg.on) this.timer = setTimeout(() => { if (this.cfg.on && !this.sock) this.connect(); }, 30000);
+    };
+    sock.on('error', (e) => { this.error = e.code === 'ENOTFOUND' ? `can't find ${host}` : e.code === 'ECONNREFUSED' ? `${host}:${port} refused the connection` : e.message; });
+    sock.on('close', () => down('connection closed'));
+  }
+  parse(t) {
+    const m = t.match(SPOT_RE); if (!m) return;
+    const freq = parseFloat(m[2]); if (!(freq >= 1800 && freq <= 1300000)) return;
+    this.seq++; this.spots.push({ seq: this.seq, de: m[1].toUpperCase().replace(/[-#]+$/, ''), freq, call: m[3].toUpperCase(), comment: m[4].trim().slice(0, 40), time: m[5], at: Date.now() });
+    if (this.spots.length > 500) this.spots.splice(0, this.spots.length - 500);
+  }
+  send(cmd) {
+    cmd = String(cmd || '').replace(/[\x00-\x1f\x7f]/g, '').trim().slice(0, 120);
+    if (!cmd) throw new Error('nothing to send');
+    if (!this.sock || this.state !== 'connected') throw new Error('not connected to a cluster');
+    this.sock.write(cmd + '\r\n'); this.addLine('> ' + cmd);
+  }
+  spot(b) {
+    const call = String(b.call || '').trim().toUpperCase(), freq = parseFloat(b.freq), comment = String(b.comment || '').replace(/[\x00-\x1f\x7f]/g, '').trim().slice(0, 30);
+    if (!/^[A-Z0-9/]{3,15}$/.test(call)) throw new Error('enter a valid callsign to spot');
+    if (!(freq >= 1800 && freq <= 1300000)) throw new Error('enter the frequency in kHz, like 14023.0');
+    this.send(`DX ${freq.toFixed(1)} ${call} ${comment}`.trim());
+  }
+}
+
+/* ---------- propagation: N0NBH solar data (hamqsl.com), NOAA SWPC as a fallback ---------- */
+async function fetchProp() {
+  const out = { source: '', updated: '', sfi: null, ssn: null, a: null, k: null, xray: '', geomag: '', noise: '', bands: [] };
+  try {
+    const r = await fetch('https://www.hamqsl.com/solarxml.php', { headers: { 'User-Agent': UA }, signal: AbortSignal.timeout(15000) });
+    if (r.ok) {
+      const x = await r.text(), g = (t) => { const v = xmlBlock(x, t); return v == null ? null : decodeEnt(v).trim(); }, num = (t) => { const v = parseFloat(g(t)); return isFinite(v) ? v : null; };
+      Object.assign(out, { source: 'N0NBH (hamqsl.com)', updated: g('updated') || '', sfi: num('solarflux'), ssn: num('sunspots'), a: num('aindex'), k: num('kindex'), xray: g('xray') || '', geomag: g('geomagfield') || '', noise: g('signalnoise') || '' });
+      const cc = xmlBlock(x, 'calculatedconditions') || '', re = /<band\s+name="([^"]+)"\s+time="([^"]+)"\s*>([^<]*)<\/band>/gi; let m; const b = {};
+      while ((m = re.exec(cc))) { (b[m[1]] = b[m[1]] || { name: m[1] })[m[2].toLowerCase()] = m[3].trim(); }
+      out.bands = Object.values(b);
+      if (out.sfi != null) return out;
+    }
+  } catch (_) {}
+  try {
+    const [f, k] = await Promise.all([
+      fetch('https://services.swpc.noaa.gov/json/f107_cm_flux.json', { signal: AbortSignal.timeout(15000) }).then((r) => r.json()),
+      fetch('https://services.swpc.noaa.gov/products/noaa-planetary-k-index.json', { signal: AbortSignal.timeout(15000) }).then((r) => r.json())]);
+    const fl = (Array.isArray(f) ? f : []).filter((x) => x && x.flux).sort((a, b) => String(b.time_tag).localeCompare(String(a.time_tag)))[0];
+    const last = Array.isArray(k) ? k[k.length - 1] : null;
+    Object.assign(out, { source: 'NOAA SWPC', updated: (fl && fl.time_tag) || '', sfi: fl ? Math.round(+fl.flux) : null,
+      k: last ? (Array.isArray(last) ? parseFloat(last[1]) : parseFloat(last.Kp ?? last.kp_index)) : null, a: last ? (Array.isArray(last) ? parseFloat(last[2]) : parseFloat(last.a_running)) : null });
+  } catch (e) { out.error = 'Solar data could not be loaded. Check the internet connection.'; }
+  return out;
+}
+
 class Engine {
   constructor({ port, webDir, dataDir, log = () => {} }) {
     this.port = port; this.webDir = webDir; this.dataDir = dataDir || os.tmpdir(); this.log = log; this.server = null; this.udp = null; this.timer = null;
     this.share = { role: 'off', key: '', host: '', event: '', lanPort: 52074, server: null, error: '' };
     this.hubs = new ShareHub(this.dataDir, log);
+    this.cluster = new Cluster(log); this.prop = null; this.propAt = 0;
     this.origins = [`http://127.0.0.1:${port}`, `http://localhost:${port}`];
   }
   async start(cfg = {}) {
@@ -454,6 +541,7 @@ class Engine {
 
   async stop() {
     clearInterval(this.timer);
+    this.cluster.cfg.on = false; this.cluster.close();
     if (this.share.server) { this.share.server.close(); this.share.server.closeAllConnections && this.share.server.closeAllConnections(); this.share.server = null; }
     if (this.backend && this.backend.close) this.backend.close();
     if (this.udp) { try { this.udp.close(); } catch (_) {} this.udp = null; }
@@ -489,6 +577,15 @@ class Engine {
       }
       if (p === '/rules-check') return this.json(res, 200, await this.checkRulesPage(u.searchParams.get('pack') || ''));
       if (p === '/share/status') return this.json(res, 200, this.shareStatus());
+      if (p === '/cluster/status') return this.json(res, 200, this.cluster.status());
+      if (p === '/cluster/spots') {
+        const c = this.cluster, since = parseInt(u.searchParams.get('since'), 10) || 0, lsince = parseInt(u.searchParams.get('lsince'), 10) || 0;
+        return this.json(res, 200, { ...c.status(), spots: c.spots.filter((x) => x.seq > since), lines: c.lines.filter((x) => x.seq > lsince) });
+      }
+      if (p === '/prop') {
+        if (!this.prop || Date.now() - this.propAt > 15 * 60e3 || u.searchParams.get('fresh')) { const pr = await fetchProp(); if (pr.sfi != null || !this.prop) { this.prop = pr; this.propAt = Date.now(); } }
+        return this.json(res, 200, this.prop);
+      }
       if (p === '/qsos') { const since = parseInt(u.searchParams.get('since'), 10) || 0; return this.json(res, 200, { session: this.wsjtx.session, items: this.wsjtx.items.filter((i) => i.seq > since) }); }
       if (p === '/lookup') {
         if (!this.lookup) return this.json(res, 404, { found: false, error: 'lookup is not set up' });
@@ -511,6 +608,15 @@ class Engine {
       try { return this.json(res, 200, await this.shareSync(await this.readBody(req, 8e6))); }
       catch (e) { return this.json(res, 502, { error: e.name === 'TimeoutError' ? 'main station did not answer' : (e.cause && e.cause.code === 'ECONNREFUSED' ? "can't reach the main station" : e.message) }); }
     }
+    if (req.method === 'POST' && p.startsWith('/cluster/')) {
+      try {
+        const b = await this.readBody(req, 4000);
+        if (p === '/cluster/config') return this.json(res, 200, this.cluster.config(b));
+        if (p === '/cluster/send') { this.cluster.send(b.cmd); return this.json(res, 200, this.cluster.status()); }
+        if (p === '/cluster/spot') { this.cluster.spot(b); return this.json(res, 200, this.cluster.status()); }
+        return this.json(res, 404, { error: 'not found' });
+      } catch (e) { return this.json(res, 400, { error: e.message }); }
+    }
     if (req.method === 'POST' && p === '/upload') {
       try { const b = await this.readBody(req, 20e6); return this.json(res, 200, { results: await this.uploader.upload(b.service, b.records) }); }
       catch (e) { return this.json(res, 400, { error: e.message }); }
@@ -527,4 +633,4 @@ class Engine {
   }
 }
 
-module.exports = { Engine, decodeWsjtx, mapMode };
+module.exports = { Engine, Cluster, decodeWsjtx, mapMode };
