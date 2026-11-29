@@ -19,6 +19,7 @@ An offline ham radio logger that runs in any modern browser — Linux, Windows, 
 - Search, edit, delete with undo
 - ADIF 3.1.4 import and export (Log4OM 2, LoTW, QRZ, POTA), plus CSV export
 - Station settings: callsign, operator, grid, power, Field Day class and section
+- **Contact map** (works offline): every QSO placed by its grid square or lookup location, great-circle paths from your grid, band colors, filters for band, mode, today, this activation or Field Day, zoom and pan, and click a dot to find it in the log. Shows grid squares, DXCC entities, US states toward WAS, and your farthest contact.
 
 ### Built into the app (Chrome or Edge)
 
@@ -40,6 +41,7 @@ Open the live app, then use your browser's **Install** button (desktop Chrome/Ed
 
 ## Roadmap
 
-- Contact map
+
+Map outlines: Natural Earth 1:110m (public domain), via the world-atlas package.
 
 73 de W4NEM
