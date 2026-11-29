@@ -40,7 +40,7 @@ The area under New QSO has tabs. It always opens on **Log**.
 - **New session** (Contest) and **New event** (Field Day) start fresh without deleting anything; earlier ones stay in the Session or Event list.
 - **Map**: a more detailed offline map (Natural Earth 1:50m countries and US states), live gray line, Maidenhead grid squares when you zoom in, beam heading and distance for every contact, and a **From my station** view centred on your grid. Live spots show on the map too (desktop).
 - **Propagation**: solar flux, sunspots, A and K index and day/night band conditions (N0NBH data in the desktop program, NOAA SWPC in the web app).
-- **Fits your window**: resize the program window to any size and the layout keeps its shape. Everything scales with the window, and the extra height goes to the Log / cluster / map window. **Display size** in Station settings (or Ctrl + / Ctrl − / Ctrl 0 in the desktop program) makes it a little smaller or larger, or turns scaling off. The **A− 100% A+** buttons at the top change the text size any time (click the percentage to go back to 100%). The desktop program reopens at the size and place you left it.
+- **Fits your window**: resize the program window to any size and everything stays inside it, with no page scrolling. Everything scales with the window, and the extra height goes to the Log / cluster / map window. In a shorter window the boxes beside New QSO (POTA, Field Day, Contest, Call history) fold to one line that keeps the key numbers and the Spot them button; click a line to open it. Only a very short window makes the text smaller. **Display size** in Settings → Appearance (or Ctrl + / Ctrl − / Ctrl 0 in the desktop program) makes it a little smaller or larger, or turns scaling off. The **A− 100% A+** buttons at the top change the text size any time (click the percentage to go back to 100%). The desktop program reopens at the size and place you left it.
 - **Appearance** in Station settings: Light, Dark or Follow my computer.
 
 
@@ -57,7 +57,7 @@ The area under New QSO has tabs. It always opens on **Log**.
 
 - **Radio over USB:** plug the radio's USB cable in, pick it in *Station settings → Radio*, and frequency, band and mode follow the radio. Typing a frequency tunes it. Supports Icom CI-V (IC-7300, IC-9700, IC-705, IC-7610…), Yaesu (FTDX101, FT-891, FTX-1, FT-710, FT-991A) and Kenwood-protocol radios (Lab599 TX-500, Kenwood, Elecraft).
 - **WSJT-X / JTDX:** *Watch WSJT-X log file* and pick `wsjtx_log.adi`. Every contact WSJT-X logs from then on is added, tagged with your park in POTA mode.
-- **Callsign lookup:** HamQTH or QRZ.com fills name, QTH, grid, state, country, DXCC and zones. Results are saved for offline use.
+- **Callsign lookup:** HamQTH or QRZ.com fills the full name, QTH ("City, ST"), grid, state, country, DXCC and zones. Fix a typo in the call and those fields refill for the right station; anything you typed yourself is kept. Results are saved for offline use. **Settings → Callsign lookup → Fill in city and full name for past QSOs** updates older contacts.
 
 ### Uploads to QRZ Logbook, Club Log and LoTW
 

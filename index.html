@@ -84,7 +84,27 @@ body:not(.desktop) #settingsBox .dk,body:not(.desktop) .dk{display:none!importan
 .r-ser,.r-help,.r-icom{display:none!important}#settingsBox[data-rig=serial] .r-ser{display:flex!important}#settingsBox[data-rig=serial]:not([data-cat=icom]) .r-icom{display:none!important}#settingsBox[data-rig=on] .r-help{display:flex!important}#settingsBox[data-rig=on] p.r-help,#settingsBox[data-rig=serial] p.r-ser{display:block!important}
 .upbox{background:var(--panel);border-radius:12px;padding:14px 16px;margin:0 0 14px;border-left:4px solid var(--red)}.upbox h3{margin:0 0 8px;font-size:17px}
 .uprow{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1.6fr) auto auto;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--rule)}
-.hint.err{color:var(--red)}.uprow b{font-size:16px}.uprow .st{font-size:14px;color:var(--mute)}.uprow .st.ok{color:var(--ok)}.uprow .st.err{color:var(--red)}
+.hint.err{color:var(--red)}
+#progress>.sum{display:none}
+body.sidefold #progress>.sum{display:flex;align-items:center;gap:10px;width:100%;min-width:0;border:0;background:none;color:var(--ink);font:600 16px "IBM Plex Sans Condensed",system-ui,sans-serif;text-align:left;padding:0;cursor:pointer}
+body.sidefold #progress>.sum .sumt{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+body.sidefold #progress>.sum .chev,body.sidefold .hist>h2::before{color:var(--red);flex:none}
+body.sidefold #progress:not(.open)>:not(.sum):not(.potalast):not(.actbox){display:none!important}
+body.sidefold #progress:not(.open)>.potalast{margin:10px 0 0}
+body.sidefold #progress.open>.sum{margin-bottom:10px}
+body.sidefold main .side{gap:12px}
+body.sidefold #progress,body.sidefold .hist{padding-top:12px;padding-bottom:12px}
+body.sidefold .hist>h2{cursor:pointer;margin:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+body.sidefold .hist>h2::before{content:'▾ '}body.sidefold .hist.open>h2::before{content:'▴ '}body.sidefold .hist.open>h2{margin-bottom:10px}
+body.sidefold .hist:not(.open)>:not(h2){display:none!important}
+body.sidefold header{padding-top:6px;padding-bottom:6px}
+body.sidefold main{padding-top:8px;padding-bottom:12px}
+body.sidefold #entry{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:14px;align-items:end;padding-top:12px;padding-bottom:12px}
+body.sidefold #entry>*{grid-column:1/-1}
+body.sidefold #entry>label{grid-column:1;margin-top:8px!important}
+body.sidefold #entry>.actions{grid-column:2;margin-top:8px;flex-wrap:nowrap}
+body.sidefold #entry>.actions>.hint.auto{display:none}
+body.sidefold #entry>.alert{order:9}.uprow b{font-size:16px}.uprow .st{font-size:14px;color:var(--mute)}.uprow .st.ok{color:var(--ok)}.uprow .st.err{color:var(--red)}
 @media(max-width:700px){.uprow{grid-template-columns:minmax(0,1fr) auto}.uprow .st{grid-column:1/-1;order:3}}
 .badges span{display:inline-block;width:20px;height:20px;border-radius:4px;margin-right:3px;font:600 12px/20px "IBM Plex Mono",monospace;text-align:center;background:var(--rule);color:var(--mute)}
 .badges span.on{background:var(--ok);color:#fff}
@@ -557,12 +577,12 @@ setInterval(tick,1000);tick();
 /* date/time boxes follow the computer clock (UTC) until you type in them */
 function fillNow(){if(!autoDT)return;const n=nowUTC();if($('date').value!==n.date)$('date').value=n.date;if($('time').value!==n.time)$('time').value=n.time}
 function setAuto(on){autoDT=on;fillNow();
-  $('dtHint').innerHTML=on?'Date and time follow your computer clock (UTC).':'Manual date/time for this QSO. <button type="button" class="b" id="dtNow" style="min-height:36px;padding:4px 10px">Use current time</button>';
+  $('dtHint').classList.toggle('auto',on);$('dtHint').innerHTML=on?'Date and time follow your computer clock (UTC).':'Manual date/time for this QSO. <button type="button" class="b" id="dtNow" style="min-height:36px;padding:4px 10px">Use current time</button>';
   const b=document.getElementById('dtNow');if(b)b.onclick=()=>{setAuto(true);check()}}
 ['date','time'].forEach(id=>$(id).addEventListener('input',()=>{if(autoDT)setAuto(false)}));
 
 /* ---------- mode tabs ---------- */
-const setMode=m=>{const was=S.mode;S.mode=m;document.body.dataset.mode=m;document.body.dataset.pota=potaRole();if(m!=='pota'&&typeof curPane!=='undefined'&&curPane==='pota')showPane('log');if(m==='pota'&&S.pota&&Date.now()-POTA.at>50e3)potaFetch(false);if(typeof applyFold==='function'&&S.fd)applyFold();if(m==='fd'&&S.fd)queueFD();shPlace();if(m==='ct'&&S.ct){ctBuildRcvd();queueCt()}if((was==='fd'||was==='ct'||m==='fd'||m==='ct')&&was!==m&&S.share&&S.share.role!=='off')shConfig();document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===m));$('expAct').style.display=m==='pota'?'':'none';save();check();renderSide()};
+const setMode=m=>{const was=S.mode;S.mode=m;document.body.dataset.mode=m;if(was!==m&&typeof applyScale==='function')applyScale();document.body.dataset.pota=potaRole();if(m!=='pota'&&typeof curPane!=='undefined'&&curPane==='pota')showPane('log');if(m==='pota'&&S.pota&&Date.now()-POTA.at>50e3)potaFetch(false);if(typeof applyFold==='function'&&S.fd)applyFold();if(m==='fd'&&S.fd)queueFD();shPlace();if(m==='ct'&&S.ct){ctBuildRcvd();queueCt()}if((was==='fd'||was==='ct'||m==='fd'||m==='ct')&&was!==m&&S.share&&S.share.role!=='off')shConfig();document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===m));$('expAct').style.display=m==='pota'?'':'none';save();check();renderSide()};
 document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>setMode(b.dataset.m));
 
 /* ---------- settings ---------- */
@@ -1006,9 +1026,20 @@ function renderHist(call){
 }
 const barList=(obj)=>{const e=Object.entries(obj).sort((a,b)=>b[1]-a[1]);const m=Math.max(1,...e.map(x=>x[1]));return e.length?`<div class="bars">${e.map(([k,v])=>`<div><span>${esc(k)}</span><span><em style="width:${v/m*100}%"></em></span><span class="mono">${v}</span></div>`).join('')}</div>`:'<p class="hint">No contacts yet.</p>'};
 const tally=(arr,f)=>arr.reduce((o,q)=>(o[f(q)]=(o[f(q)]||0)+1,o),{});
+function sideSum(p){  // the one-line version of the side box, shown when the window is short
+  const h=p.querySelector(':scope>h2'),big=p.querySelector(':scope>.big');
+  const k=[...p.querySelectorAll(':scope>.kpis>div')].map(d=>{const v=d.querySelector('b');return v?`${(d.firstChild&&d.firstChild.textContent||'').trim()} ${v.textContent.trim()}`:''}).filter(Boolean);
+  const t=[h?h.textContent.trim():'',big?big.textContent.replace(/\s+/g,' ').trim():'',...k].filter(Boolean).join(' · ');
+  const open=p.classList.contains('open'),btn=document.createElement('button');
+  btn.type='button';btn.className='sum';btn.setAttribute('aria-expanded',String(open));btn.title=open?'Fold this box':'Open this box';
+  btn.innerHTML=`<span class="chev" aria-hidden="true">${open?'▴':'▾'}</span><span class="sumt">${esc(t)}</span>`;p.prepend(btn);
+}
 function renderSide(){
   queueMap();if(curPane==='dx')dxRender();
   const p=$('progress'),today=nowUTC().date;
+  renderSide2(p,today);sideSum(p);
+}
+function renderSide2(p,today){
   if(S.mode==='pota'){potaSide(p);
   }else if(S.mode==='ct'){renderCtSide(p);
   }else if(S.mode==='fd'){
@@ -1972,6 +2003,8 @@ function potaSide(p){
 }
 function potaExport(park,date){const list=Q.filter(q=>q.logmode==='pota'&&q.mypark===park&&q.date===date);if(!list.length)return flash('No QSOs in that activation');
   exportFile(`${S.call.replace(/\//g,'-')}@${park.split(',')[0]}-${date.replace(/-/g,'')}.adi`,toADIF(list),'text/plain')}
+$('progress').addEventListener('click',e=>{if(!e.target.closest('.sum'))return;const p=$('progress');p.classList.toggle('open');const o=p.classList.contains('open'),b=p.querySelector('.sum');b.setAttribute('aria-expanded',String(o));b.querySelector('.chev').textContent=o?'▴':'▾';sizeSoon()});
+document.querySelector('main .hist>h2').addEventListener('click',()=>{if(!document.body.classList.contains('sidefold'))return;document.querySelector('main .hist').classList.toggle('open');sizeSoon()});
 $('progress').addEventListener('click',async e=>{
   const t=e.target.closest('button');if(!t)return;
   if(t.dataset.pfind){parkFinder('act');return}
@@ -2117,7 +2150,7 @@ $('settingsBox').addEventListener('input',e=>{if(/^cfg_/.test(e.target.id||''))c
 $('settingsBox').addEventListener('change',e=>{if(/^cfg_/.test(e.target.id||''))cfgDirty=true});
 
 /* ---------- version and the feedback form (a GitHub issue form, filled in with what we already know) ---------- */
-const APP_VER='1.6.5';
+const APP_VER='1.7.0';
 let appVersion=APP_VER;
 (async()=>{if(DESKTOP)try{appVersion=await window.desktop.version()}catch(e){}$('appVer').textContent=`NEM Logger ${appVersion}${DESKTOP?'':' (web app)'}`})();
 function feedbackUrl(){
@@ -2146,12 +2179,20 @@ document.querySelectorAll('[data-fold]').forEach(b=>b.onclick=()=>{const k=b.dat
 const DESIGN_W=1280,SCALE_STEPS=[0.8,0.9,1,1.1,1.2,1.3,1.45,1.6,1.8];
 const uiScale=()=>{const v=String(S.uiScale||'fit:1').split(':');return{fit:v[0]!=='fixed',mult:parseFloat(v[1])||1}};
 function zoomStep(d){const u=uiScale();if(d===0)S.uiScale='fit:1';else{let i=SCALE_STEPS.findIndex(x=>Math.abs(x-u.mult)<.01);if(i<0)i=SCALE_STEPS.findIndex(x=>x>=u.mult);if(i<0)i=2;i=Math.max(0,Math.min(SCALE_STEPS.length-1,i+d));S.uiScale=(u.fit?'fit:':'fixed:')+SCALE_STEPS[i]}save();applyScale()}
-let webZoom=1;const needH=1050;  // fixed: the size follows the window only, never the tab or mode you're on
-const MIN_PANE=340,MIN_READ=0.85;  // never shrink below 85% just to fit the height: readable text comes first, the page scrolls a little instead
+/* Everything fits the window, in this order:
+   1. tall window: everything shows and the tab window gets the extra height
+   2. shorter: the boxes beside New QSO fold to one line each (click to open), text stays full size
+   3. very short: the text shrinks too, down to 70%
+   The sizes are fixed numbers per mode (measured), so the screen never jumps while you work;
+   in a very short window, switching to a taller mode (Contest) may shrink the text once. */
+let webZoom=1;const needH=1050,FOLD_NEED={log:852,pota:928,fd:928,ct:1004};
+const MIN_PANE=290,MIN_READ=0.85,FIT_FLOOR=0.7;
+const needFold=()=>FOLD_NEED[S.mode]||1004;
+const fitZoom=(w,h,mult)=>Math.min(w/DESIGN_W,Math.max(h/needH,Math.min(MIN_READ,Math.max(h/needFold(),FIT_FLOOR))))*mult;
 function applyScale(){
   const u=uiScale();
-  if(DESKTOP&&window.desktop.setScale){window.desktop.setScale({...u,needH,minRead:MIN_READ});document.documentElement.classList.toggle('scaled',u.fit)}
-  else{const ok=u.fit&&innerWidth>=900&&matchMedia('(pointer:fine)').matches;webZoom=ok?Math.max(0.5,Math.min(3,Math.min(innerWidth/DESIGN_W,Math.max(innerHeight/needH,MIN_READ))*u.mult)):1;
+  if(DESKTOP&&window.desktop.setScale){window.desktop.setScale({...u,needH,minRead:MIN_READ,needFold:needFold(),floor:FIT_FLOOR});document.documentElement.classList.toggle('scaled',u.fit)}
+  else{const ok=u.fit&&innerWidth>=900&&matchMedia('(pointer:fine)').matches;webZoom=ok?Math.max(0.5,Math.min(3,fitZoom(innerWidth,innerHeight,u.mult))):1;
     document.documentElement.style.zoom=webZoom===1?'':String(Math.round(webZoom*1000)/1000);document.documentElement.classList.toggle('scaled',ok)}
   const o=$('s_scale');if(o){o.value=S.uiScale||'fit:1';if(!o.value)o.value='fit:1'}
   $('zPct').textContent=Math.round(u.mult*100)+'%';
@@ -2167,9 +2208,15 @@ function sizePanes(){
   const viewH=document.documentElement.clientHeight/(DESKTOP?1:webZoom);  // CSS pixels: Electron zooms the viewport itself, the browser uses CSS zoom
   const tabsH=(document.querySelector('.ptabs')||{offsetHeight:50}).offsetHeight+14;
   let h;
-  if(narrow)h=Math.max(380,Math.min(520,Math.round(viewH*.62)));
-  else h=Math.round(viewH-cssTop(el)-tabsH-16);
-  h=Math.max(narrow?380:360,h);
+  if(narrow){document.body.classList.remove('sidefold');h=Math.max(380,Math.min(520,Math.round(viewH*.62)))}
+  else{
+    // would the tab window keep MIN_PANE with every box open? If not, fold the boxes beside New QSO.
+    // (both measurements happen before the screen is drawn, so nothing flickers)
+    const fit=document.documentElement.classList.contains('scaled'),b=document.body;
+    if(fit){b.classList.remove('sidefold');b.classList.toggle('sidefold',viewH-cssTop(el)-tabsH-16<MIN_PANE)}else b.classList.remove('sidefold');
+    h=Math.round(viewH-cssTop(el)-tabsH-16);
+  }
+  h=Math.max(narrow?380:(document.documentElement.classList.contains('scaled')?150:360),h);  // a tiny window: the log list gives up lines before the page scrolls
   el.style.setProperty('--paneH',h+'px');el.style.setProperty('--mapH',Math.max(200,h-84)+'px');
   if(curPane==='dx')bsRender();if(curPane==='map'){fitMapBox();queueMap()}
 

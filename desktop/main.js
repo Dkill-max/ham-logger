@@ -116,12 +116,15 @@ function saveBounds() {
 }
 let boundsTimer = null;
 const saveBoundsSoon = () => { clearTimeout(boundsTimer); boundsTimer = setTimeout(saveBounds, 800); };
-let uiScale = { mult: 1, fit: true, needH: 1060, minRead: 0.85 };
+let uiScale = { mult: 1, fit: true, needH: 1050, minRead: 0.85, needFold: 1020, floor: 0.7 };
 const DESIGN_WIDTH = 1280;
 function applyZoom() {
   if (!win || win.isDestroyed()) return;
   const [w, h] = win.getContentSize();
-  const z = uiScale.fit ? Math.max(0.4, Math.min(3, Math.min(w / DESIGN_WIDTH, Math.max(h / uiScale.needH, uiScale.minRead)) * uiScale.mult)) : uiScale.mult;
+  // width sets the size; a short window first folds the side boxes (the page does that), and only
+  // when even that isn't enough does the text shrink below minRead, down to floor
+  const u = uiScale, zh = Math.max(h / u.needH, Math.min(u.minRead, Math.max(h / u.needFold, u.floor)));
+  const z = u.fit ? Math.max(0.4, Math.min(3, Math.min(w / DESIGN_WIDTH, zh) * u.mult)) : u.mult;
   const zr = Math.round(z * 1000) / 1000;
   if (process.env.NEM_DEBUG_ZOOM) console.log('applyZoom', w, h, zr);
   if (Math.abs(win.webContents.getZoomFactor() - zr) < 0.002) return;  // nothing to change: never re-apply the same zoom
@@ -130,7 +133,8 @@ function applyZoom() {
 ipcMain.handle('ui:scale', (e, s) => {
   const m = Number(s && s.mult);
   const nh = Number(s && s.needH);
-  uiScale = { mult: m >= 0.5 && m <= 2 ? m : 1, fit: !(s && s.fit === false), needH: nh >= 500 && nh <= 3000 ? nh : 1060, minRead: Math.min(1, Math.max(0.5, Number(s && s.minRead) || 0.85)) };
+  uiScale = { mult: m >= 0.5 && m <= 2 ? m : 1, fit: !(s && s.fit === false), needH: nh >= 500 && nh <= 3000 ? nh : 1060, minRead: Math.min(1, Math.max(0.5, Number(s && s.minRead) || 0.85)),
+    needFold: Math.min(3000, Math.max(400, Number(s && s.needFold) || 1020)), floor: Math.min(1, Math.max(0.5, Number(s && s.floor) || 0.7)) };
   applyZoom(); return true;
 });
 const zoomStep = (d) => { if (win && !win.isDestroyed()) win.webContents.send('ui:step', d); };
