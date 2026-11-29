@@ -5,6 +5,7 @@
 - the logger's frequency, band and mode follow the radio (about once a second)
 - typing a new frequency in the logger and leaving the box tunes the radio
 - every contact you log in **WSJT-X** or **JTDX** shows up in the logger automatically
+- typing a callsign looks it up on **QRZ.com** or **HamQTH** and fills in name, QTH and grid
 
 The helper only answers pages from `https://dkill-max.github.io`, so other websites can't read or tune your radio.
 
@@ -87,6 +88,20 @@ Contacts take on the logger's current mode. In **POTA** mode they get your park 
 
 **WSJT-X only, no rig control:** if WSJT-X talks to the radio itself, start the helper with `--backend none`.
 
+## Callsign lookup (QRZ or HamQTH)
+
+1. In the `helper` folder, copy `lookup.example.ini` to `lookup.ini`.
+2. Edit `lookup.ini` and set `service` to `qrz` or `hamqth`, plus your username and password:
+   - **QRZ.com:** most fields need a QRZ **XML Logbook Data** subscription. A free account only gets limited data.
+   - **HamQTH:** free. Register at hamqth.com and use that login.
+3. Restart the helper. It prints `Callsign lookup: QRZ` (or `HAMQTH`), and the logger header shows it too.
+
+When you type a callsign and pause, the logger shows the operator's name, location, grid and zones in the **Call history** card. It fills **Name**, **QTH** and **Grid** if they're empty, and saves state, county, country, DXCC and CQ/ITU zones with the QSO. Those fields go out in your ADIF exports, which helps LoTW and award tracking.
+
+- **Your password stays on this computer** in `lookup.ini`. The browser never sees it, and `.gitignore` keeps the file out of GitHub.
+- **Lookups are saved in the logger** (up to 5,000 calls), so calls you've looked up before still fill in offline or on a device without the helper.
+- **Portable calls:** for `VE3/W4NEM` or `W4NEM/KH6` the logger fills the name but leaves the location blank, since the station isn't at its home QTH. `/P`, `/M` and `/QRP` keep the home location.
+
 ## Sharing the radio with Log4OM 2 or WSJT-X
 
 Only one program can open the radio's COM port. Let **rigctld** (or flrig) own the port and point everything else at it:
@@ -106,6 +121,7 @@ Only one program can open the radio's COM port. Let **rigctld** (or flrig) own t
 | `--wsjtx-port` | `2237` | UDP port WSJT-X/JTDX sends logged contacts to |
 | `--wsjtx-multicast` | | multicast group to join, e.g. `224.0.0.1` |
 | `--no-wsjtx` | | don't listen for WSJT-X |
+| `--lookup-config` | `lookup.ini` next to the script | file with the QRZ/HamQTH login |
 | `--allow-origin` | | extra web address allowed to use the helper, e.g. `http://localhost:8000` when testing a local copy |
 
 ## Troubleshooting
@@ -113,4 +129,5 @@ Only one program can open the radio's COM port. Let **rigctld** (or flrig) own t
 - **"Rig helper not running"** in the logger: the helper isn't started, the port differs from the Station settings address, or the browser's local-network permission was refused. In Chrome, click the icon left of the address bar, then **Site settings**, and allow local network access.
 - **"Rig not responding"**: the helper is running but can't reach rigctld or flrig. Check that rigctld is running and `rigctl -m 2 f` works.
 - **"WSJT-X listener not started"** in the helper window: another program already uses that UDP port. Use the secondary server or multicast setup above.
+- **Lookup shows "login failed"**: check the username and password in `lookup.ini`, then restart the helper. For QRZ, a free account returns very little data.
 - **Safari** blocks pages from reaching local programs. Use Chrome, Edge or Firefox for rig control.

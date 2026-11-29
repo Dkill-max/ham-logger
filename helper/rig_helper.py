@@ -5,7 +5,8 @@ W4NEM Logger - rig control helper.
 Reads frequency and mode from your radio and shares them with the W4NEM
 Logger web app running in your browser. It can also tune the radio when you
 type a new frequency in the logger. It also listens for contacts logged in
-WSJT-X or JTDX (UDP port 2237) and passes them to the logger.
+WSJT-X or JTDX (UDP port 2237) and passes them to the logger, and looks up
+callsigns on QRZ.com or HamQTH (login kept in lookup.ini on this computer).
 
 It talks to the radio through one of these backends:
   rigctld  Hamlib's rig daemon (default). Works with almost every radio.
@@ -22,18 +23,22 @@ Examples:
 
 import argparse
 import collections
+import configparser
 import json
+import os
 import re
 import socket
 import struct
 import threading
 import time
 import urllib.parse
+import urllib.request
 import uuid
 import xmlrpc.client
+import xml.etree.ElementTree as ET
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-VERSION = "1.1"
+VERSION = "1.2"
 DEFAULT_ORIGINS = ["https://dkill-max.github.io"]
 
 # Hamlib / flrig mode names -> logger mode names
@@ -283,9 +288,169 @@ class WsjtxListener:
             return [i for i in self.items if i["seq"] > seq]
 
 
+# ---------------------------------------------------------------- callsign lookup
+
+def _xml_fields(node):
+    """Flatten an XML node's children into {tag: text}, ignoring namespaces."""
+    out = {}
+    if node is None:
+        return out
+    for child in node:
+        out[child.tag.split("}")[-1].lower()] = (child.text or "").strip()
+    return out
+
+
+def _find(root, name):
+    for el in root.iter():
+        if el.tag.split("}")[-1].lower() == name:
+            return el
+    return None
+
+
+def _nice(s):
+    """'FRED L' -> 'Fred L'; leaves mixed-case text alone."""
+    s = (s or "").strip()
+    return s.title() if s.isupper() else s
+
+
+class CallsignLookup:
+    """QRZ.com XML or HamQTH lookups with a reusable session and a small cache."""
+
+    AGENT = "W4NEMLogger"
+
+    def __init__(self, service, username, password):
+        self.service = service
+        self.username, self.password = username, password
+        self.key = None
+        self.lock = threading.Lock()
+        self.cache = {}
+        base = os.environ.get("W4NEM_LOOKUP_BASE")  # for testing only
+        self.url = base or {"qrz": "https://xmldata.qrz.com/xml/current/",
+                            "hamqth": "https://www.hamqth.com/xml.php"}[service]
+
+    def _get(self, params):
+        url = self.url + "?" + urllib.parse.urlencode(params)
+        req = urllib.request.Request(url, headers={"User-Agent": f"{self.AGENT}/{VERSION}"})
+        with urllib.request.urlopen(req, timeout=8) as r:
+            return ET.fromstring(r.read())
+
+    def _login(self):
+        if self.service == "qrz":
+            root = self._get({"username": self.username, "password": self.password, "agent": self.AGENT})
+            sess = _xml_fields(_find(root, "session"))
+            if not sess.get("key"):
+                raise RuntimeError("QRZ login failed: " + (sess.get("error") or "no session key"))
+            self.key = sess["key"]
+        else:
+            root = self._get({"u": self.username, "p": self.password})
+            sess = _xml_fields(_find(root, "session"))
+            if not sess.get("session_id"):
+                raise RuntimeError("HamQTH login failed: " + (sess.get("error") or "no session id"))
+            self.key = sess["session_id"]
+
+    def _query(self, call):
+        if self.service == "qrz":
+            root = self._get({"s": self.key, "callsign": call})
+            sess = _xml_fields(_find(root, "session"))
+            rec = _xml_fields(_find(root, "callsign"))
+            err = sess.get("error", "")
+            if not sess.get("key") or "session" in err.lower() or "timeout" in err.lower():
+                return None, "session"
+            if not rec.get("call"):
+                return None, err or "not found"
+            first = rec.get("nickname") or (rec.get("fname") or "").split(" ")[0]
+            return {
+                "call": rec.get("call", call).upper(),
+                "name": _nice(first),
+                "fullname": _nice(" ".join(x for x in (rec.get("fname"), rec.get("name")) if x)),
+                "city": _nice(rec.get("addr2")),
+                "state": rec.get("state", "").upper(),
+                "county": _nice(rec.get("county")),
+                "country": rec.get("country", ""),
+                "grid": rec.get("grid", ""),
+                "dxcc": rec.get("dxcc", ""),
+                "cq": rec.get("cqzone", ""),
+                "itu": rec.get("ituzone", ""),
+                "lat": rec.get("lat", ""),
+                "lon": rec.get("lon", ""),
+            }, None
+        root = self._get({"id": self.key, "callsign": call, "prg": self.AGENT})
+        err = _xml_fields(_find(root, "session")).get("error", "")
+        if "session" in err.lower() or "expired" in err.lower():
+            return None, "session"
+        rec = _xml_fields(_find(root, "search"))
+        if not rec.get("callsign"):
+            return None, err or "not found"
+        return {
+            "call": rec.get("callsign", call).upper(),
+            "name": _nice(rec.get("nick") or (rec.get("adr_name") or "").split(" ")[0]),
+            "fullname": _nice(rec.get("adr_name")),
+            "city": _nice(rec.get("qth") or rec.get("adr_city")),
+            "state": rec.get("us_state", "").upper(),
+            "county": _nice(rec.get("us_county")),
+            "country": rec.get("country", ""),
+            "grid": rec.get("grid", ""),
+            "dxcc": rec.get("adif", ""),
+            "cq": rec.get("cq", ""),
+            "itu": rec.get("itu", ""),
+            "lat": rec.get("latitude", ""),
+            "lon": rec.get("longitude", ""),
+        }, None
+
+    def lookup(self, call):
+        call = call.strip().upper()
+        if not re.fullmatch(r"[A-Z0-9/]{3,15}", call):
+            return {"found": False, "error": "not a callsign"}
+        if call in self.cache and time.time() - self.cache[call][0] < 6 * 3600:
+            return self.cache[call][1]
+        # try the call as typed, then the main part of a portable call (VE3/W4NEM, W4NEM/P)
+        tries = [call] + ([max(call.split("/"), key=len)] if "/" in call else [])
+        with self.lock:
+            result = {"found": False, "error": "not found"}
+            for c in tries:
+                for attempt in range(2):
+                    if not self.key:
+                        self._login()
+                    data, err = self._query(c)
+                    if err == "session" and attempt == 0:
+                        self.key = None  # expired - log in again once
+                        continue
+                    break
+                if data:
+                    result = {"found": True, "source": self.service, **data}
+                    extra = [x for x in call.split("/") if x and x != c]
+                    if c != call and any(x not in ("P", "M", "QRP", "A", "PORT") for x in extra):
+                        # e.g. VE3/W4NEM or W4NEM/KH6: the station is somewhere else
+                        for k in ("city", "state", "county", "country", "grid", "dxcc", "cq", "itu", "lat", "lon"):
+                            result[k] = ""
+                        result["note"] = "operating away from home - location not filled"
+                    break
+                result = {"found": False, "error": err}
+        self.cache[call] = (time.time(), result)
+        return result
+
+
+def load_lookup(path):
+    """Read [lookup] service/username/password from an .ini file, or env vars."""
+    cfg = configparser.ConfigParser()
+    if path and os.path.exists(path):
+        cfg.read(path, encoding="utf-8")
+    sec = cfg["lookup"] if cfg.has_section("lookup") else {}
+    service = (os.environ.get("LOOKUP_SERVICE") or sec.get("service", "")).strip().lower()
+    user = os.environ.get("LOOKUP_USERNAME") or sec.get("username", "")
+    pwd = os.environ.get("LOOKUP_PASSWORD") or sec.get("password", "")
+    if not service or service == "off":
+        return None
+    if service not in ("qrz", "hamqth"):
+        raise SystemExit(f"Unknown lookup service '{service}' - use qrz or hamqth")
+    if not user or not pwd:
+        raise SystemExit(f"Lookup service '{service}' needs a username and password in {path}")
+    return CallsignLookup(service, user.strip(), pwd.strip())
+
+
 # ---------------------------------------------------------------- HTTP API
 
-def make_handler(rig, origins, wsjtx=None):
+def make_handler(rig, origins, wsjtx=None, lookup=None):
     class Handler(BaseHTTPRequestHandler):
         server_version = f"W4NEMRigHelper/{VERSION}"
 
@@ -333,7 +498,16 @@ def make_handler(rig, origins, wsjtx=None):
                 state["helper"] = VERSION
                 state["rig"] = rig.backend.name != "none"
                 state["wsjtx"] = wsjtx.summary() if wsjtx else None
+                state["lookup"] = lookup.service if lookup else None
                 return self._json(200, state)
+            if path == "/lookup":
+                if not lookup:
+                    return self._json(404, {"found": False, "error": "lookup is not set up"})
+                call = urllib.parse.parse_qs(query).get("call", [""])[0]
+                try:
+                    return self._json(200, lookup.lookup(call))
+                except Exception as e:  # offline, bad password, service down…
+                    return self._json(200, {"found": False, "error": str(e) or type(e).__name__})
             if path == "/qsos":
                 if not wsjtx:
                     return self._json(404, {"error": "WSJT-X listener is off"})
@@ -380,6 +554,8 @@ def main():
     p.add_argument("--wsjtx-multicast", metavar="GROUP",
                    help="join a multicast group (e.g. 224.0.0.1) to share WSJT-X with other apps")
     p.add_argument("--no-wsjtx", action="store_true", help="don't listen for WSJT-X")
+    p.add_argument("--lookup-config", default=os.path.join(os.path.dirname(os.path.abspath(__file__)), "lookup.ini"),
+                   help="file with QRZ/HamQTH login (default: lookup.ini next to this script)")
     a = p.parse_args()
 
     port = a.rig_port or {"rigctld": 4532, "flrig": 12345, "demo": 0, "none": 0}[a.backend]
@@ -397,14 +573,17 @@ def main():
             print(f"WSJT-X listener not started - UDP port {a.wsjtx_port} is busy ({e}).")
             print("  Another program (Log4OM, GridTracker, JTAlert) may be using it. See helper/README.md.")
 
+    lookup = load_lookup(a.lookup_config)
+
     origins = DEFAULT_ORIGINS + a.allow_origin
-    server = ThreadingHTTPServer(("127.0.0.1", a.port), make_handler(rig, origins, wsjtx))
+    server = ThreadingHTTPServer(("127.0.0.1", a.port), make_handler(rig, origins, wsjtx, lookup))
     where = {"demo": "simulated radio", "none": "no radio (WSJT-X only)"}.get(
         a.backend, f"{a.backend} at {a.rig_host}:{port}")
     print(f"W4NEM rig helper {VERSION} - {where}")
     if wsjtx:
         group = f" (multicast {a.wsjtx_multicast})" if a.wsjtx_multicast else ""
         print(f"Listening for WSJT-X logged QSOs on UDP {a.wsjtx_port}{group}")
+    print(f"Callsign lookup: {lookup.service.upper() if lookup else 'off (see lookup.example.ini)'}")
     print(f"Logger connects to http://127.0.0.1:{a.port}   (Ctrl+C to stop)")
     try:
         server.serve_forever()

@@ -21,6 +21,7 @@ An offline ham radio logger that runs in any modern browser — Linux, Windows, 
 - Station settings: callsign, operator, grid, power, Field Day class and section
 - **Rig control:** frequency, band and mode follow your radio, and typing a frequency tunes it (needs the [rig helper](helper/))
 - **WSJT-X / JTDX auto-logging:** FT8/FT4 contacts land in the log automatically, tagged with your park in POTA mode (same helper)
+- **Callsign lookup:** QRZ.com or HamQTH fills name, QTH, grid, state, country, DXCC and zones; lookups are saved for offline use (same helper)
 
 ## Your data
 
@@ -32,7 +33,6 @@ Open the live app, then use your browser's **Install** button (desktop Chrome/Ed
 
 ## Roadmap
 
-- Callsign lookup (QRZ / HamQTH)
 - Contact map
 
 73 de W4NEM

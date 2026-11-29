@@ -71,7 +71,7 @@ details summary{cursor:pointer;font-weight:600;padding:10px 0;min-height:44px}
 .store{font-size:13px}.store.on{color:var(--ok)}.store.off{color:var(--warn)}
 .rig{display:block;font-size:13px;color:var(--mute)}.rig::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--rule);margin-right:6px;vertical-align:1px}
 .rig.ok{color:var(--ok)}.rig.ok::before{background:var(--ok)}.rig.err{color:var(--warn)}.rig.err::before{background:var(--warn)}
-input.fromrig{border-color:var(--ok)}.rig[hidden]{display:none}
+input.fromrig{border-color:var(--ok)}.lk{margin:0 0 10px;padding:8px 10px;border-radius:8px;background:var(--bg);font-size:15px}.lk b{font-weight:600}.lk span{color:var(--mute);font-size:13px}.rig[hidden]{display:none}
 @media(prefers-reduced-motion:reduce){.meter i{transition:none}}
 @media(max-width:600px){table{font-size:13px}.logbar input{width:100%}.clock{margin-left:0;text-align:left}}
 </style>
@@ -135,7 +135,7 @@ input.fromrig{border-color:var(--ok)}.rig[hidden]{display:none}
 
   <div class="side">
     <div class="card" id="progress"></div>
-    <div class="card hist"><h2 id="histTitle">Call history</h2><div id="hist" class="hint">Type a callsign to see past contacts.</div></div>
+    <div class="card hist"><h2 id="histTitle">Call history</h2><p id="lkInfo" class="lk" hidden></p><div id="hist" class="hint">Type a callsign to see past contacts.</div></div>
   </div>
 </main>
 
@@ -211,7 +211,8 @@ async function pollRig(){
   if(rigBusy)return;rigBusy=true;
   try{
     const r=await fetch(rigURL()+'/status',{cache:'no-store'});const j=await r.json();
-    const wx=j.wsjtx?' · WSJT-X linked':'';
+    helperLookup=r.ok?j.lookup:null;
+    const wx=(j.wsjtx?' · WSJT-X linked':'')+(j.lookup?' · '+String(j.lookup).toUpperCase():'');
     if(!r.ok)setRig('err',j.error||'Helper refused');
     else if(j.rig===false)setRig('ok','Helper running — no rig'+wx);
     else if(!j.connected)setRig('err','Rig not responding — '+String(j.error||'').slice(0,60)+wx);
@@ -219,6 +220,47 @@ async function pollRig(){
     if(r.ok&&j.wsjtx)await pullWsjtx(j.wsjtx);
   }catch(e){setRig('err','Rig helper not running')}
   finally{rigBusy=false}
+}
+/* ---------- callsign lookup (QRZ / HamQTH through the helper, cached on this device) ---------- */
+let lk=null,lkTimer,lkCache={},helperLookup=null;
+function lkFields(call){
+  if(!lk||!lk.found||lk.call!==call)return{};
+  const o={};for(const k of ['state','country','dxcc','cq','itu','lat','lon','county'])if(lk[k])o[k]=lk[k];return o;
+}
+function showLk(){
+  const el=$('lkInfo');if(!lk){el.hidden=true;el.textContent='';return}
+  el.hidden=false;
+  if(lk.pending){el.innerHTML=`<span>Looking up ${esc(lk.call)}…</span>`;return}
+  if(!lk.found){el.innerHTML=`<span>${esc(lk.call)}: ${esc(lk.error||'not found')}</span>`;return}
+  const place=[lk.city,lk.state,lk.country].filter(Boolean).join(', ');
+  el.innerHTML=`<b>${esc(lk.fullname||lk.name||lk.call)}</b> · ${esc(place)}<br><span>${esc([lk.grid&&'Grid '+lk.grid,lk.cq&&'CQ '+lk.cq,lk.itu&&'ITU '+lk.itu,lk.county&&lk.county+' Co.'].filter(Boolean).join(' · '))} · ${esc((lk.source||'').toUpperCase())}${lk.cached?' (saved)':''}${lk.note?' · '+esc(lk.note):''}</span>`;
+}
+function applyLk(d){
+  lk=d;showLk();if(!d.found)return;
+  if(!val('name')&&d.name)$('name').value=d.name;
+  if(!val('qth')){const q=[d.city,d.state].filter(Boolean).join(', ')||d.country;if(q)$('qth').value=q}
+  if(!val('grid')&&d.grid)$('grid').value=d.grid.toUpperCase();
+  check();
+}
+function queueLookup(){
+  clearTimeout(lkTimer);const c=val('call');
+  if(!/^[A-Z0-9/]{3,}$/.test(c)||!/\d/.test(c)){lk=null;showLk();return}
+  if(lk&&lk.call===c)return;
+  lkTimer=setTimeout(()=>doLookup(c),600);
+}
+async function doLookup(c){
+  const hit=lkCache[c];
+  if(hit){applyLk({...hit,cached:true});return}
+  if(!S.rig||!helperLookup)return;
+  lk={call:c,pending:true};showLk();
+  try{
+    const r=await fetch(`${rigURL()}/lookup?call=${encodeURIComponent(c)}`,{cache:'no-store'});const d=await r.json();
+    if(val('call')!==c)return;
+    if(d.found){const keep={...d,call:c,t:Date.now()};lkCache[c]=keep;
+      const keys=Object.keys(lkCache);if(keys.length>5000)keys.sort((a,b)=>lkCache[a].t-lkCache[b].t).slice(0,keys.length-5000).forEach(k=>delete lkCache[k]);
+      DB.set('lookups',lkCache)}
+    applyLk({...d,call:c});
+  }catch(e){if(val('call')===c){lk={call:c,found:false,error:'helper not reachable'};showLk()}}
 }
 /* WSJT-X / JTDX contacts arrive through the helper */
 async function pullWsjtx(w){
@@ -251,7 +293,7 @@ $('freq').addEventListener('change',async()=>{
 /* ---------- entry form ---------- */
 const F=['call','rsts','rstr','freq','band','mode','park','cls','sect','name','qth','grid','date','time','comment'];
 const val=id=>$(id).value.trim();
-$('call').oninput=()=>{const p=$('call').selectionStart;$('call').value=$('call').value.toUpperCase().replace(/\s/g,'');$('call').setSelectionRange(p,p);check()};
+$('call').oninput=()=>{const p=$('call').selectionStart;$('call').value=$('call').value.toUpperCase().replace(/\s/g,'');$('call').setSelectionRange(p,p);check();queueLookup()};
 ['park','mypark','cls','sect','grid'].forEach(id=>$(id).addEventListener('input',()=>{$(id).value=$(id).value.toUpperCase();if(id==='mypark'){S.mypark=val('mypark');save();renderSide()}check()}));
 $('freq').oninput=()=>{const b=bandOf(val('freq'));if(b)$('band').value=b;check()};
 $('band').onchange=check;
@@ -262,7 +304,7 @@ function clearForm(keepRadio=true){
   ['call','park','cls','sect','name','qth','grid','date','time','comment'].forEach(id=>$(id).value='');
   if(keepRadio){$('freq').value=S.last.freq||'';$('band').value=S.last.band||'';$('mode').value=S.last.mode||'SSB'}
   $('rsts').value=defRST(val('mode'));$('rstr').value=defRST(val('mode'));
-  rigLast='';check();renderRows();$('call').focus();
+  rigLast='';lk=null;showLk();check();renderRows();$('call').focus();
 }
 $('clearBtn').onclick=()=>clearForm();
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&document.activeElement.closest('#entry')){e.preventDefault();clearForm()}});
@@ -280,7 +322,7 @@ function current(){
   return{call:val('call'),rsts:val('rsts'),rstr:val('rstr'),freq:val('freq'),band:val('band')||bandOf(val('freq')),mode:val('mode'),
     park:val('park'),cls:val('cls'),sect:val('sect'),name:val('name'),qth:val('qth'),grid:val('grid'),comment:val('comment'),
     date:val('date')||n.date,time:(t||n.time).slice(0,6),logmode:S.mode,mypark:S.mode==='pota'?val('mypark'):'',
-    mycall:S.call,op:S.op,mygrid:S.grid,pwr:S.pwr,stx:S.mode==='fd'?`${S.fdclass} ${S.fdsect}`.trim():''};
+    mycall:S.call,op:S.op,mygrid:S.grid,pwr:S.pwr,stx:S.mode==='fd'?`${S.fdclass} ${S.fdsect}`.trim():'',...lkFields(val('call'))};
 }
 function check(){
   const c=current(),a=$('alert');a.className='alert';
@@ -370,10 +412,10 @@ function adifMode(q){
   return[m,''];
 }
 function toADIF(list){
-  let out=`Exported by W4NEM Logger\n<ADIF_VER:5>3.1.4 <PROGRAMID:12>W4NEM Logger <PROGRAMVERSION:3>1.2 <CREATED_TIMESTAMP:15>${new Date().toISOString().replace(/[-:]/g,'').replace('T',' ').slice(0,15)} <EOH>\n\n`;
+  let out=`Exported by W4NEM Logger\n<ADIF_VER:5>3.1.4 <PROGRAMID:12>W4NEM Logger <PROGRAMVERSION:3>1.3 <CREATED_TIMESTAMP:15>${new Date().toISOString().replace(/[-:]/g,'').replace('T',' ').slice(0,15)} <EOH>\n\n`;
   for(const q of list){const[m,sm]=adifMode(q);
     out+=af('CALL',q.call)+af('QSO_DATE',q.date.replace(/-/g,''))+af('TIME_ON',q.time)+af('BAND',q.band)+af('FREQ',q.freq)+af('MODE',m)+af('SUBMODE',sm)
-      +af('RST_SENT',q.rsts)+af('RST_RCVD',q.rstr)+af('NAME',q.name)+af('QTH',q.qth)+af('GRIDSQUARE',q.grid)+af('COMMENT',q.comment)
+      +af('RST_SENT',q.rsts)+af('RST_RCVD',q.rstr)+af('NAME',q.name)+af('QTH',q.qth)+af('GRIDSQUARE',q.grid)+af('STATE',q.state)+af('CNTY',q.state&&q.county?`${q.state},${q.county}`:'')+af('COUNTRY',q.country)+af('DXCC',q.dxcc)+af('CQZ',q.cq)+af('ITUZ',q.itu)+af('COMMENT',q.comment)
       +af('STATION_CALLSIGN',q.mycall)+af('OPERATOR',q.op)+af('MY_GRIDSQUARE',q.mygrid)+af('TX_PWR',q.pwr);
     if(q.mypark)out+=af('MY_SIG','POTA')+af('MY_SIG_INFO',q.mypark)+af('MY_POTA_REF',q.mypark);
     if(q.park)out+=af('SIG','POTA')+af('SIG_INFO',q.park)+af('POTA_REF',q.park);
@@ -394,6 +436,7 @@ function parseADIF(txt){
     return{id:Date.now().toString(36)+Math.random().toString(36).slice(2,8),call:(r.CALL||'').toUpperCase(),date:d,time:(r.TIME_ON||'').padEnd(4,'0').slice(0,6),
       freq,band:(r.BAND||bandOf(freq)).toLowerCase().replace('cm','cm'),mode,rsts:r.RST_SENT||'',rstr:r.RST_RCVD||'',name:r.NAME||'',qth:r.QTH||r.STATE||'',grid:r.GRIDSQUARE||'',
       comment:r.COMMENT||'',park:r.POTA_REF||(/POTA/i.test(r.SIG||'')?r.SIG_INFO:'')||'',mypark:mp,cls:r.CLASS||(r.SRX_STRING||'').trim().split(/\s+/)[0]||'',sect:r.ARRL_SECT||(r.SRX_STRING||'').trim().split(/\s+/)[1]||'',stx:r.STX_STRING||'',
+      state:r.STATE||'',country:r.COUNTRY||'',dxcc:r.DXCC||'',cq:r.CQZ||'',itu:r.ITUZ||'',county:(r.CNTY||'').split(',')[1]||'',
       mycall:(r.STATION_CALLSIGN||S.call).toUpperCase(),op:(r.OPERATOR||'').toUpperCase(),mygrid:r.MY_GRIDSQUARE||'',pwr:r.TX_PWR||'',logmode:fd?'fd':mp?'pota':'log'}}).filter(q=>q.call&&q.date);
 }
 function exportFile(name,text,type){
@@ -418,7 +461,7 @@ $('imp').onchange=async e=>{const f=e.target.files[0];if(!f)return;const recs=pa
 (async()=>{
   await DB.open();
   const q=await DB.get('qsos'),s=await DB.get('settings');
-  if(Array.isArray(q))Q=q;if(s)S={...S,...s,last:{...S.last,...(s.last||{})}};
+  if(Array.isArray(q))Q=q;try{const lc=await DB.get('lookups');if(lc&&typeof lc==='object')lkCache=lc}catch(e){}if(s)S={...S,...s,last:{...S.last,...(s.last||{})}};
   $('store').textContent=DB.db?'Saved on this device':'Not saving here — export ADIF before closing';$('store').className='store '+(DB.db?'on':'off');
   ['call','op','grid','pwr','fdclass','fdsect'].forEach(k=>$('s_'+k).value=S[k]||'');$('meCall').textContent=S.call||'MY CALL';$('mypark').value=S.mypark||'';
   $('s_rig').value=S.rig||'';$('s_righost').value=S.righost||'';if(S.rig)setRig('','Connecting to rig…');
