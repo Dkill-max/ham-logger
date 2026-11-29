@@ -27,6 +27,10 @@ Open **NEM Logger** from the app menu. To remove it: `sudo apt remove nem-logger
 
 **AppImage instead** (no install): `chmod +x NEM-Logger-*.AppImage && ./NEM-Logger-*.AppImage`. On Ubuntu 24.04 you may first need `sudo apt install libfuse2t64`.
 
+## Updates
+
+NEM Logger checks for a new release when it starts and every few hours, or on demand with **Help → Check for updates…**. When there is one, it shows what's new with **Download and install**, **Later** or **Skip this version**. The Windows installer, AppImage and .deb copies update themselves; the .deb asks for your password. Portable and zip copies open the download page instead. Your log and settings are kept.
+
 ## First run
 
 1. **Moving your log from the web version:** in the web logger click **Export ADIF**, then **Import ADIF** in the program. The two keep separate logs.
@@ -55,4 +59,10 @@ npm run dist:win    # Windows installer, portable .exe and zip (run on Windows)
 npm start           # or run it without packaging
 ```
 
-Releases are built automatically by GitHub Actions when a version tag (e.g. `v1.0.0`) is pushed. See `.github/workflows/release.yml`.
+### Making a release
+
+1. On GitHub: **Releases → Draft a new release**, create a new tag such as `v1.2.0` (always higher than the last one), and title it `NEM Logger 1.2.0`.
+2. Write what's new in the description. Everyone sees that text in the update prompt.
+3. Click **Publish release**. GitHub Actions builds Windows and Ubuntu, takes the version number from the tag, and attaches the installers plus the update files (`latest.yml`, `latest-linux.yml`) about 10 minutes later. Running copies offer the update after that.
+
+See `.github/workflows/release.yml`.

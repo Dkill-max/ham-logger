@@ -45,6 +45,7 @@ function writeIni(file, data) {
 
 /* ---------- built-in engine (engine.js - no Python needed) ---------- */
 const { Engine } = require('./engine');
+const updates = require('./updates');
 let logStream = null;
 const log = (m) => { try { (logStream ||= fs.createWriteStream(logPath(), { flags: 'a' })).write(`${new Date().toISOString()} ${m}\n`); } catch (_) {} };
 async function startEngine() {
@@ -109,6 +110,8 @@ app.whenReady().then(async () => {
     { label: 'File', submenu: [{ label: 'Open settings folder', click: () => shell.openPath(app.getPath('userData')) }, { type: 'separator' }, { role: 'quit' }] },
     { label: 'View', submenu: [{ role: 'reload' }, { role: 'toggleDevTools' }, { type: 'separator' }, { role: 'resetZoom' }, { role: 'zoomIn' }, { role: 'zoomOut' }, { role: 'togglefullscreen' }] },
     { label: 'Help', submenu: [
+      { label: 'Check for updates…', click: () => updates.check(true) },
+      { label: 'Release notes', click: () => shell.openExternal('https://github.com/Dkill-max/ham-logger/releases') },
       { label: 'Project page', click: () => shell.openExternal('https://github.com/Dkill-max/ham-logger') },
       { label: `About NEM Logger ${app.getVersion()}`, click: () => dialog.showMessageBox(win, { message: `NEM Logger ${app.getVersion()}`, detail: 'Ham radio logger by W4NEM.\nhttps://github.com/Dkill-max/ham-logger\n\n73!' }) },
     ] },
@@ -121,6 +124,7 @@ app.whenReady().then(async () => {
     app.exit(1); return;
   }
   createWindow();
+  updates.setup({ logger: log });
 });
 app.on('window-all-closed', () => app.quit());
 app.on('before-quit', () => { if (engine) engine.stop(); });
