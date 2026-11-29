@@ -191,6 +191,21 @@ const TQSL_CODES = { 0: [true, null], 8: [true, 'all QSOs were already uploaded 
   2: [false, 'rejected by LoTW'], 3: [false, 'unexpected response from LoTW'], 4: [false, 'TQSL error'], 5: [false, 'TQSLlib error'], 6: [false, 'TQSL could not open the log file'],
   7: [false, 'TQSL could not write a file'], 10: [false, 'TQSL command error'], 11: [false, 'could not reach LoTW'] };
 const ADIF_HEAD = '<ADIF_VER:5>3.1.4 <PROGRAMID:10>NEM Logger <EOH>\n';
+const CL_DENIED = 'Club Log refused the login (403). Check your Club Log email, app password, callsign and API key in Settings → Logbook uploads. Automatic Club Log uploads are paused until you change them, so Club Log does not block your internet connection.';
+const clean = (t) => String(t || '').replace(/<[^>]*>/g, ' ').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ').trim();
+// TQSL keeps its station locations in station_data (same folder rules as TQSL itself)
+function tqslDir() {
+  if (process.env.TQSLDIR) return process.env.TQSLDIR;
+  if (process.platform === 'win32') return path.join(process.env.APPDATA || path.join(os.homedir(), 'AppData', 'Roaming'), 'TrustedQSL');
+  return path.join(os.homedir(), '.tqsl');
+}
+function tqslLocations() {   // null when the file can't be read (then TQSL itself decides)
+  try {
+    const x = fs.readFileSync(path.join(tqslDir(), 'station_data'), 'utf8');
+    const dec = (t) => t.replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
+    return [...x.matchAll(/<StationData\b[^>]*?\bname\s*=\s*"([^"]*)"/g)].map((m) => dec(m[1]));
+  } catch (_) { return null; }
+}
 
 function findOnPath(name) {
   const exts = process.platform === 'win32' ? ['.exe', '.cmd', ''] : [''];
@@ -241,28 +256,42 @@ class Uploader {
     }
     return out;
   }
-  async uploadClublog(records) {
-    const c = this.clublog, auth = { email: c.email, password: c.app_password, callsign: String(c.callsign).toUpperCase(), api: c.api_key };
+  async uploadClublog(records, opts = {}) {
+    const c = this.clublog, auth = { email: String(c.email).trim(), password: c.app_password, callsign: String(c.callsign).trim().toUpperCase(), api: String(c.api_key).trim() };
+    const key = JSON.stringify(auth), fail = (error) => records.map((r) => ({ id: r.id, ok: false, error }));
+    // Club Log firewalls an internet address that keeps sending a bad login, so after a 403
+    // automatic uploads stop until the settings change; a click on Upload still tries once.
+    if (this.clDenied === key && opts.auto) return fail(CL_DENIED);
+    const bad = (code, text) => { if (code === 403) { this.clDenied = key; return CL_DENIED; } return clean(text).slice(0, 200) || `HTTP ${code}`; };
     try {
       if (records.length === 1) {
         const [code, text] = await this.post(this.clBase + 'realtime.php', new URLSearchParams({ ...auth, adif: records[0].adif }));
-        return code === 200 ? [{ id: records[0].id, ok: true, dup: /dupe/i.test(text) }] : [{ id: records[0].id, ok: false, error: text.trim().slice(0, 200) || `HTTP ${code}` }];
+        if (code === 200) this.clDenied = null;
+        return code === 200 ? [{ id: records[0].id, ok: true, dup: /dupe/i.test(text) }] : [{ id: records[0].id, ok: false, error: bad(code, text) }];
       }
       const fd = new FormData();
       for (const [k, v] of Object.entries(auth)) fd.append(k, v);
       fd.append('file', new Blob([ADIF_HEAD + records.map((r) => r.adif).join('\n') + '\n'], { type: 'text/plain' }), 'nemlog.adi');
       const [code, text] = await this.post(this.clBase + 'putlogs.php', fd, {}, 120000);
-      return records.map((r) => (code === 200 ? { id: r.id, ok: true } : { id: r.id, ok: false, error: text.trim().slice(0, 200) || `HTTP ${code}` }));
+      if (code === 200) this.clDenied = null;
+      return code === 200 ? records.map((r) => ({ id: r.id, ok: true })) : fail(bad(code, text));
     } catch (e) { return records.map((r) => ({ id: r.id, ok: false, error: e.message })); }
   }
   async uploadLotw(records) {
     const tqsl = this.tqslPath();
     if (!tqsl) return records.map((r) => ({ id: r.id, ok: false, error: 'TQSL not found - install TQSL or set its path in Station settings' }));
+    const want = String(this.lotw.station_location || '').trim(), locs = tqslLocations();
+    if (locs && !locs.some((n) => n.trim().toLowerCase() === want.toLowerCase())) {
+      const error = locs.length
+        ? `TQSL has no station location called "${want}". Your TQSL station locations: ${locs.join(', ')}. Pick one in Settings → Logbook uploads.`
+        : 'TQSL has no station locations yet. Open TQSL, choose Station Location → Add, then put its name in Settings → Logbook uploads.';
+      return records.map((r) => ({ id: r.id, ok: false, error }));
+    }
     const file = path.join(os.tmpdir(), `nem-lotw-${crypto.randomBytes(6).toString('hex')}.adi`);
     fs.writeFileSync(file, ADIF_HEAD + records.map((r) => r.adif).join('\n') + '\n');
-    const args = ['-x', '-d', '-u', '-a', 'all', '-l', this.lotw.station_location];
+    const args = ['-d', '-u', '-a', 'all', '-l', want];
     if (this.lotw.certificate_password) args.push('-p', this.lotw.certificate_password);
-    args.push(file);
+    args.push('-x', file);
     try {
       const { code, out } = await new Promise((resolve) => {
         let out = ''; const p = spawn(tqsl, args, { windowsHide: true });
@@ -272,17 +301,19 @@ class Uploader {
         p.on('close', (code) => { clearTimeout(t); resolve({ code, out }); });
       });
       const [ok, note] = TQSL_CODES[code] || [false, code === -1 ? 'could not start TQSL' : `TQSL exit code ${code}`];
-      const last = out.trim().split(/\r?\n/).pop() || '';
+      // the last line is only "Final Status: …"; the line before it says what actually went wrong
+      const lines = out.split(/\r?\n/).map((l) => l.trim()).filter((l) => l && !/^(Final Status|TQSL Version)\b/i.test(l));
+      const last = lines.pop() || '';
       const msg = ok ? note : `${note}: ${last}`.replace(/: $/, '');
       return records.map((r) => (ok ? { id: r.id, ok: true, note: msg, dup: code === 8 } : { id: r.id, ok: false, error: msg }));
     } finally { fs.rm(file, { force: true }, () => {}); }
   }
-  upload(service, records) {
+  upload(service, records, opts = {}) {
     const run = async () => {
       if (!this.available()[service]) throw new Error(`${service} upload is not set up`);
       records = (records || []).filter((r) => r && r.adif && /<eor>/i.test(r.adif)).slice(0, 2000);
       const fn = { qrz: this.uploadQrz, clublog: this.uploadClublog, lotw: this.uploadLotw }[service];
-      const results = await fn.call(this, records);
+      const results = await fn.call(this, records, opts);
       this.log(`Upload to ${service}: ${results.filter((r) => r.ok).length} of ${results.length} OK`);
       return results;
     };
@@ -622,6 +653,7 @@ class Engine {
         try { return this.json(res, 200, { parks: await this.pota.parks(u.searchParams) }); }
         catch (e) { return this.json(res, 502, { error: e.name === 'TimeoutError' ? 'POTA did not answer' : e.message }); }
       }
+      if (p === '/tqsl/locations') return this.json(res, 200, { locations: tqslLocations(), folder: tqslDir() });
       if (p === '/cluster/status') return this.json(res, 200, this.cluster.status());
       if (p === '/cluster/spots') {
         const c = this.cluster, since = parseInt(u.searchParams.get('since'), 10) || 0, lsince = parseInt(u.searchParams.get('lsince'), 10) || 0;
@@ -667,7 +699,7 @@ class Engine {
       } catch (e) { return this.json(res, 400, { error: e.message }); }
     }
     if (req.method === 'POST' && p === '/upload') {
-      try { const b = await this.readBody(req, 20e6); return this.json(res, 200, { results: await this.uploader.upload(b.service, b.records) }); }
+      try { const b = await this.readBody(req, 20e6); return this.json(res, 200, { results: await this.uploader.upload(b.service, b.records, { auto: !!b.auto }) }); }
       catch (e) { return this.json(res, 400, { error: e.message }); }
     }
     return this.json(res, 404, { error: 'not found' });
@@ -682,4 +714,4 @@ class Engine {
   }
 }
 
-module.exports = { Engine, Cluster, decodeWsjtx, mapMode };
+module.exports = { Engine, Cluster, Uploader, decodeWsjtx, mapMode };

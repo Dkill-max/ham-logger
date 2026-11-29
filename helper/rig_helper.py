@@ -469,6 +469,24 @@ def load_lookup(cfg):
 
 # ---------------------------------------------------------------- log uploads
 
+def _clean(t):
+    t = re.sub(r"<[^>]*>", " ", str(t or "")).replace("&nbsp;", " ")
+    return re.sub(r"\s+", " ", t).strip()
+
+
+def _tqsl_locations():
+    """Station location names from TQSL's station_data file, or None if it can't be read."""
+    base = os.environ.get("TQSLDIR") or (os.path.join(os.environ.get("APPDATA", os.path.expanduser("~")), "TrustedQSL")
+                                          if os.name == "nt" else os.path.join(os.path.expanduser("~"), ".tqsl"))
+    try:
+        with open(os.path.join(base, "station_data"), encoding="utf-8") as f:
+            x = f.read()
+    except OSError:
+        return None
+    import html
+    return [html.unescape(m) for m in re.findall(r'<StationData\b[^>]*?\bname\s*=\s*"([^"]*)"', x)]
+
+
 def _first_call(adif):
     m = re.search(r"<call:\d+(?::\w)?>([^<\s]+)", adif, re.I)
     return m.group(1).upper() if m else "?"
@@ -536,16 +554,33 @@ class Uploader:
         return out
 
     # --- Club Log: realtime.php for one QSO, putlogs.php for a batch
-    def upload_clublog(self, records):
+    CL_DENIED = ("Club Log refused the login (403). Check email, app_password, callsign and api_key in the [clublog] "
+                 "section of config.ini. Automatic Club Log uploads are paused until you change them, so Club Log "
+                 "does not block your internet connection.")
+
+    def upload_clublog(self, records, auto=False):
         c = self.clublog
-        auth = {"email": c["email"], "password": c["app_password"], "callsign": c["callsign"].upper(), "api": c["api_key"]}
+        auth = {"email": c["email"].strip(), "password": c["app_password"], "callsign": c["callsign"].strip().upper(),
+                "api": c["api_key"].strip()}
+        key = repr(sorted(auth.items()))
+        # Club Log firewalls an address that keeps sending a bad login: after a 403, automatic
+        # uploads stop until the settings change; an Upload click still tries once.
+        if auto and getattr(self, "cl_denied", None) == key:
+            return [{"id": r["id"], "ok": False, "error": self.CL_DENIED} for r in records]
+
+        def bad(code, text):
+            if code == 403:
+                self.cl_denied = key
+                return self.CL_DENIED
+            return _clean(text)[:200] or f"HTTP {code}"
         try:
             if len(records) == 1:
                 code, text = self._post(self.cl_base + "realtime.php", {**auth, "adif": records[0]["adif"]})
                 t = text.strip()
                 if code == 200:
+                    self.cl_denied = None
                     return [{"id": records[0]["id"], "ok": True, "dup": "dupe" in t.lower()}]
-                return [{"id": records[0]["id"], "ok": False, "error": t[:200] or f"HTTP {code}"}]
+                return [{"id": records[0]["id"], "ok": False, "error": bad(code, t)}]
             boundary = "----nemlog" + uuid.uuid4().hex
             parts = []
             for k, v in auth.items():
@@ -556,8 +591,10 @@ class Uploader:
             code, text = self._post(self.cl_base + "putlogs.php", "".join(parts).encode("utf-8"),
                                     {"Content-Type": f"multipart/form-data; boundary={boundary}"}, timeout=120)
             if code == 200:
+                self.cl_denied = None
                 return [{"id": r["id"], "ok": True} for r in records]
-            return [{"id": r["id"], "ok": False, "error": text.strip()[:200] or f"HTTP {code}"} for r in records]
+            err = bad(code, text)
+            return [{"id": r["id"], "ok": False, "error": err} for r in records]
         except Exception as e:
             return [{"id": r["id"], "ok": False, "error": str(e)} for r in records]
 
@@ -573,17 +610,27 @@ class Uploader:
         tqsl = self.tqsl_path()
         if not tqsl:
             return [{"id": r["id"], "ok": False, "error": "TQSL not found - set [lotw] tqsl in config.ini"} for r in records]
+        want = (self.lotw.get("station_location") or "").strip()
+        locs = _tqsl_locations()
+        if locs is not None and not any(n.strip().lower() == want.lower() for n in locs):
+            err = (f'TQSL has no station location called "{want}". Your TQSL station locations: {", ".join(locs)}. '
+                   "Put one of them in station_location under [lotw] in config.ini." if locs else
+                   "TQSL has no station locations yet. Open TQSL, choose Station Location -> Add, then put its name in config.ini.")
+            return [{"id": r["id"], "ok": False, "error": err} for r in records]
         fd, path = tempfile.mkstemp(suffix=".adi", prefix="nem-lotw-")
         try:
             with os.fdopen(fd, "w", encoding="utf-8") as f:
                 f.write("<ADIF_VER:5>3.1.4 <PROGRAMID:10>NEM Logger <EOH>\n" + "\n".join(r["adif"] for r in records) + "\n")
-            cmd = [tqsl, "-x", "-d", "-u", "-a", "all", "-l", self.lotw["station_location"]]
+            cmd = [tqsl, "-d", "-u", "-a", "all", "-l", want]
             if self.lotw.get("certificate_password"):
                 cmd += ["-p", self.lotw["certificate_password"]]
-            cmd.append(path)
+            cmd += ["-x", path]
             p = subprocess.run(cmd, capture_output=True, text=True, timeout=600)
             ok, note = self.TQSL_CODES.get(p.returncode, (False, f"TQSL exit code {p.returncode}"))
-            detail = (p.stderr or p.stdout or "").strip().splitlines()[-1:] or [""]
+            # the last line is only "Final Status: ..."; the one before it says what went wrong
+            lines = [l.strip() for l in ((p.stderr or "") + "\n" + (p.stdout or "")).splitlines()
+                     if l.strip() and not re.match(r"(Final Status|TQSL Version)\b", l.strip(), re.I)]
+            detail = lines[-1:] or [""]
             msg = note if ok else f"{note}: {detail[0]}".strip(": ")
             return [{"id": r["id"], "ok": ok, "note": msg, "dup": p.returncode == 8} if ok else
                     {"id": r["id"], "ok": False, "error": msg} for r in records]
@@ -595,12 +642,13 @@ class Uploader:
             except OSError:
                 pass
 
-    def upload(self, service, records):
+    def upload(self, service, records, auto=False):
         if not self.available().get(service):
             raise RuntimeError(f"{service} upload is not set up in config.ini")
         records = [r for r in records if r.get("adif") and "<eor>" in r["adif"].lower()][:2000]
         with self.lock:  # one upload at a time
-            results = {"qrz": self.upload_qrz, "clublog": self.upload_clublog, "lotw": self.upload_lotw}[service](records)
+            fn = {"qrz": self.upload_qrz, "clublog": self.upload_clublog, "lotw": self.upload_lotw}[service]
+            results = fn(records, auto) if service == "clublog" else fn(records)
         ok = sum(1 for r in results if r["ok"])
         print(f"Upload to {service}: {ok} of {len(results)} OK" + "".join(
             f"\n  {_first_call(rec['adif'])}: {res.get('error')}" for rec, res in zip(records, results) if not res["ok"])[:2000])
@@ -708,7 +756,7 @@ def make_handler(rig, origins, wsjtx=None, lookup=None, uploader=None, app_dir=N
                     body = json.loads(self.rfile.read(length) or b"{}")
                     if not uploader:
                         raise RuntimeError("uploads are not set up")
-                    return self._json(200, {"results": uploader.upload(body.get("service"), body.get("records") or [])})
+                    return self._json(200, {"results": uploader.upload(body.get("service"), body.get("records") or [], bool(body.get("auto")))})
                 except Exception as e:
                     return self._json(400, {"error": str(e)})
             if self.path != "/freq":

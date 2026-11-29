@@ -84,7 +84,7 @@ body:not(.desktop) #settingsBox .dk,body:not(.desktop) .dk{display:none!importan
 .r-ser,.r-help,.r-icom{display:none!important}#settingsBox[data-rig=serial] .r-ser{display:flex!important}#settingsBox[data-rig=serial]:not([data-cat=icom]) .r-icom{display:none!important}#settingsBox[data-rig=on] .r-help{display:flex!important}#settingsBox[data-rig=on] p.r-help,#settingsBox[data-rig=serial] p.r-ser{display:block!important}
 .upbox{background:var(--panel);border-radius:12px;padding:14px 16px;margin:0 0 14px;border-left:4px solid var(--red)}.upbox h3{margin:0 0 8px;font-size:17px}
 .uprow{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1.6fr) auto auto;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--rule)}
-.uprow b{font-size:16px}.uprow .st{font-size:14px;color:var(--mute)}.uprow .st.ok{color:var(--ok)}.uprow .st.err{color:var(--red)}
+.hint.err{color:var(--red)}.uprow b{font-size:16px}.uprow .st{font-size:14px;color:var(--mute)}.uprow .st.ok{color:var(--ok)}.uprow .st.err{color:var(--red)}
 @media(max-width:700px){.uprow{grid-template-columns:minmax(0,1fr) auto}.uprow .st{grid-column:1/-1;order:3}}
 .badges span{display:inline-block;width:20px;height:20px;border-radius:4px;margin-right:3px;font:600 12px/20px "IBM Plex Mono",monospace;text-align:center;background:var(--rule);color:var(--mute)}
 .badges span.on{background:var(--ok);color:#fff}
@@ -191,7 +191,7 @@ body.setopen main,body.setopen .fdsec,body.setopen .ctsec,body.setopen #pTabs,bo
 .setnav{display:flex;flex-direction:column;gap:4px;position:sticky;top:12px;align-self:start}
 .setnav [data-st]{border:0;background:none;color:var(--ink);text-align:left;font:600 16px "IBM Plex Sans Condensed",system-ui,sans-serif;padding:11px 14px;border-radius:10px;cursor:pointer}
 .setnav [data-st]:hover{background:var(--panel)}.setnav [data-st][aria-current=true]{background:var(--red);color:#fff}
-.setbody select{min-width:230px}.setsp{height:14px}.setbody{background:var(--panel);border-radius:14px;padding:18px 22px;min-height:360px}.setbody h2{margin:0 0 12px;font-size:22px}
+.setbody select{min-width:230px}.setbody .stack{display:flex;flex-direction:column;gap:16px;max-width:360px}.setbody .stack select{width:100%}.setsp{height:14px}.setbody{background:var(--panel);border-radius:14px;padding:18px 22px;min-height:360px}.setbody h2{margin:0 0 12px;font-size:22px}
 @media(max-width:760px){.setpage{grid-template-columns:1fr}.setnav{position:static;flex-direction:row;flex-wrap:wrap}.setnav [data-st]{padding:8px 10px;font-size:14px}}
 @media(prefers-reduced-motion:reduce){.meter i{transition:none}}
 @media(max-width:600px){table{font-size:13px}.logbar input{width:100%}.clock{margin-left:0;text-align:left}}
@@ -274,11 +274,12 @@ body.setopen main,body.setopen .fdsec,body.setopen .ctsec,body.setopen #pTabs,bo
         <label>Club Log app password<input id="cfg_clublog_app_password" type="password" autocomplete="off"></label>
         <label>Club Log callsign<input id="cfg_clublog_callsign" class="mono" autocapitalize="characters"></label>
         <label>Club Log API key<input id="cfg_clublog_api_key" class="mono" autocomplete="off"></label>
-        <label>TQSL station location<input id="cfg_lotw_station_location" placeholder="Home EL96"></label>
+        <label>TQSL station location<input id="cfg_lotw_station_location" list="tqslLocs" autocomplete="off" placeholder="pick from the list"><datalist id="tqslLocs"></datalist></label>
         <label>TQSL program (optional)<input id="cfg_lotw_tqsl" class="mono" placeholder="found automatically"></label>
         <label>Certificate password (optional)<input id="cfg_lotw_certificate_password" type="password" autocomplete="off"></label>
       </div>
-      <p class="hint">QRZ: Logbook → Settings → API Key (needs an XML subscription). Club Log: create an app password under Settings → App Passwords; the API key comes from the Club Log helpdesk. LoTW: install TQSL, load your certificate and make a Station Location — type its exact name here. Keys and passwords stay on this computer.</p>
+      <p class="hint">QRZ: Logbook → Settings → API Key (needs an XML subscription). Club Log: create an app password under Settings → App Passwords; the API key comes from the Club Log helpdesk. LoTW: install TQSL, load your certificate and make a Station Location, then pick it here. Keys and passwords stay on this computer.</p>
+      <p class="hint" id="tqslHint"></p>
   </div>
   <div class="stab dk" data-st="dx" hidden>
     <h2>DX cluster</h2>
@@ -293,7 +294,7 @@ body.setopen main,body.setopen .fdsec,body.setopen .ctsec,body.setopen #pTabs,bo
   </div>
   <div class="stab" data-st="look" hidden>
     <h2>Appearance</h2>
-    <div class="grid">
+    <div class="stack">
       <label>Theme<select id="s_theme"><option value="">Follow my computer</option><option value="light">Light</option><option value="dark">Dark</option></select></label>
       <label>Display size<select id="s_scale"><option value="fit:1">Fit to window width</option><option value="fit:0.9">Fit, a little smaller</option><option value="fit:1.1">Fit, a little larger</option><option value="fit:1.2">Fit, larger</option><option value="fit:1.45">Fit, much larger</option><option value="fixed:1">Don't scale</option></select></label>
     </div>
@@ -784,7 +785,7 @@ function showLk(){setTimeout(()=>{try{ctPrefill()}catch(e){}},0);
 }
 function applyLk(d){
   lk=d;showLk();if(!d.found)return;
-  lkPut('name',d.name);
+  lkPut('name',d.fullname||d.name);
   lkPut('qth',[d.city,d.state].filter(Boolean).join(', ')||d.country);
   lkPut('grid',(d.grid||'').toUpperCase());
   check();
@@ -1097,10 +1098,10 @@ async function uploadTo(k,list,quiet){
     for(let i=0;i<list.length;i+=200){          // batches keep each request small
       const chunk=list.slice(i,i+200);
       const r=await fetch(rigURL()+'/upload',{method:'POST',headers:{'Content-Type':'application/json'},
-        body:JSON.stringify({service:k,records:chunk.map(q=>({id:q.id,adif:recADIF(q,true)}))})});
+        body:JSON.stringify({service:k,auto:!!quiet,records:chunk.map(q=>({id:q.id,adif:recADIF(q,true)}))})});
       const j=await r.json();if(!r.ok)throw new Error(j.error||'upload failed');
       for(const res of j.results){const q=Q.find(x=>x.id===res.id);if(!q)continue;
-        if(res.ok){q.up={...(q.up||{}),[k]:today};ok++;if(res.dup)dup++}else errs.push(`${q.call}: ${res.error}`)}
+        if(res.ok){q.up={...(q.up||{}),[k]:today};ok++;if(res.dup)dup++}else errs.push(`${q.call}: ${String(res.error||'failed').replace(/<[^>]*>/g,' ').replace(/\s+/g,' ').trim()}`)}
       save();renderRows();
       if(!quiet){upMsg[k]={cls:'',text:`Sent ${Math.min(i+200,list.length)} of ${list.length}…`};renderUp()}
     }
@@ -2030,11 +2031,25 @@ $('fdNewEv').onclick=()=>{const y=nowUTC().date.slice(0,4),have=new Set(fdEvents
   flash(`New Field Day event started (${y} · event ${n}). Switch back any time in the Event list.`)};
 
 /* ---------- Settings page: the gear at the top right ---------- */
+async function tqslLocs(){
+  if(!DESKTOP)return;const h=$('tqslHint');
+  try{const j=await (await fetch(rigURL()+'/tqsl/locations',{cache:'no-store'})).json();
+    const L=j.locations;$('tqslLocs').innerHTML=(L||[]).map(n=>`<option value="${esc(n)}">`).join('');
+    const cur=val('cfg_lotw_station_location');
+    if(!L){h.textContent='';return}
+    if(!L.length){h.innerHTML='TQSL has no station locations yet. Open TQSL → <b>Station Location → Add</b>, then come back here.';h.className='hint err';return}
+    if(!cur&&L.length===1){$('cfg_lotw_station_location').value=L[0];cfgDirty=true}
+    const ok=L.some(n=>n.trim().toLowerCase()===val('cfg_lotw_station_location').toLowerCase());
+    h.className='hint'+(val('cfg_lotw_station_location')&&!ok?' err':'');
+    h.textContent=(val('cfg_lotw_station_location')&&!ok?`"${val('cfg_lotw_station_location')}" isn't a TQSL station location. `:'')+`Your TQSL station locations: ${L.join(', ')}`;
+  }catch(e){h.textContent=''}
+}
+$('cfg_lotw_station_location').addEventListener('change',tqslLocs);
 let setTab='station',cfgDirty=false;
 function openSettings(tab){
   if(tab)setTab=tab;const box=$('settingsBox');
   if(!DESKTOP&&['uploads','dx'].includes(setTab))setTab='station';
-  box.hidden=false;document.body.classList.add('setopen');$('gearBtn').setAttribute('aria-expanded','true');
+  box.hidden=false;document.body.classList.add('setopen');if(setTab==='uploads')tqslLocs();$('gearBtn').setAttribute('aria-expanded','true');
   box.querySelectorAll('.setnav [data-st]').forEach(b=>b.setAttribute('aria-current',String(b.dataset.st===setTab)));
   box.querySelectorAll('.stab').forEach(t=>t.hidden=t.dataset.st!==setTab);
   window.scrollTo(0,0);const f=box.querySelector(`.stab[data-st="${setTab}"] input,.stab[data-st="${setTab}"] select`);if(f&&tab)f.focus({preventScroll:true});
