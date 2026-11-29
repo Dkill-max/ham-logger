@@ -1,9 +1,10 @@
 # Rig control helper
 
-`rig_helper.py` connects your radio to the W4NEM Logger. With it running:
+`rig_helper.py` connects your radio and WSJT-X to the W4NEM Logger. With it running:
 
 - the logger's frequency, band and mode follow the radio (about once a second)
 - typing a new frequency in the logger and leaving the box tunes the radio
+- every contact you log in **WSJT-X** or **JTDX** shows up in the logger automatically
 
 The helper only answers pages from `https://dkill-max.github.io`, so other websites can't read or tune your radio.
 
@@ -69,6 +70,23 @@ Start flrig as usual and run:
 python3 rig_helper.py --backend flrig
 ```
 
+## WSJT-X / JTDX auto-logging
+
+The helper listens for logged contacts on UDP port 2237, the WSJT-X default. No extra setup is needed if nothing else uses that port:
+
+1. In WSJT-X, open **File → Settings → Reporting**. Under **UDP Server**, set the address to `127.0.0.1` and the port to `2237`.
+2. Start the helper and turn on **Rig helper** in the logger's Station settings. The header shows **WSJT-X linked**.
+3. When you click **OK** in WSJT-X's *Log QSO* window, the contact appears in the logger a second later.
+
+Contacts take on the logger's current mode. In **POTA** mode they get your park reference and count toward the activation. In **Field Day** mode they go into the Field Day log. Duplicates are skipped, so you can safely reload the page. The helper holds the last 500 contacts, so anything logged while the browser was closed arrives the next time the logger connects.
+
+**Already sending WSJT-X to Log4OM 2, GridTracker or JTAlert on port 2237?** Only one program can listen on a normal UDP port, so pick one of these:
+
+- **Secondary server (simplest):** in WSJT-X **Settings → Reporting**, check **Enable logged contact ADIF broadcast** (Secondary UDP Server), set the server to `127.0.0.1` and the port to `2333`, then start the helper with `--wsjtx-port 2333`.
+- **Multicast:** set the WSJT-X UDP Server to `224.0.0.1`, port `2237`, and start the helper with `--wsjtx-multicast 224.0.0.1`. Every app that supports multicast can then listen at the same time.
+
+**WSJT-X only, no rig control:** if WSJT-X talks to the radio itself, start the helper with `--backend none`.
+
 ## Sharing the radio with Log4OM 2 or WSJT-X
 
 Only one program can open the radio's COM port. Let **rigctld** (or flrig) own the port and point everything else at it:
@@ -80,15 +98,19 @@ Only one program can open the radio's COM port. Let **rigctld** (or flrig) own t
 
 | Option | Default | Meaning |
 |---|---|---|
-| `--backend` | `rigctld` | `rigctld`, `flrig` or `demo` |
+| `--backend` | `rigctld` | `rigctld`, `flrig`, `demo`, or `none` for WSJT-X logging only |
 | `--rig-host` | `127.0.0.1` | computer running rigctld/flrig (can be a shack PC on your network) |
 | `--rig-port` | 4532 / 12345 | rigctld or flrig port |
 | `--port` | `8073` | port the logger connects to; change the **Rig helper address** in Station settings to match |
 | `--interval` | `0.5` | seconds between radio polls |
+| `--wsjtx-port` | `2237` | UDP port WSJT-X/JTDX sends logged contacts to |
+| `--wsjtx-multicast` | | multicast group to join, e.g. `224.0.0.1` |
+| `--no-wsjtx` | | don't listen for WSJT-X |
 | `--allow-origin` | | extra web address allowed to use the helper, e.g. `http://localhost:8000` when testing a local copy |
 
 ## Troubleshooting
 
 - **"Rig helper not running"** in the logger: the helper isn't started, the port differs from the Station settings address, or the browser's local-network permission was refused. In Chrome, click the icon left of the address bar, then **Site settings**, and allow local network access.
 - **"Rig not responding"**: the helper is running but can't reach rigctld or flrig. Check that rigctld is running and `rigctl -m 2 f` works.
+- **"WSJT-X listener not started"** in the helper window: another program already uses that UDP port. Use the secondary server or multicast setup above.
 - **Safari** blocks pages from reaching local programs. Use Chrome, Edge or Firefox for rig control.

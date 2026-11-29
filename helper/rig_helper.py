@@ -4,7 +4,8 @@ W4NEM Logger - rig control helper.
 
 Reads frequency and mode from your radio and shares them with the W4NEM
 Logger web app running in your browser. It can also tune the radio when you
-type a new frequency in the logger.
+type a new frequency in the logger. It also listens for contacts logged in
+WSJT-X or JTDX (UDP port 2237) and passes them to the logger.
 
 It talks to the radio through one of these backends:
   rigctld  Hamlib's rig daemon (default). Works with almost every radio.
@@ -20,14 +21,19 @@ Examples:
 """
 
 import argparse
+import collections
 import json
+import re
 import socket
+import struct
 import threading
 import time
+import urllib.parse
+import uuid
 import xmlrpc.client
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-VERSION = "1.0"
+VERSION = "1.1"
 DEFAULT_ORIGINS = ["https://dkill-max.github.io"]
 
 # Hamlib / flrig mode names -> logger mode names
@@ -119,6 +125,24 @@ class FlrigBackend:
         pass
 
 
+class NoRigBackend:
+    """No radio connection - use the helper for WSJT-X logging only."""
+
+    name = "none"
+
+    def __init__(self, *_):
+        pass
+
+    def read(self):
+        raise RuntimeError("no rig backend (WSJT-X only)")
+
+    def set_freq(self, hz):
+        raise RuntimeError("rig control is off (--backend none)")
+
+    def close(self):
+        pass
+
+
 class DemoBackend:
     """Simulated radio that slowly tunes across 20 m."""
 
@@ -183,9 +207,85 @@ class Rig:
         self._poll_once()
 
 
+# ---------------------------------------------------------------- WSJT-X
+
+WSJTX_MAGIC = 0xADBCCBDA
+WSJTX_LOGGED_ADIF = 12
+
+
+def _read_utf8(data, pos):
+    """WSJT-X 'utf8' field: quint32 length (0xffffffff = null) + bytes."""
+    (n,) = struct.unpack_from(">I", data, pos)
+    pos += 4
+    if n == 0xFFFFFFFF:
+        return "", pos
+    return data[pos:pos + n].decode("utf-8", "replace"), pos + n
+
+
+def decode_wsjtx(data):
+    """Return the ADIF text in a WSJT-X datagram, or None if it isn't a logged QSO."""
+    if len(data) >= 12 and struct.unpack_from(">I", data, 0)[0] == WSJTX_MAGIC:
+        _schema, msg_type = struct.unpack_from(">II", data, 4)
+        if msg_type != WSJTX_LOGGED_ADIF:
+            return None  # heartbeat, status, decodes… not needed
+        _id, pos = _read_utf8(data, 12)
+        adif, _ = _read_utf8(data, pos)
+        return adif if "<eor>" in adif.lower() else None
+    text = data.decode("utf-8", "replace")  # plain ADIF text (other loggers / relays)
+    return text if "<eor>" in text.lower() else None
+
+
+class WsjtxListener:
+    """Receives logged QSOs from WSJT-X (or JTDX) over UDP and keeps the last 500."""
+
+    def __init__(self, port, multicast=None):
+        self.port, self.multicast = port, multicast
+        self.lock = threading.Lock()
+        self.items = collections.deque(maxlen=500)
+        self.seq = 0
+        self.session = uuid.uuid4().hex[:8]  # changes each time the helper starts
+        self.error = None
+        self.sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM, socket.IPPROTO_UDP)
+        self.sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+        if hasattr(socket, "SO_REUSEPORT"):
+            try:
+                self.sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEPORT, 1)
+            except OSError:
+                pass
+        if multicast:
+            self.sock.bind(("", port))
+            mreq = struct.pack("4s4s", socket.inet_aton(multicast), socket.inet_aton("0.0.0.0"))
+            self.sock.setsockopt(socket.IPPROTO_IP, socket.IP_ADD_MEMBERSHIP, mreq)
+        else:
+            self.sock.bind(("127.0.0.1", port))
+
+    def run(self):
+        while True:
+            try:
+                data, _ = self.sock.recvfrom(65535)
+                adif = decode_wsjtx(data)
+                if adif:
+                    with self.lock:
+                        self.seq += 1
+                        self.items.append({"seq": self.seq, "adif": adif, "received": time.time()})
+                    call = re.search(r"<call:\d+>([^<\s]+)", adif, re.I)
+                    print(f"WSJT-X logged {call.group(1) if call else 'a QSO'}")
+            except Exception as e:  # keep listening whatever arrives
+                self.error = str(e)
+
+    def summary(self):
+        with self.lock:
+            return {"port": self.port, "multicast": self.multicast, "session": self.session,
+                    "last_seq": self.seq, "count": len(self.items)}
+
+    def since(self, seq):
+        with self.lock:
+            return [i for i in self.items if i["seq"] > seq]
+
+
 # ---------------------------------------------------------------- HTTP API
 
-def make_handler(rig, origins):
+def make_handler(rig, origins, wsjtx=None):
     class Handler(BaseHTTPRequestHandler):
         server_version = f"W4NEMRigHelper/{VERSION}"
 
@@ -226,11 +326,23 @@ def make_handler(rig, origins):
         def do_GET(self):
             if not self._origin_ok():
                 return self._json(403, {"error": "origin not allowed"})
-            if self.path.split("?")[0] in ("/", "/status"):
+            path, _, query = self.path.partition("?")
+            if path in ("/", "/status"):
                 with rig.lock:
                     state = dict(rig.state)
                 state["helper"] = VERSION
+                state["rig"] = rig.backend.name != "none"
+                state["wsjtx"] = wsjtx.summary() if wsjtx else None
                 return self._json(200, state)
+            if path == "/qsos":
+                if not wsjtx:
+                    return self._json(404, {"error": "WSJT-X listener is off"})
+                params = urllib.parse.parse_qs(query)
+                try:
+                    since = int(params.get("since", ["0"])[0])
+                except ValueError:
+                    since = 0
+                return self._json(200, {"session": wsjtx.session, "items": wsjtx.since(since)})
             self._json(404, {"error": "not found"})
 
         def do_POST(self):
@@ -255,24 +367,44 @@ def make_handler(rig, origins):
 
 def main():
     p = argparse.ArgumentParser(description="Rig control helper for W4NEM Logger")
-    p.add_argument("--backend", choices=["rigctld", "flrig", "demo"], default="rigctld")
+    p.add_argument("--backend", choices=["rigctld", "flrig", "demo", "none"], default="rigctld",
+                   help="how to reach the radio; 'none' = WSJT-X logging only")
     p.add_argument("--rig-host", default="127.0.0.1", help="host running rigctld/flrig (default 127.0.0.1)")
     p.add_argument("--rig-port", type=int, help="rigctld 4532 / flrig 12345 by default")
     p.add_argument("--port", type=int, default=8073, help="port the logger connects to (default 8073)")
     p.add_argument("--interval", type=float, default=0.5, help="seconds between radio polls")
     p.add_argument("--allow-origin", action="append", default=[],
                    help="extra web page origin allowed to use the helper (repeatable)")
+    p.add_argument("--wsjtx-port", type=int, default=2237,
+                   help="UDP port WSJT-X sends logged QSOs to (default 2237)")
+    p.add_argument("--wsjtx-multicast", metavar="GROUP",
+                   help="join a multicast group (e.g. 224.0.0.1) to share WSJT-X with other apps")
+    p.add_argument("--no-wsjtx", action="store_true", help="don't listen for WSJT-X")
     a = p.parse_args()
 
-    port = a.rig_port or {"rigctld": 4532, "flrig": 12345, "demo": 0}[a.backend]
-    backend = {"rigctld": RigctldBackend, "flrig": FlrigBackend, "demo": DemoBackend}[a.backend](a.rig_host, port)
+    port = a.rig_port or {"rigctld": 4532, "flrig": 12345, "demo": 0, "none": 0}[a.backend]
+    backend = {"rigctld": RigctldBackend, "flrig": FlrigBackend, "demo": DemoBackend,
+               "none": NoRigBackend}[a.backend](a.rig_host, port)
     rig = Rig(backend, a.interval)
     threading.Thread(target=rig.run, daemon=True).start()
 
+    wsjtx = None
+    if not a.no_wsjtx:
+        try:
+            wsjtx = WsjtxListener(a.wsjtx_port, a.wsjtx_multicast)
+            threading.Thread(target=wsjtx.run, daemon=True).start()
+        except OSError as e:
+            print(f"WSJT-X listener not started - UDP port {a.wsjtx_port} is busy ({e}).")
+            print("  Another program (Log4OM, GridTracker, JTAlert) may be using it. See helper/README.md.")
+
     origins = DEFAULT_ORIGINS + a.allow_origin
-    server = ThreadingHTTPServer(("127.0.0.1", a.port), make_handler(rig, origins))
-    where = "simulated radio" if a.backend == "demo" else f"{a.backend} at {a.rig_host}:{port}"
+    server = ThreadingHTTPServer(("127.0.0.1", a.port), make_handler(rig, origins, wsjtx))
+    where = {"demo": "simulated radio", "none": "no radio (WSJT-X only)"}.get(
+        a.backend, f"{a.backend} at {a.rig_host}:{port}")
     print(f"W4NEM rig helper {VERSION} - {where}")
+    if wsjtx:
+        group = f" (multicast {a.wsjtx_multicast})" if a.wsjtx_multicast else ""
+        print(f"Listening for WSJT-X logged QSOs on UDP {a.wsjtx_port}{group}")
     print(f"Logger connects to http://127.0.0.1:{a.port}   (Ctrl+C to stop)")
     try:
         server.serve_forever()

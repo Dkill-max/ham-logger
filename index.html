@@ -96,7 +96,7 @@ input.fromrig{border-color:var(--ok)}.rig[hidden]{display:none}
     <label>Power (W)<input id="s_pwr" inputmode="decimal" placeholder="100"></label>
     <label>FD my class<input id="s_fdclass" class="mono" placeholder="1D"></label>
     <label>FD my section<input id="s_fdsect" class="mono" placeholder="SFL"></label>
-    <label>Rig control<select id="s_rig"><option value="">Off</option><option value="on">On (rig helper)</option></select></label>
+    <label>Rig helper (rig + WSJT-X)<select id="s_rig"><option value="">Off</option><option value="on">On</option></select></label>
     <label>Rig helper address<input id="s_righost" class="mono" placeholder="http://127.0.0.1:8073"></label>
   </div>
   <p class="hint">Rig control needs the rig helper running on this computer — see <a href="https://github.com/Dkill-max/ham-logger/tree/main/helper">helper setup</a>. If the browser asks to allow access to devices on your local network, choose Allow.</p>
@@ -211,11 +211,33 @@ async function pollRig(){
   if(rigBusy)return;rigBusy=true;
   try{
     const r=await fetch(rigURL()+'/status',{cache:'no-store'});const j=await r.json();
+    const wx=j.wsjtx?' · WSJT-X linked':'';
     if(!r.ok)setRig('err',j.error||'Helper refused');
-    else if(!j.connected)setRig('err','Rig not responding — '+String(j.error||'').slice(0,60));
-    else{setRig('ok',`${j.freq_mhz.toFixed(3)} MHz ${j.mode_raw} · ${j.backend}`);applyRig(j)}
+    else if(j.rig===false)setRig('ok','Helper running — no rig'+wx);
+    else if(!j.connected)setRig('err','Rig not responding — '+String(j.error||'').slice(0,60)+wx);
+    else{setRig('ok',`${j.freq_mhz.toFixed(3)} MHz ${j.mode_raw} · ${j.backend}${wx}`);applyRig(j)}
+    if(r.ok&&j.wsjtx)await pullWsjtx(j.wsjtx);
   }catch(e){setRig('err','Rig helper not running')}
   finally{rigBusy=false}
+}
+/* WSJT-X / JTDX contacts arrive through the helper */
+async function pullWsjtx(w){
+  if(!S.wsjt||S.wsjt.session!==w.session)S.wsjt={session:w.session,seq:0};
+  if(w.last_seq<=S.wsjt.seq)return;
+  const r=await fetch(`${rigURL()}/qsos?since=${S.wsjt.seq}`,{cache:'no-store'});if(!r.ok)return;
+  const j=await r.json();if(j.session!==S.wsjt.session)return;
+  const key=q=>[q.call,q.date,q.time.slice(0,4),q.band,q.mode].join('|');const have=new Set(Q.map(key));const added=[];
+  for(const it of j.items){
+    for(const q of parseADIF(it.adif)){
+      if(S.mode==='pota'&&S.mypark&&!q.mypark){q.mypark=S.mypark;q.logmode='pota'}
+      if(S.mode==='fd'&&q.logmode!=='fd'){q.logmode='fd';q.stx=q.stx||`${S.fdclass} ${S.fdsect}`.trim()}
+      q.op=q.op||S.op;q.mygrid=q.mygrid||S.grid;q.pwr=q.pwr||S.pwr;
+      if(!have.has(key(q))){Q.push(q);have.add(key(q));added.push(q.call)}
+    }
+    S.wsjt.seq=Math.max(S.wsjt.seq,it.seq);
+  }
+  save();
+  if(added.length){renderRows();renderSide();flash(added.length===1?`Logged ${added[0]} from WSJT-X`:`Logged ${added.length} QSOs from WSJT-X`)}
 }
 setInterval(pollRig,1000);
 /* typing a new frequency tunes the radio */
@@ -348,7 +370,7 @@ function adifMode(q){
   return[m,''];
 }
 function toADIF(list){
-  let out=`Exported by W4NEM Logger\n<ADIF_VER:5>3.1.4 <PROGRAMID:12>W4NEM Logger <PROGRAMVERSION:3>1.1 <CREATED_TIMESTAMP:15>${new Date().toISOString().replace(/[-:]/g,'').replace('T',' ').slice(0,15)} <EOH>\n\n`;
+  let out=`Exported by W4NEM Logger\n<ADIF_VER:5>3.1.4 <PROGRAMID:12>W4NEM Logger <PROGRAMVERSION:3>1.2 <CREATED_TIMESTAMP:15>${new Date().toISOString().replace(/[-:]/g,'').replace('T',' ').slice(0,15)} <EOH>\n\n`;
   for(const q of list){const[m,sm]=adifMode(q);
     out+=af('CALL',q.call)+af('QSO_DATE',q.date.replace(/-/g,''))+af('TIME_ON',q.time)+af('BAND',q.band)+af('FREQ',q.freq)+af('MODE',m)+af('SUBMODE',sm)
       +af('RST_SENT',q.rsts)+af('RST_RCVD',q.rstr)+af('NAME',q.name)+af('QTH',q.qth)+af('GRIDSQUARE',q.grid)+af('COMMENT',q.comment)
@@ -371,7 +393,7 @@ function parseADIF(txt){
     const freq=r.FREQ?String(+parseFloat(r.FREQ).toFixed(4)):'';
     return{id:Date.now().toString(36)+Math.random().toString(36).slice(2,8),call:(r.CALL||'').toUpperCase(),date:d,time:(r.TIME_ON||'').padEnd(4,'0').slice(0,6),
       freq,band:(r.BAND||bandOf(freq)).toLowerCase().replace('cm','cm'),mode,rsts:r.RST_SENT||'',rstr:r.RST_RCVD||'',name:r.NAME||'',qth:r.QTH||r.STATE||'',grid:r.GRIDSQUARE||'',
-      comment:r.COMMENT||'',park:r.POTA_REF||(/POTA/i.test(r.SIG||'')?r.SIG_INFO:'')||'',mypark:mp,cls:r.CLASS||'',sect:r.ARRL_SECT||'',stx:r.STX_STRING||'',
+      comment:r.COMMENT||'',park:r.POTA_REF||(/POTA/i.test(r.SIG||'')?r.SIG_INFO:'')||'',mypark:mp,cls:r.CLASS||(r.SRX_STRING||'').trim().split(/\s+/)[0]||'',sect:r.ARRL_SECT||(r.SRX_STRING||'').trim().split(/\s+/)[1]||'',stx:r.STX_STRING||'',
       mycall:(r.STATION_CALLSIGN||S.call).toUpperCase(),op:(r.OPERATOR||'').toUpperCase(),mygrid:r.MY_GRIDSQUARE||'',pwr:r.TX_PWR||'',logmode:fd?'fd':mp?'pota':'log'}}).filter(q=>q.call&&q.date);
 }
 function exportFile(name,text,type){
