@@ -41,6 +41,7 @@ Open the live app, then use your browser's **Install** button (desktop Chrome/Ed
 
 ## Roadmap
 
+- Installable desktop program for Linux and Windows (Mac later)
 
 Map outlines: Natural Earth 1:110m (public domain), via the world-atlas package.
 
