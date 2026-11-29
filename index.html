@@ -175,7 +175,11 @@ body[data-mode=pota][data-pota=hunt] .f-act{display:none!important}
 .pfsec[hidden]{display:none}.pfhead{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:8px}.pfhead h2{margin:0 auto 0 0;font-size:20px}.pfhead .seg{margin:0}.pfhead select{width:auto}
 #pfQ{width:100%;margin-bottom:4px}.pfscroll{max-height:320px;overflow:auto}.pfscroll tbody tr{cursor:pointer}.pfscroll tbody tr:hover,.pfscroll tbody tr:focus{background:var(--panel);outline:none}
 .f-wide{grid-column:span 2}.actbox .row label{min-width:220px}.inbtn{display:flex;gap:6px}.inbtn input{flex:1;min-width:0}.inbtn .b{min-height:0;padding:4px 10px;font-size:14px;white-space:nowrap}
-html.scaled body{min-width:1300px}
+html.scaled body{min-width:1200px}
+.zoomctl{display:flex;align-items:center;gap:2px;margin-left:auto;background:var(--panel);border-radius:10px;padding:3px}
+.zoomctl button{border:0;background:none;color:var(--ink);font:700 18px "IBM Plex Sans Condensed",system-ui,sans-serif;min-width:44px;min-height:40px;border-radius:8px;cursor:pointer}
+.zoomctl button:hover{background:var(--bg)}.zoomctl span{font:600 15px "IBM Plex Mono",monospace;min-width:52px;text-align:center;cursor:pointer}
+header .clock{margin-left:0}
 html.scaled main,html.scaled .fdsec,html.scaled details.settings,html.scaled .ptabsec,html.scaled section.log,html.scaled .mapsec{max-width:none;padding-left:24px;padding-right:24px}
 html.scaled .pfsec{max-width:none;width:calc(100% - 48px)}html.scaled .ptabsec{padding-bottom:8px}html.scaled main{padding-top:16px}
 @media(prefers-reduced-motion:reduce){.meter i{transition:none}}
@@ -191,6 +195,7 @@ html.scaled .pfsec{max-width:none;width:calc(100% - 48px)}html.scaled .ptabsec{p
     <button data-m="fd" aria-pressed="false">Field Day</button>
     <button data-m="ct" aria-pressed="false">Contest</button>
   </div>
+  <div class="zoomctl" role="group" aria-label="Text size"><button type="button" id="zOut" aria-label="Smaller text">A−</button><span id="zPct">100%</span><button type="button" id="zIn2" aria-label="Larger text">A+</button></div>
   <div class="clock"><b id="utc">--:--:--</b><span id="utcd">UTC</span></div>
 </header>
 
@@ -203,7 +208,7 @@ html.scaled .pfsec{max-width:none;width:calc(100% - 48px)}html.scaled .ptabsec{p
     <label>My grid<input id="s_grid" class="mono" placeholder="EL96"></label>
     <label>Power (W)<input id="s_pwr" inputmode="decimal" placeholder="100"></label>
     <label>Appearance<select id="s_theme"><option value="">Follow my computer</option><option value="light">Light</option><option value="dark">Dark</option></select></label>
-    <label>Display size<select id="s_scale"><option value="fit:1">Fit to window width</option><option value="fit:0.9">Fit, a little smaller</option><option value="fit:1.1">Fit, a little larger</option><option value="fit:1.25">Fit, larger</option><option value="fixed:1">Don't scale</option></select></label>
+    <label>Display size<select id="s_scale"><option value="fit:1">Fit to window width</option><option value="fit:0.9">Fit, a little smaller</option><option value="fit:1.1">Fit, a little larger</option><option value="fit:1.2">Fit, larger</option><option value="fit:1.45">Fit, much larger</option><option value="fixed:1">Don't scale</option></select></label>
   </div>
   <h3>Radio</h3>
   <div class="grid">
@@ -1984,21 +1989,22 @@ function applyFold(){
 }
 document.querySelectorAll('[data-fold]').forEach(b=>b.onclick=()=>{const k=b.dataset.fold;S.ui=S.ui||{};S.ui[k+'Open']=$(k==='fd'?'fdSec':'ctSec').classList.contains('folded');save();applyFold();sizePanes()});
 /* ---------- the layout keeps its shape: it scales with the window's width, and the extra height goes to the tab window ---------- */
-const DESIGN_W=1440,SCALE_STEPS=[0.8,0.9,1,1.1,1.25,1.4];
+const DESIGN_W=1280,SCALE_STEPS=[0.8,0.9,1,1.1,1.2,1.3,1.45,1.6,1.8];
 const uiScale=()=>{const v=String(S.uiScale||'fit:1').split(':');return{fit:v[0]!=='fixed',mult:parseFloat(v[1])||1}};
-let webZoom=1,needH=1060;const MIN_PANE=500;
+function zoomStep(d){const u=uiScale();if(d===0)S.uiScale='fit:1';else{let i=SCALE_STEPS.findIndex(x=>Math.abs(x-u.mult)<.01);if(i<0)i=SCALE_STEPS.findIndex(x=>x>=u.mult);if(i<0)i=2;i=Math.max(0,Math.min(SCALE_STEPS.length-1,i+d));S.uiScale=(u.fit?'fit:':'fixed:')+SCALE_STEPS[i]}save();applyScale()}
+let webZoom=1,needH=1060;const MIN_PANE=340,MIN_READ=0.85;  // never shrink below 85% just to fit the height: readable text comes first, the page scrolls a little instead
 function applyScale(){
   const u=uiScale();
-  if(DESKTOP&&window.desktop.setScale){window.desktop.setScale({...u,needH});document.documentElement.classList.toggle('scaled',u.fit)}
-  else{const ok=u.fit&&innerWidth>=900&&matchMedia('(pointer:fine)').matches;webZoom=ok?Math.max(0.5,Math.min(3,Math.min(innerWidth/DESIGN_W,innerHeight/needH)*u.mult)):1;
+  if(DESKTOP&&window.desktop.setScale){window.desktop.setScale({...u,needH,minRead:MIN_READ});document.documentElement.classList.toggle('scaled',u.fit)}
+  else{const ok=u.fit&&innerWidth>=900&&matchMedia('(pointer:fine)').matches;webZoom=ok?Math.max(0.5,Math.min(3,Math.min(innerWidth/DESIGN_W,Math.max(innerHeight/needH,MIN_READ))*u.mult)):1;
     document.documentElement.style.zoom=webZoom===1?'':String(Math.round(webZoom*1000)/1000);document.documentElement.classList.toggle('scaled',ok)}
   const o=$('s_scale');if(o){o.value=S.uiScale||'fit:1';if(!o.value)o.value='fit:1'}
+  $('zPct').textContent=Math.round(u.mult*100)+'%';
   requestAnimationFrame(sizePanes);
 }
 $('s_scale').onchange=()=>{S.uiScale=$('s_scale').value;save();applyScale()};
-if(DESKTOP&&window.desktop.onScaleStep)window.desktop.onScaleStep(d=>{const u=uiScale();
-  if(d===0){S.uiScale='fit:1'}else{let i=SCALE_STEPS.findIndex(x=>Math.abs(x-u.mult)<.01);if(i<0)i=2;i=Math.max(0,Math.min(SCALE_STEPS.length-1,i+d));S.uiScale=(u.fit?'fit:':'fixed:')+SCALE_STEPS[i]}
-  save();applyScale();flash(`Display size ${Math.round(uiScale().mult*100)}%`)});
+if(DESKTOP&&window.desktop.onScaleStep)window.desktop.onScaleStep(zoomStep);
+$('zOut').onclick=()=>zoomStep(-1);$('zIn2').onclick=()=>zoomStep(1);$('zPct').onclick=()=>zoomStep(0);$('zPct').title='Back to 100%';
 function cssTop(el){let t=0;while(el){t+=el.offsetTop;el=el.offsetParent}return t}
 function sizePanes(){
   const el=$('pTabs');if(!el)return;

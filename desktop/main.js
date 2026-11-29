@@ -116,18 +116,18 @@ function saveBounds() {
 }
 let boundsTimer = null;
 const saveBoundsSoon = () => { clearTimeout(boundsTimer); boundsTimer = setTimeout(saveBounds, 800); };
-let uiScale = { mult: 1, fit: true, needH: 1060 };
-const DESIGN_WIDTH = 1440;
+let uiScale = { mult: 1, fit: true, needH: 1060, minRead: 0.85 };
+const DESIGN_WIDTH = 1280;
 function applyZoom() {
   if (!win || win.isDestroyed()) return;
   const [w, h] = win.getContentSize();
-  const z = uiScale.fit ? Math.max(0.4, Math.min(3, Math.min(w / DESIGN_WIDTH, h / uiScale.needH) * uiScale.mult)) : uiScale.mult;
+  const z = uiScale.fit ? Math.max(0.4, Math.min(3, Math.min(w / DESIGN_WIDTH, Math.max(h / uiScale.needH, uiScale.minRead)) * uiScale.mult)) : uiScale.mult;
   win.webContents.setZoomFactor(Math.round(z * 1000) / 1000);
 }
 ipcMain.handle('ui:scale', (e, s) => {
   const m = Number(s && s.mult);
   const nh = Number(s && s.needH);
-  uiScale = { mult: m >= 0.5 && m <= 2 ? m : 1, fit: !(s && s.fit === false), needH: nh >= 500 && nh <= 3000 ? nh : 1060 };
+  uiScale = { mult: m >= 0.5 && m <= 2 ? m : 1, fit: !(s && s.fit === false), needH: nh >= 500 && nh <= 3000 ? nh : 1060, minRead: Math.min(1, Math.max(0.5, Number(s && s.minRead) || 0.85)) };
   applyZoom(); return true;
 });
 const zoomStep = (d) => { if (win && !win.isDestroyed()) win.webContents.send('ui:step', d); };
