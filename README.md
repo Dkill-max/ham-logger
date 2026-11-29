@@ -4,7 +4,7 @@ An offline ham radio logger that runs in any modern browser — Linux, Windows, 
 
 **Live app:** https://dkill-max.github.io/ham-logger/
 
-**Desktop program for Ubuntu:** download the `.deb` from [Releases](https://github.com/Dkill-max/ham-logger/releases), install with `sudo apt install ./NEM-Logger-*.deb`. Everything is built in, with no helper to run. See [desktop/README.md](desktop/README.md).
+**Desktop program for Windows and Ubuntu:** download from [Releases](https://github.com/Dkill-max/ham-logger/releases): `NEM-Logger-Setup-*.exe` for Windows, the `.deb` for Ubuntu. Everything is built in: no Python, no helper to run. See [desktop/README.md](desktop/README.md).
 
 ## Modes
 
@@ -47,7 +47,7 @@ Open the live app, then use your browser's **Install** button (desktop Chrome/Ed
 
 ## Roadmap
 
-- Desktop program for Windows (Ubuntu version is out), Mac later
+- Desktop program for Mac
 
 Map outlines: Natural Earth 1:110m (public domain), via the world-atlas package.
 

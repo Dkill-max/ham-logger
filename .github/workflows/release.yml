@@ -9,8 +9,22 @@ permissions:
   contents: write
 
 jobs:
-  linux:
-    runs-on: ubuntu-22.04   # older glibc, so the build runs on Ubuntu 22.04 and newer
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-22.04        # older glibc, so the Linux build runs on Ubuntu 22.04 and newer
+            target: --linux deb AppImage
+            files: |
+              desktop/dist/*.deb
+              desktop/dist/*.AppImage
+          - os: windows-latest
+            target: --win
+            files: |
+              desktop/dist/*.exe
+              desktop/dist/*.zip
+    runs-on: ${{ matrix.os }}
     defaults:
       run:
         working-directory: desktop
@@ -22,18 +36,14 @@ jobs:
           cache: npm
           cache-dependency-path: desktop/package-lock.json
       - run: npm ci
-      - run: npx electron-builder --linux deb AppImage --x64 --publish never
+      - run: npx electron-builder ${{ matrix.target }} --x64 --publish never
       - uses: actions/upload-artifact@v4
         with:
-          name: linux
-          path: |
-            desktop/dist/*.deb
-            desktop/dist/*.AppImage
+          name: ${{ matrix.os }}
+          path: ${{ matrix.files }}
       - if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
           name: NEM Logger ${{ github.ref_name }}
           body_path: desktop/RELEASE_NOTES.md
-          files: |
-            desktop/dist/*.deb
-            desktop/dist/*.AppImage
+          files: ${{ matrix.files }}

@@ -1,21 +1,18 @@
 // NEM Logger desktop program.
-// Starts the built-in engine (helper/rig_helper.py) on 127.0.0.1, opens the logger in a window,
-// and stops the engine when the window closes. Nothing for the user to run by hand.
+// Runs the built-in engine (engine.js) on 127.0.0.1, opens the logger in a window,
+// and stops it when the window closes. Nothing for the user to install or run by hand.
 const { app, BrowserWindow, session, dialog, ipcMain, shell, Menu } = require('electron');
 const path = require('path');
 const fs = require('fs');
-const http = require('http');
-const { spawn, spawnSync } = require('child_process');
 
 const PORT = 52073;
 const ORIGIN = `http://127.0.0.1:${PORT}`;
 const res = (p) => (app.isPackaged ? path.join(process.resourcesPath, p) : path.join(__dirname, '..', p));
 const appDir = () => (app.isPackaged ? res('web') : path.join(__dirname, '..'));
-const helperPy = () => res(path.join('helper', 'rig_helper.py'));
 const cfgPath = () => path.join(app.getPath('userData'), 'config.ini');
 const logPath = () => path.join(app.getPath('userData'), 'engine.log');
 
-let win = null, engine = null, stopping = false, restarts = 0;
+let win = null, engine = null;
 
 if (!app.requestSingleInstanceLock()) app.quit();
 app.on('second-instance', () => { if (win) { if (win.isMinimized()) win.restore(); win.focus(); } });
@@ -46,53 +43,18 @@ function writeIni(file, data) {
   fs.writeFileSync(file, text, { mode: 0o600 });
 }
 
-/* ---------- built-in engine ---------- */
-function findPython() {
-  const names = process.platform === 'win32' ? ['py', 'python', 'python3'] : ['python3', 'python'];
-  for (const n of names) {
-    const r = spawnSync(n, ['-c', 'import sys;print(sys.version_info[0])'], { encoding: 'utf8' });
-    if (r.status === 0 && r.stdout.trim() === '3') return n;
-  }
-  return null;
-}
-function startEngine() {
-  const py = findPython();
-  if (!py) {
-    dialog.showErrorBox('NEM Logger', 'Python 3 is needed but was not found.\n\nOn Ubuntu: sudo apt install python3');
-    app.exit(1); return;
-  }
+/* ---------- built-in engine (engine.js - no Python needed) ---------- */
+const { Engine } = require('./engine');
+let logStream = null;
+const log = (m) => { try { (logStream ||= fs.createWriteStream(logPath(), { flags: 'a' })).write(`${new Date().toISOString()} ${m}\n`); } catch (_) {} };
+async function startEngine() {
   if (!fs.existsSync(cfgPath())) writeIni(cfgPath(), { radio: { backend: 'none' } });
-  const log = fs.createWriteStream(logPath(), { flags: 'a' });
-  log.write(`\n--- ${new Date().toISOString()} starting engine\n`);
-  engine = spawn(py, ['-u', helperPy(), '--port', String(PORT), '--app-dir', appDir(), '--config', cfgPath()], { stdio: ['ignore', 'pipe', 'pipe'] });
-  engine.stdout.pipe(log); engine.stderr.pipe(log);
-  engine.on('exit', (code) => {
-    log.write(`engine exited (${code})\n`);
-    engine = null;
-    if (!stopping && restarts < 5) { restarts++; setTimeout(startEngine, 1000); }
-  });
-}
-function stopEngine() {
-  return new Promise((resolve) => {
-    if (!engine) return resolve();
-    const e = engine; e.once('exit', () => resolve());
-    e.kill(); setTimeout(() => { try { e.kill('SIGKILL'); } catch (_) {} resolve(); }, 2000);
-  });
-}
-function waitForEngine(timeoutMs = 15000) {
-  const until = Date.now() + timeoutMs;
-  return new Promise((resolve, reject) => {
-    const tryOnce = () => {
-      const req = http.get(`${ORIGIN}/status`, (r) => { r.resume(); r.statusCode === 200 ? resolve() : retry(); });
-      req.on('error', retry); req.setTimeout(1000, () => req.destroy());
-    };
-    const retry = () => (Date.now() > until ? reject(new Error('engine did not start')) : setTimeout(tryOnce, 250));
-    tryOnce();
-  });
+  engine = new Engine({ port: PORT, webDir: appDir(), log });
+  await engine.start(readIni(cfgPath()));
 }
 async function restartEngine() {
-  stopping = true; await stopEngine(); stopping = false; restarts = 0;
-  startEngine(); await waitForEngine();
+  if (engine) await engine.stop();
+  await startEngine();
 }
 
 /* ---------- window ---------- */
@@ -119,7 +81,9 @@ function setupPermissions() {
   s.on('select-serial-port', (event, ports, wc, callback) => {
     event.preventDefault();
     if (!ports.length) {
-      dialog.showMessageBox(win, { type: 'info', message: 'No USB serial ports found.', detail: 'Plug in the radio\'s USB cable and turn the radio on, then try again.\n\nOn Ubuntu your user must be in the "dialout" group:\nsudo usermod -aG dialout $USER  (then log out and back in)' });
+      dialog.showMessageBox(win, { type: 'info', message: 'No USB serial ports found.', detail: 'Plug in the radio\'s USB cable and turn the radio on, then try again.' + (process.platform === 'win32'
+        ? '\n\nWindows needs the radio\'s USB driver (for example the Icom, Yaesu or Silicon Labs CP210x driver). The radio should show up under Ports (COM & LPT) in Device Manager.'
+        : '\n\nOn Ubuntu your user must be in the "dialout" group:\nsudo usermod -aG dialout $USER  (then log out and back in)') });
       return callback('');
     }
     const labels = ports.map((p) => `${p.displayName || p.portName}${p.displayName ? ` (${p.portName})` : ''}`);
@@ -150,13 +114,13 @@ app.whenReady().then(async () => {
     ] },
   ]));
   setupPermissions();
-  startEngine();
-  try { await waitForEngine(); }
+  try { await startEngine(); }
   catch (err) {
-    dialog.showErrorBox('NEM Logger', `The logger engine did not start.\n\nIs another copy using port ${PORT}? Details are in:\n${logPath()}`);
+    log('engine failed: ' + err.message);
+    dialog.showErrorBox('NEM Logger', `The logger engine did not start (${err.code || err.message}).\n\nIs another copy of NEM Logger already open? Details are in:\n${logPath()}`);
     app.exit(1); return;
   }
   createWindow();
 });
 app.on('window-all-closed', () => app.quit());
-app.on('before-quit', () => { stopping = true; if (engine) engine.kill(); });
+app.on('before-quit', () => { if (engine) engine.stop(); });

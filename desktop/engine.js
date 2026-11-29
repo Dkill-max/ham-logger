@@ -1,0 +1,408 @@
+// NEM Logger engine - runs inside the desktop program (Windows, Linux, Mac).
+// Same jobs and the same local web API as helper/rig_helper.py, so no Python is needed:
+//   GET  /status  /qsos?since=N  /lookup?call=X     POST /freq  /upload
+// plus serving the logger's own files. Listens on 127.0.0.1 only.
+'use strict';
+const http = require('http');
+const net = require('net');
+const dgram = require('dgram');
+const fs = require('fs');
+const os = require('os');
+const path = require('path');
+const crypto = require('crypto');
+const { spawn } = require('child_process');
+
+const VERSION = '2.0';
+const UA = `NEMLogger/${VERSION}`;
+const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'application/javascript; charset=utf-8', '.json': 'application/json; charset=utf-8',
+  '.svg': 'image/svg+xml', '.png': 'image/png', '.ico': 'image/x-icon', '.css': 'text/css; charset=utf-8', '.webmanifest': 'application/manifest+json' };
+
+/* ---------------------------------------------------------------- modes */
+const MODE_MAP = { USB: 'SSB', LSB: 'SSB', CW: 'CW', CWR: 'CW', 'CW-U': 'CW', 'CW-L': 'CW', 'CW-R': 'CW', FM: 'FM', FMN: 'FM', WFM: 'FM', 'FM-N': 'FM',
+  DV: 'DSTAR', AM: 'AM', AMN: 'AM', 'AM-N': 'AM', RTTY: 'RTTY', RTTYR: 'RTTY', 'RTTY-L': 'RTTY', 'RTTY-U': 'RTTY', 'RTTY-R': 'RTTY',
+  PKTUSB: 'DATA', PKTLSB: 'DATA', PKTFM: 'DATA', 'USB-D': 'DATA', 'LSB-D': 'DATA', 'DATA-U': 'DATA', 'DATA-L': 'DATA', 'D-USB': 'DATA', 'D-LSB': 'DATA', 'USB-D1': 'DATA', DIG: 'DATA' };
+const mapMode = (raw) => { raw = String(raw || '').trim().toUpperCase(); return MODE_MAP[raw] || raw; };
+
+/* ---------------------------------------------------------------- radio backends */
+class RigctldBackend {
+  constructor(host, port) { this.name = 'rigctld'; this.host = host; this.port = port; this.sock = null; this.buf = ''; this.waiters = []; }
+  connect() {
+    return new Promise((resolve, reject) => {
+      const s = net.createConnection({ host: this.host, port: this.port });
+      const fail = (e) => { s.destroy(); reject(e); };
+      s.setTimeout(3000, () => fail(new Error('rigctld timed out')));
+      s.once('error', fail);
+      s.once('connect', () => {
+        s.removeListener('error', fail); s.setTimeout(0);
+        s.on('data', (d) => { this.buf += d.toString('ascii'); this.flush(); });
+        s.on('error', () => this.close()); s.on('close', () => this.close());
+        this.sock = s; resolve();
+      });
+    });
+  }
+  flush() {
+    while (this.waiters.length) {
+      const w = this.waiters[0], lines = this.buf.split('\n');
+      if (lines.length - 1 < w.n) return;
+      this.waiters.shift(); w.resolve(lines.slice(0, w.n).map((l) => l.trim())); this.buf = lines.slice(w.n).join('\n');
+    }
+  }
+  close() { if (this.sock) { this.sock.destroy(); this.sock = null; } this.buf = ''; for (const w of this.waiters.splice(0)) w.reject(new Error('rigctld closed the connection')); }
+  async cmd(c, n) {
+    if (!this.sock) await this.connect();
+    const out = await new Promise((resolve, reject) => {
+      const t = setTimeout(() => { this.close(); reject(new Error('rigctld did not answer')); }, 3000);
+      this.waiters.push({ n, resolve: (v) => { clearTimeout(t); resolve(v); }, reject: (e) => { clearTimeout(t); reject(e); } });
+      this.sock.write(c + '\n');
+    });
+    if (out[0].startsWith('RPRT') && out[0] !== 'RPRT 0') throw new Error(`rigctld error ${out[0]} for '${c}'`);
+    return out;
+  }
+  async read() { const f = await this.cmd('f', 1); const m = await this.cmd('m', 2); return [Math.round(parseFloat(f[0])), m[0]]; }
+  async setFreq(hz) { await this.cmd(`F ${Math.round(hz)}`, 1); }
+}
+
+class FlrigBackend {
+  constructor(host, port) { this.name = 'flrig'; this.host = host; this.port = port; }
+  rpc(method, params = []) {
+    const body = `<?xml version="1.0"?><methodCall><methodName>${method}</methodName><params>${params.map((p) => `<param><value><double>${p}</double></value></param>`).join('')}</params></methodCall>`;
+    return new Promise((resolve, reject) => {
+      const req = http.request({ host: this.host, port: this.port, path: '/RPC2', method: 'POST', headers: { 'Content-Type': 'text/xml', 'Content-Length': Buffer.byteLength(body) }, timeout: 3000 }, (r) => {
+        let d = ''; r.on('data', (c) => (d += c)); r.on('end', () => {
+          if (/<fault>/i.test(d)) return reject(new Error('flrig error'));
+          const m = d.match(/<value>\s*(?:<(?:string|double|int|i4)>)?([^<]*)/i); resolve(m ? m[1].trim() : '');
+        });
+      });
+      req.on('timeout', () => req.destroy(new Error('flrig did not answer'))); req.on('error', reject); req.end(body);
+    });
+  }
+  async read() { return [Math.round(parseFloat(await this.rpc('rig.get_vfo'))), await this.rpc('rig.get_mode')]; }
+  async setFreq(hz) { await this.rpc('rig.set_frequency', [Number(hz).toFixed(1)]); }
+  close() {}
+}
+
+class NoRigBackend { constructor() { this.name = 'none'; } async read() { throw new Error('no rig backend'); } async setFreq() { throw new Error('rig control is off'); } close() {} }
+
+class DemoBackend {
+  constructor() { this.name = 'demo'; this.hz = 14074000; this.mode = 'PKTUSB'; }
+  async read() { return [this.hz, this.mode]; }
+  async setFreq(hz) { this.hz = Math.round(hz); this.mode = this.hz % 1e6 < 70000 ? 'CW' : 'USB'; }
+  close() {}
+}
+
+/* ---------------------------------------------------------------- WSJT-X */
+const WSJTX_MAGIC = 0xadbccbda;
+function readUtf8(buf, pos) {
+  const n = buf.readUInt32BE(pos); pos += 4;
+  if (n === 0xffffffff) return ['', pos];
+  return [buf.slice(pos, pos + n).toString('utf8'), pos + n];
+}
+function decodeWsjtx(buf) {
+  if (buf.length >= 12 && buf.readUInt32BE(0) === WSJTX_MAGIC) {
+    if (buf.readUInt32BE(8) !== 12) return null;          // only "Logged ADIF"
+    let [, pos] = readUtf8(buf, 12); const [adif] = readUtf8(buf, pos);
+    return /<eor>/i.test(adif) ? adif : null;
+  }
+  const t = buf.toString('utf8'); return /<eor>/i.test(t) ? t : null;   // plain ADIF text
+}
+
+/* ---------------------------------------------------------------- tiny XML helpers (QRZ / HamQTH answers) */
+const xmlBlock = (xml, tag) => { const m = xml.match(new RegExp(`<${tag}(?:\\s[^>]*)?>([\\s\\S]*?)</${tag}>`, 'i')); return m ? m[1] : null; };
+const xmlFields = (block) => {
+  const o = {}; if (!block) return o;
+  for (const m of block.matchAll(/<([A-Za-z_][\w]*)(?:\s[^>]*)?>([^<]*)<\/\1>/g)) o[m[1].toLowerCase()] = decodeEnt(m[2].trim());
+  return o;
+};
+const decodeEnt = (s) => s.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&amp;/g, '&');
+const nice = (s) => { s = String(s || '').trim(); return s && s === s.toUpperCase() ? s.toLowerCase().replace(/\b\w/g, (m) => m.toUpperCase()) : s; };
+
+class CallsignLookup {
+  constructor(service, user, pass) {
+    this.service = service; this.user = user; this.pass = pass; this.key = null; this.cache = new Map(); this.busy = Promise.resolve();
+    this.url = process.env.NEM_LOOKUP_BASE || (service === 'qrz' ? 'https://xmldata.qrz.com/xml/current/' : 'https://www.hamqth.com/xml.php');
+  }
+  async get(params) {
+    const r = await fetch(this.url + '?' + new URLSearchParams(params), { headers: { 'User-Agent': UA }, signal: AbortSignal.timeout(8000) });
+    return r.text();
+  }
+  async login() {
+    if (this.service === 'qrz') {
+      const s = xmlFields(xmlBlock(await this.get({ username: this.user, password: this.pass, agent: 'NEMLogger' }), 'Session'));
+      if (!s.key) throw new Error('QRZ login failed: ' + (s.error || 'no session key'));
+      this.key = s.key;
+    } else {
+      const s = xmlFields(xmlBlock(await this.get({ u: this.user, p: this.pass }), 'session'));
+      if (!s.session_id) throw new Error('HamQTH login failed: ' + (s.error || 'no session id'));
+      this.key = s.session_id;
+    }
+  }
+  async query(c) {
+    if (this.service === 'qrz') {
+      const x = await this.get({ s: this.key, callsign: c }); const s = xmlFields(xmlBlock(x, 'Session')); const r = xmlFields(xmlBlock(x, 'Callsign'));
+      const err = s.error || '';
+      if (!s.key || /session|timeout/i.test(err)) return ['session'];
+      if (!r.call) return [err || 'not found'];
+      return [null, { call: r.call.toUpperCase(), name: nice(r.nickname || (r.fname || '').split(' ')[0]), fullname: nice([r.fname, r.name].filter(Boolean).join(' ')),
+        city: nice(r.addr2), state: (r.state || '').toUpperCase(), county: nice(r.county), country: r.country || '', grid: r.grid || '', dxcc: r.dxcc || '',
+        cq: r.cqzone || '', itu: r.ituzone || '', lat: r.lat || '', lon: r.lon || '' }];
+    }
+    const x = await this.get({ id: this.key, callsign: c, prg: 'NEMLogger' }); const err = xmlFields(xmlBlock(x, 'session')).error || ''; const r = xmlFields(xmlBlock(x, 'search'));
+    if (/session|expired/i.test(err)) return ['session'];
+    if (!r.callsign) return [err || 'not found'];
+    return [null, { call: r.callsign.toUpperCase(), name: nice(r.nick || (r.adr_name || '').split(' ')[0]), fullname: nice(r.adr_name), city: nice(r.qth || r.adr_city),
+      state: (r.us_state || '').toUpperCase(), county: nice(r.us_county), country: r.country || '', grid: r.grid || '', dxcc: r.adif || '', cq: r.cq || '', itu: r.itu || '',
+      lat: r.latitude || '', lon: r.longitude || '' }];
+  }
+  lookup(call) {
+    const run = async () => {
+      call = String(call || '').trim().toUpperCase();
+      if (!/^[A-Z0-9/]{3,15}$/.test(call)) return { found: false, error: 'not a callsign' };
+      const hit = this.cache.get(call); if (hit && Date.now() - hit.t < 6 * 3600e3) return hit.v;
+      const tries = [call, ...(call.includes('/') ? [call.split('/').reduce((a, b) => (b.length > a.length ? b : a), '')] : [])];
+      let res = { found: false, error: 'not found' };
+      for (const c of tries) {
+        let err, data;
+        for (let n = 0; n < 2; n++) {
+          if (!this.key) await this.login();
+          [err, data] = await this.query(c);
+          if (err === 'session' && n === 0) { this.key = null; continue; }
+          break;
+        }
+        if (data) {
+          res = { found: true, source: this.service, ...data };
+          const extra = call.split('/').filter((x) => x && x !== c);
+          if (c !== call && extra.some((x) => !['P', 'M', 'QRP', 'A', 'PORT'].includes(x))) {
+            for (const k of ['city', 'state', 'county', 'country', 'grid', 'dxcc', 'cq', 'itu', 'lat', 'lon']) res[k] = '';
+            res.note = 'operating away from home - location not filled';
+          }
+          break;
+        }
+        res = { found: false, error: err };
+      }
+      this.cache.set(call, { t: Date.now(), v: res });
+      return res;
+    };
+    const p = this.busy.then(run, run); this.busy = p.catch(() => {}); return p;
+  }
+}
+
+/* ---------------------------------------------------------------- uploads */
+const TQSL_CODES = { 0: [true, null], 8: [true, 'all QSOs were already uploaded (duplicates)'], 9: [true, 'some QSOs were duplicates'], 1: [false, 'cancelled'],
+  2: [false, 'rejected by LoTW'], 3: [false, 'unexpected response from LoTW'], 4: [false, 'TQSL error'], 5: [false, 'TQSLlib error'], 6: [false, 'TQSL could not open the log file'],
+  7: [false, 'TQSL could not write a file'], 10: [false, 'TQSL command error'], 11: [false, 'could not reach LoTW'] };
+const ADIF_HEAD = '<ADIF_VER:5>3.1.4 <PROGRAMID:10>NEM Logger <EOH>\n';
+
+function findOnPath(name) {
+  const exts = process.platform === 'win32' ? ['.exe', '.cmd', ''] : [''];
+  for (const dir of (process.env.PATH || '').split(path.delimiter)) for (const e of exts) {
+    const p = path.join(dir, name + e); try { if (fs.statSync(p).isFile()) return p; } catch (_) {}
+  }
+  return null;
+}
+
+class Uploader {
+  constructor(cfg) {
+    this.qrz = cfg.qrz || {}; this.clublog = cfg.clublog || {}; this.lotw = cfg.lotw || {}; this.busy = Promise.resolve();
+    this.qrzUrl = process.env.NEM_QRZ_LOGBOOK_URL || 'https://logbook.qrz.com/api';
+    this.clBase = process.env.NEM_CLUBLOG_BASE || 'https://clublog.org/';
+  }
+  tqslPath() {
+    const p = String(this.lotw.tqsl || '').trim();
+    if (p) return fs.existsSync(p) ? p : findOnPath(p);
+    const cands = process.platform === 'win32'
+      ? [path.join(process.env['ProgramFiles(x86)'] || 'C:\\Program Files (x86)', 'TrustedQSL', 'tqsl.exe'), path.join(process.env.ProgramFiles || 'C:\\Program Files', 'TrustedQSL', 'tqsl.exe')]
+      : ['/Applications/TrustedQSL/tqsl.app/Contents/MacOS/tqsl', '/usr/bin/tqsl', '/usr/local/bin/tqsl'];
+    return findOnPath('tqsl') || cands.find((c) => fs.existsSync(c)) || null;
+  }
+  available() {
+    return { qrz: !!this.qrz.api_key, clublog: ['email', 'app_password', 'callsign', 'api_key'].every((k) => this.clublog[k]),
+      lotw: !!this.lotw.station_location && !!this.tqslPath() };
+  }
+  async post(url, body, headers = {}, timeoutMs = 30000) {
+    const r = await fetch(url, { method: 'POST', body, headers: { 'User-Agent': UA, ...headers }, signal: AbortSignal.timeout(timeoutMs) });
+    return [r.status, await r.text()];
+  }
+  async uploadQrz(records) {
+    const out = [];
+    for (let i = 0; i < records.length; i++) {
+      const rec = records[i];
+      try {
+        const [code, text] = await this.post(this.qrzUrl, new URLSearchParams({ KEY: this.qrz.api_key, ACTION: 'INSERT', OPTION: 'REPLACE', ADIF: rec.adif }));
+        const res = Object.fromEntries(new URLSearchParams(text.trim()));
+        if (['OK', 'REPLACE'].includes(res.RESULT)) out.push({ id: rec.id, ok: true, logid: res.LOGID || '' });
+        else if (/duplicate/i.test(res.REASON || '')) out.push({ id: rec.id, ok: true, dup: true });
+        else {
+          const reason = res.REASON || text.trim().slice(0, 200) || `HTTP ${code}`;
+          out.push({ id: rec.id, ok: false, error: reason });
+          if (/invalid api key|auth|subscription/i.test(reason)) { for (const r of records.slice(i + 1)) out.push({ id: r.id, ok: false, error: reason }); break; }
+        }
+      } catch (e) { out.push({ id: rec.id, ok: false, error: e.message }); }
+      await new Promise((r) => setTimeout(r, 150));
+    }
+    return out;
+  }
+  async uploadClublog(records) {
+    const c = this.clublog, auth = { email: c.email, password: c.app_password, callsign: String(c.callsign).toUpperCase(), api: c.api_key };
+    try {
+      if (records.length === 1) {
+        const [code, text] = await this.post(this.clBase + 'realtime.php', new URLSearchParams({ ...auth, adif: records[0].adif }));
+        return code === 200 ? [{ id: records[0].id, ok: true, dup: /dupe/i.test(text) }] : [{ id: records[0].id, ok: false, error: text.trim().slice(0, 200) || `HTTP ${code}` }];
+      }
+      const fd = new FormData();
+      for (const [k, v] of Object.entries(auth)) fd.append(k, v);
+      fd.append('file', new Blob([ADIF_HEAD + records.map((r) => r.adif).join('\n') + '\n'], { type: 'text/plain' }), 'nemlog.adi');
+      const [code, text] = await this.post(this.clBase + 'putlogs.php', fd, {}, 120000);
+      return records.map((r) => (code === 200 ? { id: r.id, ok: true } : { id: r.id, ok: false, error: text.trim().slice(0, 200) || `HTTP ${code}` }));
+    } catch (e) { return records.map((r) => ({ id: r.id, ok: false, error: e.message })); }
+  }
+  async uploadLotw(records) {
+    const tqsl = this.tqslPath();
+    if (!tqsl) return records.map((r) => ({ id: r.id, ok: false, error: 'TQSL not found - install TQSL or set its path in Station settings' }));
+    const file = path.join(os.tmpdir(), `nem-lotw-${crypto.randomBytes(6).toString('hex')}.adi`);
+    fs.writeFileSync(file, ADIF_HEAD + records.map((r) => r.adif).join('\n') + '\n');
+    const args = ['-x', '-d', '-u', '-a', 'all', '-l', this.lotw.station_location];
+    if (this.lotw.certificate_password) args.push('-p', this.lotw.certificate_password);
+    args.push(file);
+    try {
+      const { code, out } = await new Promise((resolve) => {
+        let out = ''; const p = spawn(tqsl, args, { windowsHide: true });
+        const t = setTimeout(() => p.kill(), 600000);
+        p.stdout.on('data', (d) => (out += d)); p.stderr.on('data', (d) => (out += d));
+        p.on('error', (e) => { clearTimeout(t); resolve({ code: -1, out: e.message }); });
+        p.on('close', (code) => { clearTimeout(t); resolve({ code, out }); });
+      });
+      const [ok, note] = TQSL_CODES[code] || [false, code === -1 ? 'could not start TQSL' : `TQSL exit code ${code}`];
+      const last = out.trim().split(/\r?\n/).pop() || '';
+      const msg = ok ? note : `${note}: ${last}`.replace(/: $/, '');
+      return records.map((r) => (ok ? { id: r.id, ok: true, note: msg, dup: code === 8 } : { id: r.id, ok: false, error: msg }));
+    } finally { fs.rm(file, { force: true }, () => {}); }
+  }
+  upload(service, records) {
+    const run = async () => {
+      if (!this.available()[service]) throw new Error(`${service} upload is not set up`);
+      records = (records || []).filter((r) => r && r.adif && /<eor>/i.test(r.adif)).slice(0, 2000);
+      const fn = { qrz: this.uploadQrz, clublog: this.uploadClublog, lotw: this.uploadLotw }[service];
+      const results = await fn.call(this, records);
+      this.log(`Upload to ${service}: ${results.filter((r) => r.ok).length} of ${results.length} OK`);
+      return results;
+    };
+    const p = this.busy.then(run, run); this.busy = p.catch(() => {}); return p;   // one upload at a time
+  }
+}
+
+/* ---------------------------------------------------------------- the engine */
+class Engine {
+  constructor({ port, webDir, log = () => {} }) {
+    this.port = port; this.webDir = webDir; this.log = log; this.server = null; this.udp = null; this.timer = null;
+    this.origins = [`http://127.0.0.1:${port}`, `http://localhost:${port}`];
+  }
+  async start(cfg = {}) {
+    const radio = cfg.radio || {}, lk = cfg.lookup || {};
+    let backend = String(radio.backend || 'none').toLowerCase();
+    const host = String(radio.rig_host || '127.0.0.1').trim() || '127.0.0.1';
+    const rport = parseInt(radio.rig_port, 10) || { rigctld: 4532, flrig: 12345 }[backend] || 0;
+    this.backend = backend === 'rigctld' ? new RigctldBackend(host, rport) : backend === 'flrig' ? new FlrigBackend(host, rport) : backend === 'demo' ? new DemoBackend() : new NoRigBackend();
+    this.state = { connected: false, error: 'Starting…' };
+    const svc = String(lk.service || '').toLowerCase();
+    this.lookup = ['qrz', 'hamqth'].includes(svc) && lk.username && lk.password ? new CallsignLookup(svc, lk.username, lk.password) : null;
+    this.uploader = new Uploader(cfg);
+    this.uploader.log = this.log;
+    this.wsjtx = { items: [], seq: 0, session: crypto.randomBytes(4).toString('hex'), port: parseInt((cfg.wsjtx || {}).port, 10) || 2237, multicast: (cfg.wsjtx || {}).multicast || null };
+    await this.startUdp();
+    this.poll(); this.timer = setInterval(() => this.poll(), 500);
+    await new Promise((resolve, reject) => {
+      this.server = http.createServer((q, s) => this.handle(q, s).catch((e) => this.json(s, 500, { error: e.message })));
+      this.server.once('error', reject);
+      this.server.listen(this.port, '127.0.0.1', resolve);
+    });
+    this.log(`NEM Logger engine ${VERSION} - radio: ${this.backend.name}, lookup: ${this.lookup ? this.lookup.service : 'off'}, uploads: ${Object.entries(this.uploader.available()).filter(([, v]) => v).map(([k]) => k).join(', ') || 'off'}`);
+  }
+  startUdp() {
+    return new Promise((resolve) => {
+      const w = this.wsjtx, sock = dgram.createSocket({ type: 'udp4', reuseAddr: true });
+      sock.on('message', (msg) => {
+        try {
+          const adif = decodeWsjtx(msg); if (!adif) return;
+          w.seq++; w.items.push({ seq: w.seq, adif, received: Date.now() / 1000 }); if (w.items.length > 500) w.items.shift();
+          const m = adif.match(/<call:\d+>([^<\s]+)/i); this.log(`WSJT-X logged ${m ? m[1] : 'a QSO'}`);
+        } catch (_) {}
+      });
+      sock.once('error', (e) => { this.log(`WSJT-X listener not started - UDP ${w.port} busy (${e.code})`); w.off = true; try { sock.close(); } catch (_) {} resolve(); });
+      sock.bind(w.port, w.multicast ? undefined : '127.0.0.1', () => {
+        if (w.multicast) try { sock.addMembership(w.multicast); } catch (e) { this.log('multicast join failed: ' + e.message); }
+        this.udp = sock; resolve();
+      });
+    });
+  }
+  async poll() {
+    if (this.polling) return; this.polling = true;
+    try {
+      const [hz, raw] = await this.backend.read();
+      this.state = { connected: true, freq_hz: hz, freq_mhz: Math.round(hz) / 1e6, mode_raw: raw, mode: mapMode(raw), backend: this.backend.name, updated: Date.now() / 1000 };
+    } catch (e) {
+      if (this.backend.close) this.backend.close();
+      this.state = { connected: false, backend: this.backend.name, error: e.code === 'ECONNREFUSED' ? `can't connect to ${this.backend.name} (is it running?)` : e.message };
+    } finally { this.polling = false; }
+  }
+  async stop() {
+    clearInterval(this.timer);
+    if (this.backend && this.backend.close) this.backend.close();
+    if (this.udp) { try { this.udp.close(); } catch (_) {} this.udp = null; }
+    if (this.server) { await new Promise((r) => { this.server.close(() => r()); this.server.closeAllConnections && this.server.closeAllConnections(); }); this.server = null; }
+  }
+  json(res, code, body) {
+    const data = Buffer.from(JSON.stringify(body));
+    res.writeHead(code, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', 'Content-Length': data.length });
+    res.end(data);
+  }
+  originOk(req) { const o = req.headers.origin; return !o || this.origins.includes(o); }
+  readBody(req, limit) {
+    return new Promise((resolve, reject) => {
+      let size = 0; const chunks = [];
+      req.on('data', (c) => { size += c.length; if (size > limit) { reject(new Error('request too large')); req.destroy(); } else chunks.push(c); });
+      req.on('end', () => { try { resolve(JSON.parse(Buffer.concat(chunks).toString('utf8') || '{}')); } catch (e) { reject(new Error('bad request')); } });
+      req.on('error', reject);
+    });
+  }
+  async handle(req, res) {
+    if (!this.originOk(req)) return this.json(res, 403, { error: 'origin not allowed' });
+    const u = new URL(req.url, `http://127.0.0.1:${this.port}`), p = u.pathname;
+    if (req.method === 'GET') {
+      if (p === '/status') {
+        const w = this.wsjtx;
+        return this.json(res, 200, { ...this.state, engine: VERSION, rig: this.backend.name !== 'none',
+          wsjtx: w.off ? null : { port: w.port, multicast: w.multicast, session: w.session, last_seq: w.seq, count: w.items.length },
+          lookup: this.lookup ? this.lookup.service : null, uploads: this.uploader.available() });
+      }
+      if (p === '/qsos') { const since = parseInt(u.searchParams.get('since'), 10) || 0; return this.json(res, 200, { session: this.wsjtx.session, items: this.wsjtx.items.filter((i) => i.seq > since) }); }
+      if (p === '/lookup') {
+        if (!this.lookup) return this.json(res, 404, { found: false, error: 'lookup is not set up' });
+        try { return this.json(res, 200, await this.lookup.lookup(u.searchParams.get('call') || '')); }
+        catch (e) { this.lookup.key = null; return this.json(res, 200, { found: false, error: e.name === 'TimeoutError' ? 'lookup timed out' : e.message }); }
+      }
+      return this.serveFile(res, p);
+    }
+    if (req.method === 'POST' && p === '/freq') {
+      try {
+        const b = await this.readBody(req, 1000), mhz = parseFloat(b.freq_mhz);
+        if (!(mhz >= 0.1 && mhz <= 1300)) throw new Error('frequency out of range');
+        await this.backend.setFreq(Math.round(mhz * 1e6)); await this.poll(); return this.json(res, 200, this.state);
+      } catch (e) { return this.json(res, 400, { error: e.message }); }
+    }
+    if (req.method === 'POST' && p === '/upload') {
+      try { const b = await this.readBody(req, 20e6); return this.json(res, 200, { results: await this.uploader.upload(b.service, b.records) }); }
+      catch (e) { return this.json(res, 400, { error: e.message }); }
+    }
+    return this.json(res, 404, { error: 'not found' });
+  }
+  serveFile(res, p) {
+    let rel; try { rel = decodeURIComponent(p).replace(/^\/+/, '') || 'index.html'; } catch (_) { return this.json(res, 400, { error: 'bad path' }); }
+    const root = path.resolve(this.webDir), full = path.resolve(root, rel);
+    if (!full.startsWith(root + path.sep) || !fs.existsSync(full) || !fs.statSync(full).isFile()) return this.json(res, 404, { error: 'not found' });
+    const data = fs.readFileSync(full);
+    res.writeHead(200, { 'Content-Type': MIME[path.extname(full).toLowerCase()] || 'application/octet-stream', 'Cache-Control': 'no-cache', 'Content-Length': data.length });
+    res.end(data);
+  }
+}
+
+module.exports = { Engine, decodeWsjtx, mapMode };
