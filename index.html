@@ -1850,7 +1850,7 @@ function potaSide(p){
     <div class="meter ${n>=10?'done':''}"><i style="width:${Math.min(100,n*10)}%"></i></div>
     <p class="hint">${!park?'Enter My park to start an activation.':n>=10?'Valid activation. Keep going for the hunters.':`${10-n} more to a valid activation (UTC day ${today}).`}</p>
     <p class="hint">P2P contacts: ${pp}</p>${last}
-    ${POTA.ending?box:park?`<div class="actions" style="margin:8px 0"><button class="b" type="button" id="potaEnd">End activation / start a new one</button></div>`:''}
+    ${POTA.ending?box:park?`<div class="actions" style="margin:8px 0"><button class="b p" type="button" id="potaEnd">New activation</button><span class="hint">Ends this one and starts the next park</span></div>`:`<div class="actbox"><h3>Start an activation</h3><div class="row"><label>Park<input id="potaNext" class="mono" autocapitalize="characters" placeholder="US-1234"></label><button class="b p" type="button" id="potaStart">Start activation</button></div></div>`}
     ${barList(tally(act,q=>q.band))}${pastHtml}`;
 }
 function potaExport(park,date){const list=Q.filter(q=>q.logmode==='pota'&&q.mypark===park&&q.date===date);if(!list.length)return flash('No QSOs in that activation');
@@ -1861,7 +1861,7 @@ $('progress').addEventListener('click',async e=>{
   if(t.dataset.pexp){const[pk,d]=t.dataset.pexp.split('|');potaExport(pk,d);return}
   if(t.id==='potaEnd'){const today=nowUTC().date,act=Q.filter(q=>q.logmode==='pota'&&q.mypark===S.mypark&&q.date===today);POTA.ending={park:S.mypark,date:today,n:act.length,p2p:act.filter(q=>q.park).length};renderSide();setTimeout(()=>$('potaNext')&&$('potaNext').focus(),0);return}
   if(t.id==='potaCancel'){POTA.ending=null;renderSide();return}
-  if(t.id==='potaStart'){const nx=$('potaNext').value.trim().toUpperCase().replace(/\s+/g,''),e0=POTA.ending,today=nowUTC().date;
+  if(t.id==='potaStart'){const nx=$('potaNext').value.trim().toUpperCase().replace(/\s+/g,''),e0=POTA.ending||{park:'',date:''},today=nowUTC().date;
     if(!nx.split(',').every(potaRefOk)){flash('Enter the next park like US-1234');$('potaNext').focus();return}
     if(nx===e0.park&&e0.date===today&&!e0.warn){e0.warn='POTA counts one activation per park per UTC day, so this continues the same activation. Start anyway, use another park, or wait until 0000 UTC.';renderSide();$('potaNext').value=nx;return}
     S.mypark=nx;$('mypark').value=nx;POTA.ending=null;save();renderSide();check();potaFormRole(true);flash(`New activation at ${nx}`);return}
