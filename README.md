@@ -1,10 +1,10 @@
-# W4NEM Logger
+# NEM Logger
 
 An offline ham radio logger that runs in any modern browser — Linux, Windows, phone or tablet. Install it once and it works in the field with no internet.
 
 **Live app:** https://dkill-max.github.io/ham-logger/
 
-**Desktop program for Ubuntu:** download the `.deb` from [Releases](https://github.com/Dkill-max/ham-logger/releases), install with `sudo apt install ./W4NEM-Logger-*.deb`. Everything is built in, with no helper to run. See [desktop/README.md](desktop/README.md).
+**Desktop program for Ubuntu:** download the `.deb` from [Releases](https://github.com/Dkill-max/ham-logger/releases), install with `sudo apt install ./NEM-Logger-*.deb`. Everything is built in, with no helper to run. See [desktop/README.md](desktop/README.md).
 
 ## Modes
 

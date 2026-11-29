@@ -1,6 +1,6 @@
 {
-  "name": "w4nem-logger",
-  "productName": "W4NEM Logger",
+  "name": "nem-logger",
+  "productName": "NEM Logger",
   "version": "1.0.0",
   "description": "Ham radio logger with POTA, Field Day, rig control, WSJT-X, lookups, map and QRZ/Club Log/LoTW uploads",
   "author": "Nemury Valladares W4NEM <w4nem@users.noreply.github.com>",
@@ -16,10 +16,10 @@
     "electron-builder": "26.18.0"
   },
   "build": {
-    "appId": "io.github.dkill-max.w4nem-logger",
-    "productName": "W4NEM Logger",
-    "executableName": "w4nem-logger",
-    "artifactName": "W4NEM-Logger-${version}-${arch}.${ext}",
+    "appId": "io.github.dkill-max.nem-logger",
+    "productName": "NEM Logger",
+    "executableName": "nem-logger",
+    "artifactName": "NEM-Logger-${version}-${arch}.${ext}",
     "directories": {
       "output": "dist",
       "buildResources": "build"
@@ -61,7 +61,7 @@
       "synopsis": "Ham radio logger for POTA, Field Day and everyday logging",
       "desktop": {
         "entry": {
-          "Name": "W4NEM Logger",
+          "Name": "NEM Logger",
           "Comment": "Ham radio logger",
           "Categories": "HamRadio;Network;"
         }

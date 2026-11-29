@@ -1,6 +1,6 @@
 {
-  "name": "W4NEM Logger",
-  "short_name": "Logger",
+  "name": "NEM Logger",
+  "short_name": "NEM Logger",
   "description": "Offline ham radio logger with POTA and Field Day modes",
   "start_url": "./",
   "scope": "./",

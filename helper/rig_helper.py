@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-W4NEM Logger - rig control helper.
+NEM Logger - rig control helper.
 
 Reads frequency and mode from your radio and shares them with the W4NEM
 Logger web app running in your browser. It can also tune the radio when you
@@ -322,7 +322,7 @@ def _nice(s):
 class CallsignLookup:
     """QRZ.com XML or HamQTH lookups with a reusable session and a small cache."""
 
-    AGENT = "W4NEMLogger"
+    AGENT = "NEMLogger"
 
     def __init__(self, service, username, password):
         self.service = service
@@ -477,7 +477,7 @@ def _first_call(adif):
 class Uploader:
     """Sends ADIF records to QRZ Logbook, Club Log and LoTW (through TQSL)."""
 
-    UA = f"W4NEMLogger/{VERSION}"
+    UA = f"NEMLogger/{VERSION}"
 
     def __init__(self, cfg):
         self.qrz = dict(cfg["qrz"]) if cfg.has_section("qrz") else {}
@@ -546,12 +546,12 @@ class Uploader:
                 if code == 200:
                     return [{"id": records[0]["id"], "ok": True, "dup": "dupe" in t.lower()}]
                 return [{"id": records[0]["id"], "ok": False, "error": t[:200] or f"HTTP {code}"}]
-            boundary = "----w4nem" + uuid.uuid4().hex
+            boundary = "----nemlog" + uuid.uuid4().hex
             parts = []
             for k, v in auth.items():
                 parts.append(f'--{boundary}\r\nContent-Disposition: form-data; name="{k}"\r\n\r\n{v}\r\n')
-            adif = "<ADIF_VER:5>3.1.4 <PROGRAMID:12>W4NEM Logger <EOH>\n" + "\n".join(r["adif"] for r in records) + "\n"
-            parts.append(f'--{boundary}\r\nContent-Disposition: form-data; name="file"; filename="w4nem.adi"\r\n'
+            adif = "<ADIF_VER:5>3.1.4 <PROGRAMID:10>NEM Logger <EOH>\n" + "\n".join(r["adif"] for r in records) + "\n"
+            parts.append(f'--{boundary}\r\nContent-Disposition: form-data; name="file"; filename="nemlog.adi"\r\n'
                          f"Content-Type: text/plain\r\n\r\n{adif}\r\n--{boundary}--\r\n")
             code, text = self._post(self.cl_base + "putlogs.php", "".join(parts).encode("utf-8"),
                                     {"Content-Type": f"multipart/form-data; boundary={boundary}"}, timeout=120)
@@ -573,10 +573,10 @@ class Uploader:
         tqsl = self.tqsl_path()
         if not tqsl:
             return [{"id": r["id"], "ok": False, "error": "TQSL not found - set [lotw] tqsl in config.ini"} for r in records]
-        fd, path = tempfile.mkstemp(suffix=".adi", prefix="w4nem-lotw-")
+        fd, path = tempfile.mkstemp(suffix=".adi", prefix="nem-lotw-")
         try:
             with os.fdopen(fd, "w", encoding="utf-8") as f:
-                f.write("<ADIF_VER:5>3.1.4 <PROGRAMID:12>W4NEM Logger <EOH>\n" + "\n".join(r["adif"] for r in records) + "\n")
+                f.write("<ADIF_VER:5>3.1.4 <PROGRAMID:10>NEM Logger <EOH>\n" + "\n".join(r["adif"] for r in records) + "\n")
             cmd = [tqsl, "-x", "-d", "-u", "-a", "all", "-l", self.lotw["station_location"]]
             if self.lotw.get("certificate_password"):
                 cmd += ["-p", self.lotw["certificate_password"]]
@@ -611,7 +611,7 @@ class Uploader:
 
 def make_handler(rig, origins, wsjtx=None, lookup=None, uploader=None, app_dir=None):
     class Handler(BaseHTTPRequestHandler):
-        server_version = f"W4NEMRigHelper/{VERSION}"
+        server_version = f"NEMRigHelper/{VERSION}"
 
         def log_message(self, fmt, *args):  # keep the console quiet
             pass
@@ -729,7 +729,7 @@ def make_handler(rig, origins, wsjtx=None, lookup=None, uploader=None, app_dir=N
 
 
 def main():
-    p = argparse.ArgumentParser(description="Rig control helper for W4NEM Logger")
+    p = argparse.ArgumentParser(description="Rig control helper for NEM Logger")
     p.add_argument("--backend", choices=["rigctld", "flrig", "demo", "none"],
                    help="how to reach the radio (default rigctld, or [radio] backend in config.ini); 'none' = no radio")
     p.add_argument("--rig-host", help="host running rigctld/flrig (default 127.0.0.1)")
@@ -779,7 +779,7 @@ def main():
     server = ThreadingHTTPServer(("127.0.0.1", a.port), make_handler(rig, origins, wsjtx, lookup, uploader, a.app_dir))
     where = {"demo": "simulated radio", "none": "no radio (WSJT-X only)"}.get(
         a.backend, f"{a.backend} at {a.rig_host}:{port}")
-    print(f"W4NEM rig helper {VERSION} - {where}")
+    print(f"NEM Logger helper {VERSION} - {where}")
     if wsjtx:
         group = f" (multicast {a.wsjtx_multicast})" if a.wsjtx_multicast else ""
         print(f"Listening for WSJT-X logged QSOs on UDP {a.wsjtx_port}{group}")

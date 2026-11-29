@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>W4NEM Logger</title>
+<title>NEM Logger</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#d7261e">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -522,7 +522,7 @@ async function directLookup(call){
   const node=(doc,t)=>[...doc.getElementsByTagName('*')].find(e=>e.localName.toLowerCase()===t);
   const kids=el=>{const o={};if(el)for(const c of el.children)o[c.localName.toLowerCase()]=c.textContent.trim();return o};
   const login=async()=>{
-    const d=await get(svc==='qrz'?{username:S.lkuser,password:S.lkpass,agent:'W4NEMLogger'}:{u:S.lkuser,p:S.lkpass});
+    const d=await get(svc==='qrz'?{username:S.lkuser,password:S.lkpass,agent:'NEMLogger'}:{u:S.lkuser,p:S.lkpass});
     const ss=kids(node(d,'session')),key=svc==='qrz'?ss.key:ss.session_id;
     if(!key)throw new Error(`${svc.toUpperCase()} login failed: ${ss.error||'no session'}`);
     lkSess={svc,user:S.lkuser,key};
@@ -535,7 +535,7 @@ async function directLookup(call){
       return[null,{call:r.call.toUpperCase(),name:nice(r.nickname||(r.fname||'').split(' ')[0]),fullname:nice([r.fname,r.name].filter(Boolean).join(' ')),
         city:nice(r.addr2),state:(r.state||'').toUpperCase(),county:nice(r.county),country:r.country||'',grid:r.grid||'',dxcc:r.dxcc||'',cq:r.cqzone||'',itu:r.ituzone||'',lat:r.lat||'',lon:r.lon||''}];
     }
-    const d=await get({id:lkSess.key,callsign:c,prg:'W4NEMLogger'}),err=kids(node(d,'session')).error||'',r=kids(node(d,'search'));
+    const d=await get({id:lkSess.key,callsign:c,prg:'NEMLogger'}),err=kids(node(d,'session')).error||'',r=kids(node(d,'search'));
     if(/session|expired/i.test(err))return['session'];
     if(!r.callsign)return[err||'not found'];
     return[null,{call:r.callsign.toUpperCase(),name:nice(r.nick||(r.adr_name||'').split(' ')[0]),fullname:nice(r.adr_name),city:nice(r.qth||r.adr_city),
@@ -724,7 +724,7 @@ function recADIF(q,forUpload){const[m,sm]=adifMode(q);let out=
   return out+'<EOR>';
 }
 function toADIF(list){
-  return `Exported by W4NEM Logger\n<ADIF_VER:5>3.1.4 <PROGRAMID:12>W4NEM Logger <PROGRAMVERSION:3>2.1 <CREATED_TIMESTAMP:15>${new Date().toISOString().replace(/[-:]/g,'').replace('T',' ').slice(0,15)} <EOH>\n\n`+list.map(q=>recADIF(q)+'\n').join('');
+  return `Exported by NEM Logger\n<ADIF_VER:5>3.1.4 <PROGRAMID:10>NEM Logger <PROGRAMVERSION:3>2.1 <CREATED_TIMESTAMP:15>${new Date().toISOString().replace(/[-:]/g,'').replace('T',' ').slice(0,15)} <EOH>\n\n`+list.map(q=>recADIF(q)+'\n').join('');
 }
 function parseADIF(txt){
   const h=txt.search(/<eoh>/i);if(h>=0)txt=txt.slice(h+5);

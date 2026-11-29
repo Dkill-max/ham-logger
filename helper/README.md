@@ -1,6 +1,6 @@
 # Rig control helper
 
-`rig_helper.py` connects your radio and WSJT-X to the W4NEM Logger. With it running:
+`rig_helper.py` connects your radio and WSJT-X to the NEM Logger. With it running:
 
 - the logger's frequency, band and mode follow the radio (about once a second)
 - typing a new frequency in the logger and leaving the box tunes the radio
@@ -117,9 +117,9 @@ Needs a QRZ **XML Logbook Data subscription or higher** (QRZ's rule for API acce
 - `callsign`: the log to upload into (W4NEM).
 - `api_key`: Club Log gives these to logging programs. Request one by email to the Club Log helpdesk. It's a one-time step. For example:
 
-  > Subject: API key request — W4NEM Logger
+  > Subject: API key request — NEM Logger
   >
-  > Hello, I'm writing my own logging program (W4NEM Logger, https://github.com/Dkill-max/ham-logger) and would like an API key to upload my QSOs with realtime.php and putlogs.php. It's for my own station, W4NEM. Thank you, 73.
+  > Hello, I'm writing my own logging program (NEM Logger, https://github.com/Dkill-max/ham-logger) and would like an API key to upload my QSOs with realtime.php and putlogs.php. It's for my own station, W4NEM. Thank you, 73.
 
 ### LoTW — `[lotw]`
 

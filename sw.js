@@ -1,4 +1,4 @@
-// Offline cache for W4NEM Logger. Bump VERSION when you change files.
+// Offline cache for NEM Logger. Bump VERSION when you change files.
 // Pages and scripts load from the network first (so updates show right away)
 // and fall back to the cached copy when there is no internet.
 const VERSION = 'logger-v8';

@@ -32,7 +32,7 @@ jobs:
       - if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
-          name: W4NEM Logger ${{ github.ref_name }}
+          name: NEM Logger ${{ github.ref_name }}
           body_path: desktop/RELEASE_NOTES.md
           files: |
             desktop/dist/*.deb

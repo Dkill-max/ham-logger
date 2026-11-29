@@ -1,4 +1,4 @@
-// W4NEM Logger desktop program.
+// NEM Logger desktop program.
 // Starts the built-in engine (helper/rig_helper.py) on 127.0.0.1, opens the logger in a window,
 // and stops the engine when the window closes. Nothing for the user to run by hand.
 const { app, BrowserWindow, session, dialog, ipcMain, shell, Menu } = require('electron');
@@ -36,7 +36,7 @@ function readIni(file) {
 }
 function writeIni(file, data) {
   const clean = (v) => String(v ?? '').replace(/[\r\n]/g, ' ').trim();
-  let text = '; W4NEM Logger settings - written by the program (Station settings). Keys and passwords stay on this computer.\n';
+  let text = '; NEM Logger settings - written by the program (Station settings). Keys and passwords stay on this computer.\n';
   for (const [sec, kv] of Object.entries(data)) {
     if (!/^[a-z]+$/.test(sec)) continue;
     text += `\n[${sec}]\n`;
@@ -58,7 +58,7 @@ function findPython() {
 function startEngine() {
   const py = findPython();
   if (!py) {
-    dialog.showErrorBox('W4NEM Logger', 'Python 3 is needed but was not found.\n\nOn Ubuntu: sudo apt install python3');
+    dialog.showErrorBox('NEM Logger', 'Python 3 is needed but was not found.\n\nOn Ubuntu: sudo apt install python3');
     app.exit(1); return;
   }
   if (!fs.existsSync(cfgPath())) writeIni(cfgPath(), { radio: { backend: 'none' } });
@@ -98,7 +98,7 @@ async function restartEngine() {
 /* ---------- window ---------- */
 function createWindow() {
   win = new BrowserWindow({
-    width: 1400, height: 950, minWidth: 380, title: 'W4NEM Logger', backgroundColor: '#0f1215',
+    width: 1400, height: 950, minWidth: 380, title: 'NEM Logger', backgroundColor: '#0f1215',
     icon: path.join(__dirname, 'build', 'icon.png'),
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, sandbox: true },
   });
@@ -146,14 +146,14 @@ app.whenReady().then(async () => {
     { label: 'View', submenu: [{ role: 'reload' }, { role: 'toggleDevTools' }, { type: 'separator' }, { role: 'resetZoom' }, { role: 'zoomIn' }, { role: 'zoomOut' }, { role: 'togglefullscreen' }] },
     { label: 'Help', submenu: [
       { label: 'Project page', click: () => shell.openExternal('https://github.com/Dkill-max/ham-logger') },
-      { label: `About W4NEM Logger ${app.getVersion()}`, click: () => dialog.showMessageBox(win, { message: `W4NEM Logger ${app.getVersion()}`, detail: 'Ham radio logger by W4NEM.\nhttps://github.com/Dkill-max/ham-logger\n\n73!' }) },
+      { label: `About NEM Logger ${app.getVersion()}`, click: () => dialog.showMessageBox(win, { message: `NEM Logger ${app.getVersion()}`, detail: 'Ham radio logger by W4NEM.\nhttps://github.com/Dkill-max/ham-logger\n\n73!' }) },
     ] },
   ]));
   setupPermissions();
   startEngine();
   try { await waitForEngine(); }
   catch (err) {
-    dialog.showErrorBox('W4NEM Logger', `The logger engine did not start.\n\nIs another copy using port ${PORT}? Details are in:\n${logPath()}`);
+    dialog.showErrorBox('NEM Logger', `The logger engine did not start.\n\nIs another copy using port ${PORT}? Details are in:\n${logPath()}`);
     app.exit(1); return;
   }
   createWindow();
