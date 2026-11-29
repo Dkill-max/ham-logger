@@ -171,6 +171,10 @@ body[data-mode=pota][data-pota=hunt] .f-act{display:none!important}
 .actbox{background:var(--bg);border-radius:10px;padding:10px 12px;margin:10px 0}.actbox h3{margin:0 0 6px;font-size:16px}.actbox .row{display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap}.actbox label{flex:1;min-width:120px}
 .pastact{width:100%;font-size:14px}.pastact td{padding:4px 6px;border-bottom:1px solid var(--rule)}.pastact button{background:none;border:0;color:var(--red);font:600 14px inherit;cursor:pointer;padding:0}
 .potalast{display:flex;gap:8px;align-items:center;flex-wrap:wrap;background:var(--bg);border-radius:10px;padding:8px 10px;margin:10px 0;font-size:14px}
+.pfsec{max-width:1400px;margin:0 auto 16px;padding:14px 16px;border:2px solid var(--red);border-radius:12px;width:calc(100% - 2*max(4vw,14px))}
+.pfsec[hidden]{display:none}.pfhead{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:8px}.pfhead h2{margin:0 auto 0 0;font-size:20px}.pfhead .seg{margin:0}.pfhead select{width:auto}
+#pfQ{width:100%;margin-bottom:4px}.pfscroll{max-height:320px;overflow:auto}.pfscroll tbody tr{cursor:pointer}.pfscroll tbody tr:hover,.pfscroll tbody tr:focus{background:var(--panel);outline:none}
+.f-wide{grid-column:span 2}.actbox .row label{min-width:220px}.inbtn{display:flex;gap:6px}.inbtn input{flex:1;min-width:0}.inbtn .b{min-height:0;padding:4px 10px;font-size:14px;white-space:nowrap}
 @media(prefers-reduced-motion:reduce){.meter i{transition:none}}
 @media(max-width:600px){table{font-size:13px}.logbar input{width:100%}.clock{margin-left:0;text-align:left}}
 </style>
@@ -336,7 +340,7 @@ body[data-mode=pota][data-pota=hunt] .f-act{display:none!important}
       <label>Band<select id="band"></select></label>
       <label>Mode<select id="mode"></select></label>
       <label class="f-pota f-act">My park<input id="mypark" class="mono" placeholder="US-1234"></label>
-      <label class="f-pota">Their park (P2P)<input id="park" class="mono" placeholder="optional"></label>
+      <label class="f-pota f-wide">Their park (P2P)<span class="inbtn"><input id="park" class="mono" placeholder="optional"><button type="button" class="b" id="parkFind" aria-label="Find their park">Find</button></span></label>
       <div id="ctRcvd" class="ctrcvd"></div>
       <label class="f-fd">Their class<input id="cls" class="mono" placeholder="2A"></label>
       <label class="f-fd">Their section<input id="sect" class="mono" list="sectList" placeholder="SFL"></label>
@@ -361,6 +365,7 @@ body[data-mode=pota][data-pota=hunt] .f-act{display:none!important}
   </div>
 </main>
 
+<section class="pfsec" id="parkFinder" hidden aria-label="Find a park"></section>
 <section class="ptabsec" id="pTabs">
 <div class="ptabs" role="tablist" aria-label="Log, cluster, map and propagation">
   <button type="button" role="tab" data-p="log" aria-selected="true">Log <span class="hint" id="count"></span></button>
@@ -1842,7 +1847,7 @@ function potaSide(p){
   let box='';
   if(POTA.ending){const e=POTA.ending;box=`<div class="actbox"><h3>${esc(e.park)} · ${esc(e.date)}</h3><p class="hint" style="margin:0 0 8px">${e.n} QSOs · ${e.p2p} park-to-park · ${e.n>=10?'valid activation':'not valid yet (needs 10)'}</p>
     <div class="row"><button class="b" type="button" data-pexp="${esc(e.park)}|${esc(e.date)}">Export for POTA</button></div>
-    <div class="row" style="margin-top:8px"><label>Next park<input id="potaNext" class="mono" autocapitalize="characters" placeholder="US-1234"></label><button class="b p" type="button" id="potaStart">${e.warn?'Start anyway':'Start activation'}</button><button class="b" type="button" id="potaCancel">Cancel</button></div>
+    <div class="row" style="margin-top:8px"><label>Next park<span class="inbtn"><input id="potaNext" class="mono" autocapitalize="characters" placeholder="US-1234" value="${esc(POTA.nextVal||'')}"><button class="b" type="button" data-pfind="act">Find park</button></span></label><button class="b p" type="button" id="potaStart">${e.warn?'Start anyway':'Start activation'}</button><button class="b" type="button" id="potaCancel">Cancel</button></div>
     ${e.warn?`<p class="hint" style="color:var(--warn);margin:6px 0 0">${esc(e.warn)}</p>`:''}</div>`}
   const past=[...new Map(Q.filter(q=>q.logmode==='pota'&&q.mypark).map(q=>[q.mypark+'|'+q.date,{park:q.mypark,date:q.date}])).values()].sort((a,b)=>b.date.localeCompare(a.date)).slice(0,8);
   const pastHtml=past.length?`<details style="margin-top:10px"><summary class="hint" style="cursor:pointer">Past activations (${past.length})</summary><table class="pastact"><tbody>${past.map(a=>{const c=Q.filter(q=>q.logmode==='pota'&&q.mypark===a.park&&q.date===a.date).length;return`<tr><td class="mono">${esc(a.date)}</td><td class="mono">${esc(a.park)}</td><td>${c} QSOs${c>=10?' ✓':''}</td><td><button type="button" data-pexp="${esc(a.park)}|${esc(a.date)}">Export</button></td></tr>`}).join('')}</tbody></table></details>`:'';
@@ -1850,13 +1855,14 @@ function potaSide(p){
     <div class="meter ${n>=10?'done':''}"><i style="width:${Math.min(100,n*10)}%"></i></div>
     <p class="hint">${!park?'Enter My park to start an activation.':n>=10?'Valid activation. Keep going for the hunters.':`${10-n} more to a valid activation (UTC day ${today}).`}</p>
     <p class="hint">P2P contacts: ${pp}</p>${last}
-    ${POTA.ending?box:park?`<div class="actions" style="margin:8px 0"><button class="b p" type="button" id="potaEnd">New activation</button><span class="hint">Ends this one and starts the next park</span></div>`:`<div class="actbox"><h3>Start an activation</h3><div class="row"><label>Park<input id="potaNext" class="mono" autocapitalize="characters" placeholder="US-1234"></label><button class="b p" type="button" id="potaStart">Start activation</button></div></div>`}
+    ${POTA.ending?box:park?`<div class="actions" style="margin:8px 0"><button class="b p" type="button" id="potaEnd">New activation</button><span class="hint">Ends this one and starts the next park</span></div>`:`<div class="actbox"><h3>Start an activation</h3><div class="row"><label>Park<span class="inbtn"><input id="potaNext" class="mono" autocapitalize="characters" placeholder="US-1234" value="${esc(POTA.nextVal||'')}"><button class="b" type="button" data-pfind="act">Find park</button></span></label><button class="b p" type="button" id="potaStart">Start activation</button></div></div>`}
     ${barList(tally(act,q=>q.band))}${pastHtml}`;
 }
 function potaExport(park,date){const list=Q.filter(q=>q.logmode==='pota'&&q.mypark===park&&q.date===date);if(!list.length)return flash('No QSOs in that activation');
   exportFile(`${S.call.replace(/\//g,'-')}@${park.split(',')[0]}-${date.replace(/-/g,'')}.adi`,toADIF(list),'text/plain')}
 $('progress').addEventListener('click',async e=>{
   const t=e.target.closest('button');if(!t)return;
+  if(t.dataset.pfind){parkFinder('act');return}
   if(t.dataset.prole){S.pota.role=t.dataset.prole;document.body.dataset.pota=S.pota.role;save();potaFormDirty=false;renderSide();check();potaRender();return}
   if(t.dataset.pexp){const[pk,d]=t.dataset.pexp.split('|');potaExport(pk,d);return}
   if(t.id==='potaEnd'){const today=nowUTC().date,act=Q.filter(q=>q.logmode==='pota'&&q.mypark===S.mypark&&q.date===today);POTA.ending={park:S.mypark,date:today,n:act.length,p2p:act.filter(q=>q.park).length};renderSide();setTimeout(()=>$('potaNext')&&$('potaNext').focus(),0);return}
@@ -1864,11 +1870,88 @@ $('progress').addEventListener('click',async e=>{
   if(t.id==='potaStart'){const nx=$('potaNext').value.trim().toUpperCase().replace(/\s+/g,''),e0=POTA.ending||{park:'',date:''},today=nowUTC().date;
     if(!nx.split(',').every(potaRefOk)){flash('Enter the next park like US-1234');$('potaNext').focus();return}
     if(nx===e0.park&&e0.date===today&&!e0.warn){e0.warn='POTA counts one activation per park per UTC day, so this continues the same activation. Start anyway, use another park, or wait until 0000 UTC.';renderSide();$('potaNext').value=nx;return}
-    S.mypark=nx;$('mypark').value=nx;POTA.ending=null;save();renderSide();check();potaFormRole(true);flash(`New activation at ${nx}`);return}
+    S.mypark=nx;$('mypark').value=nx;POTA.ending=null;POTA.nextVal='';if(PF.open&&PF.target==='act')pfClose();save();renderSide();check();potaFormRole(true);flash(`New activation at ${nx}`);return}
   if(t.id==='potaSpotNo'){POTA.last=null;renderSide();return}
   if(t.id==='potaSpotThem'){const l=POTA.last;t.disabled=true;try{await potaPost({call:l.call,ref:l.ref,khz:l.khz,mode:l.mode,comment:'tnx QSO'});flash(`Spotted ${l.call} at ${l.ref}`);POTA.last=null;renderSide()}catch(err){t.disabled=false;flash(err.message)}}
 });
 
+/* ---------- Find park: nearest POTA parks by device location or grid, kept on this device for use offline ---------- */
+let PARKS=null,PF={open:false,target:'',from:'gps',r:25,q:'',center:null,err:'',busy:false,gpsTried:false};
+async function parksLoad(){if(PARKS)return PARKS;const d=await DB.get('parks').catch(()=>null);PARKS=d&&d.items?d:{items:{},boxes:[]};return PARKS}
+function parksSave(){try{DB.set('parks',PARKS)}catch(e){}}
+async function parksFetch(c){  // download the parks around a point (about 80 miles each way) unless we already have them from the last week
+  await parksLoad();const s=+(c[0]-1.2).toFixed(2),n=+(c[0]+1.2).toFixed(2),w=+(c[1]-1.5).toFixed(2),e=+(c[1]+1.5).toFixed(2);
+  const fresh=PARKS.boxes.find(b=>Date.now()-b.at<7*864e5&&c[0]-.6>=b.s&&c[0]+.6<=b.n&&c[1]-.8>=b.w&&c[1]+.8<=b.e);if(fresh)return;
+  let list;
+  if(DESKTOP){const r=await fetch(`pota/parks?s=${s}&w=${w}&n=${n}&e=${e}`,{cache:'no-store'});const j=await r.json();if(!r.ok)throw new Error(j.error||'failed');list=j.parks}
+  else{const r=await fetch(`https://api.pota.app/park/grids/${s}/${w}/${n}/${e}/0`);if(!r.ok)throw new Error('POTA answered '+r.status);const j=await r.json();
+    list=(j.features||[]).map(f=>({ref:f.properties&&f.properties.reference,name:f.properties&&f.properties.name,lon:f.geometry&&f.geometry.coordinates[0],lat:f.geometry&&f.geometry.coordinates[1]})).filter(x=>x.ref&&isFinite(x.lat))}
+  for(const p of list)PARKS.items[p.ref]={ref:p.ref,name:p.name||'',lat:+p.lat,lon:+p.lon};
+  PARKS.boxes=[...PARKS.boxes.filter(b=>Date.now()-b.at<30*864e5).slice(-20),{s,n,w,e,at:Date.now()}];parksSave();
+}
+const compass=b=>['N','NE','E','SE','S','SW','W','NW'][Math.round(b/45)%8];
+function pfCenter(){
+  if(PF.from==='grid'){const g=gridLL(S.grid);return g?{ll:g,how:`Using grid ${String(S.grid).toUpperCase().slice(0,6)} — distances are rough (a 4-character grid is about 70 × 100 miles)`}:null}
+  return PF.center?{ll:PF.center,how:'Using this device’s location'}:null;
+}
+async function pfLocate(){
+  if(PF.from!=='gps')return;
+  if(!navigator.geolocation){PF.err='This device can’t share its location. Using your grid instead.';PF.from='grid';return}
+  PF.busy=true;pfRender();
+  await new Promise(res=>navigator.geolocation.getCurrentPosition(p=>{PF.center=[p.coords.latitude,p.coords.longitude];PF.err='';res()},
+    e=>{PF.err=(e.code===1?'Location access was not allowed':'Your location is not available')+(S.grid?' — using your grid instead.':'. Set My grid in Station settings, or search by name.');PF.from='grid';res()},{timeout:12000,maximumAge:600000}));
+  PF.busy=false;
+}
+async function parkFinder(target){
+  if(PF.open&&PF.target===target){pfClose();return}
+  PF.open=true;PF.target=target;PF.q='';PF.err='';$('parkFinder').hidden=false;pfRender();
+  $('parkFinder').scrollIntoView({behavior:'smooth',block:'nearest'});
+  await parksLoad();if(PF.from==='gps'&&!PF.center)await pfLocate();
+  await pfRefresh();
+}
+async function pfRefresh(){
+  const c=pfCenter();
+  if(c){PF.busy=true;pfRender();try{await parksFetch(c.ll)}catch(e){PF.err=Object.keys(PARKS.items).length?'Offline — showing the parks saved on this device.':'Could not reach pota.app to download nearby parks. Connect once to save them for use offline.'}PF.busy=false}
+  pfRender();
+}
+function pfClose(){PF.open=false;$('parkFinder').hidden=true}
+function pfRender(){
+  if(!PF.open)return;const box=$('parkFinder'),c=pfCenter(),q=PF.q.trim().toLowerCase(),items=Object.values((PARKS||{items:{}}).items);
+  const acts={};for(const x of Q)if(x.logmode==='pota'&&x.mypark)for(const r of String(x.mypark).toUpperCase().split(/[,\s]+/))(acts[r]=acts[r]||new Set()).add(x.date);
+  let rows=items.map(p=>({p,d:c?distKm(c.ll,[p.lat,p.lon])*0.621371:null,b:c?bearing(c.ll,[p.lat,p.lon]):null}));
+  rows=q?rows.filter(x=>x.p.ref.toLowerCase().includes(q)||x.p.name.toLowerCase().includes(q)):rows.filter(x=>x.d!=null&&x.d<=PF.r);
+  rows.sort((a,b)=>(a.d??1e9)-(b.d??1e9)||a.p.ref.localeCompare(b.p.ref));rows=rows.slice(0,40);
+  const head=box.querySelector('.pfhead');
+  if(!head){box.innerHTML=`<div class="pfhead"><h2>Find a park <span class="hint" id="pfFor"></span></h2>
+      <div class="seg" role="group" aria-label="Where from"><button type="button" data-pf="gps">Near me</button><button type="button" data-pf="grid">Near my grid</button></div>
+      <select id="pfR" aria-label="Distance"><option value="10">Within 10 mi</option><option value="25">Within 25 mi</option><option value="50">Within 50 mi</option></select>
+      <button class="b" type="button" id="pfClose">Close</button></div>
+    <input id="pfQ" type="search" placeholder="Search name or number — everglades, US-3637…" autocomplete="off">
+    <p class="hint" id="pfHow"></p><div class="scroll pfscroll"><table class="dxt"><thead><tr><th>Park</th><th>Name</th><th>Distance</th><th>Dir</th><th>You</th></tr></thead><tbody id="pfRows"></tbody></table></div>`;
+    box.querySelector('#pfR').onchange=e=>{PF.r=+e.target.value;pfRender()};
+    box.querySelector('#pfQ').oninput=e=>{PF.q=e.target.value;pfRender()};
+    box.querySelector('#pfClose').onclick=pfClose;
+    box.addEventListener('click',async e=>{const b=e.target.closest('[data-pf]');if(b){PF.from=b.dataset.pf;PF.err='';if(PF.from==='gps'&&!PF.center)await pfLocate();await pfRefresh();return}
+      const tr=e.target.closest('tr[data-ref]');if(tr)pfPick(tr.dataset.ref)});
+    box.addEventListener('keydown',e=>{const tr=e.target.closest('tr[data-ref]');if(tr&&e.key==='Enter')pfPick(tr.dataset.ref)});
+  }
+  box.querySelector('#pfFor').textContent=PF.target==='p2p'?'for Their park':'for your activation';
+  box.querySelectorAll('[data-pf]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.pf===PF.from)));
+  box.querySelector('#pfR').value=String(PF.r);
+  box.querySelector('#pfHow').textContent=PF.busy?'Finding parks…':[PF.err,c?c.how:(PF.from==='grid'?'Set My grid in Station settings to see nearby parks, or search by name.':'')].filter(Boolean).join(' · ')+(items.length?` · ${items.length} parks saved on this device`:'');
+  box.querySelector('#pfRows').innerHTML=rows.length?rows.map(x=>{const a=acts[x.p.ref]?acts[x.p.ref].size:0;return`<tr data-ref="${esc(x.p.ref)}" tabindex="0"><td class="mono"><b>${esc(x.p.ref)}</b></td><td>${esc(x.p.name)}</td><td class="mono">${x.d!=null?x.d.toFixed(1)+' mi':''}</td><td>${x.b!=null?compass(x.b):''}</td><td><span class="tag ${a?'seen':'p2p'}">${a?a+'×':'new'}</span></td></tr>`}).join('')
+    :`<tr><td colspan="5" class="hint">${PF.busy?'':q?'No saved park matches. Parks are saved for the area you search from, so try Near me or Near my grid first.':'No parks within this distance. Try a bigger distance or search by name.'}</td></tr>`;
+}
+function pfPick(ref){
+  const p=PARKS&&PARKS.items[ref];
+  if(PF.target==='p2p'){$('park').value=ref;$('park').dispatchEvent(new Event('input'));flash(`Their park: ${ref}${p?' — '+p.name:''}`)}
+  else{POTA.nextVal=ref;renderSide();const i=$('potaNext');if(i){i.value=ref;i.focus()}flash(`${ref}${p?' — '+p.name:''} — press Start activation`)}
+  pfClose();
+}
+
+$('progress').addEventListener('input',e=>{if(e.target.id==='potaNext'){e.target.value=e.target.value.toUpperCase();POTA.nextVal=e.target.value}});
+$('progress').addEventListener('keydown',e=>{if(e.target.id==='potaNext'&&e.key==='Enter'){e.preventDefault();const b=$('potaStart');if(b)b.click()}});
+$('parkFind').onclick=e=>{e.preventDefault();parkFinder('p2p')};
 /* ---------- Contest: new session · Field Day: new event ---------- */
 $('ctNewSess').onclick=()=>{
   if(!S.ct.id){flash('Choose a contest first');return}

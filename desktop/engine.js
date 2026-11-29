@@ -422,6 +422,14 @@ class Pota {
     if (!r.ok) throw new Error(`POTA answered ${r.status}`);
     const j = await r.json(); this.cache = Array.isArray(j) ? j : []; this.at = Date.now(); return this.cache;
   }
+  async parks(q) {
+    const n = ['s', 'w', 'n', 'e'].map((k) => parseFloat(q.get(k)));
+    if (n.some((x) => !isFinite(x)) || n[0] < -90 || n[2] > 90 || n[2] - n[0] > 6 || n[3] - n[1] > 8) throw new Error('bad area');
+    const r = await fetch(POTA_API + `park/grids/${n.map((x) => x.toFixed(3)).join('/')}/0`, { headers: { 'User-Agent': UA, Accept: 'application/json' }, signal: AbortSignal.timeout(20000) });
+    if (!r.ok) throw new Error(`POTA answered ${r.status}`);
+    const j = await r.json();
+    return (j.features || []).map((f) => ({ ref: f.properties && f.properties.reference, name: f.properties && f.properties.name, lon: f.geometry && f.geometry.coordinates[0], lat: f.geometry && f.geometry.coordinates[1] })).filter((x) => x.ref && isFinite(x.lat));
+  }
   async spot(b) {
     const activator = String(b.activator || '').trim().toUpperCase(), spotter = String(b.spotter || '').trim().toUpperCase(), reference = String(b.reference || '').trim().toUpperCase();
     const frequency = Number(b.frequency), mode = String(b.mode || '').trim().toUpperCase().slice(0, 12), comments = String(b.comments || '').replace(/[\x00-\x1f\x7f]/g, '').trim().slice(0, 100);
@@ -609,6 +617,10 @@ class Engine {
       if (p === '/pota/spots') {
         try { return this.json(res, 200, { spots: await this.pota.spots(!!u.searchParams.get('fresh')) }); }
         catch (e) { return this.json(res, 502, { error: e.name === 'TimeoutError' ? 'POTA did not answer' : (e.cause && e.cause.code === 'ENOTFOUND' ? 'no internet connection' : e.message) }); }
+      }
+      if (p === '/pota/parks') {
+        try { return this.json(res, 200, { parks: await this.pota.parks(u.searchParams) }); }
+        catch (e) { return this.json(res, 502, { error: e.name === 'TimeoutError' ? 'POTA did not answer' : e.message }); }
       }
       if (p === '/cluster/status') return this.json(res, 200, this.cluster.status());
       if (p === '/cluster/spots') {
