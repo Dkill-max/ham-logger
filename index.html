@@ -264,6 +264,8 @@ body.setopen main,body.setopen .fdsec,body.setopen .ctsec,body.setopen #pTabs,bo
       <label>Username<input id="s_lkuser" class="mono" autocapitalize="characters"></label>
       <label>Password<input id="s_lkpass" type="password" autocomplete="off"></label>
     </div>
+    <div class="actions"><button type="button" class="b" id="fixQthBtn">Fill in city for past QSOs</button><span class="hint" id="fixQthMsg"></span></div>
+    <p class="hint">Looks up QSOs whose QTH is empty or only a state and fills in "City, ST" (plus name and grid if empty). Changed QSOs are marked to send again to QRZ and Club Log.</p>
     <p class="hint">HamQTH is free; QRZ.com needs an XML Logbook Data subscription for full details. <span class="web">Your password is kept only in this browser on this device. If the rig helper is running with lookup set up, it is used instead.</span><span class="dk">Your password is kept only on this computer.</span></p>
   </div>
   <div class="stab dk" data-st="uploads" hidden>
@@ -783,17 +785,24 @@ function showLk(){setTimeout(()=>{try{ctPrefill()}catch(e){}},0);
   const place=[lk.city,lk.state,lk.country].filter(Boolean).join(', ');
   el.innerHTML=`<b>${esc(lk.fullname||lk.name||lk.call)}</b> · ${esc(place)}<br><span>${esc([lk.grid&&'Grid '+lk.grid,lk.cq&&'CQ '+lk.cq,lk.itu&&'ITU '+lk.itu,lk.county&&lk.county+' Co.'].filter(Boolean).join(' · '))} · ${esc((lk.source||'').toUpperCase())}${lk.cached?' (saved)':''}${lk.note?' · '+esc(lk.note):''}</span>`;
 }
+const lkQth=d=>[d.city||(d.county?d.county+' County':''),d.state].filter(Boolean).join(', ')||d.country||'';
 function applyLk(d){
   lk=d;showLk();if(!d.found)return;
   lkPut('name',d.fullname||d.name);
-  lkPut('qth',[d.city,d.state].filter(Boolean).join(', ')||d.country);
+  lkPut('qth',lkQth(d));
   lkPut('grid',(d.grid||'').toUpperCase());
   check();
 }
 /* Name, QTH and grid filled by a lookup are remembered, so fixing a typo in the call
    swaps them for the right station. Anything you typed yourself is never touched. */
-function lkPut(id,v,src){const e=$(id);if(!v)return;const mine=e.dataset.lk!==undefined&&e.value===e.dataset.lk;
-  if(!e.value.trim()||(mine&&!(src!=='log'&&e.dataset.lksrc==='log'))){e.value=v;e.dataset.lk=v;e.dataset.lksrc=src||'lookup'}}
+function lkPut(id,v,src='lookup'){const e=$(id);v=String(v||'').trim();if(!v)return;
+  const cur=e.value.trim(),mine=e.dataset.lk!==undefined&&e.value===e.dataset.lk,was=e.dataset.lksrc;
+  // a lookup's "City, ST" may replace a bare "ST" that came from a POTA spot or an older QSO,
+  // but never a different state (the activator is away from home) and never the park's grid
+  const sameSt=id==='qth'&&/^[A-Z]{2,3}$/i.test(cur)&&v.toUpperCase().endsWith(', '+cur.toUpperCase());
+  let ok=!cur;
+  if(!ok&&mine)ok=src==='lookup'&&(was==='log'||was==='spot')?sameSt:true;
+  if(ok){e.value=v;e.dataset.lk=v;e.dataset.lksrc=src}}
 function lkUnfill(){let n=0;for(const id of ['name','qth','grid']){const e=$(id);if(e.dataset.lk&&e.value===e.dataset.lk){e.value='';n++}delete e.dataset.lk;delete e.dataset.lksrc}return n}
 function queueLookup(){
   clearTimeout(lkTimer);const c=val('call');
@@ -821,7 +830,7 @@ async function directLookup(call){
       const d=await get({s:lkSess.key,callsign:c}),ss=kids(node(d,'session')),r=kids(node(d,'callsign')),err=ss.error||'';
       if(!ss.key||/session|timeout/i.test(err))return['session'];
       if(!r.call)return[err||'not found'];
-      return[null,{call:r.call.toUpperCase(),name:nice(r.nickname||(r.fname||'').split(' ')[0]),fullname:nice([r.fname,r.name].filter(Boolean).join(' ')),
+      return[null,{note:/subscri/i.test(ss.message||'')?'QRZ sent limited data (needs an XML subscription)':'',call:r.call.toUpperCase(),name:nice(r.nickname||(r.fname||'').split(' ')[0]),fullname:nice([r.fname,r.name].filter(Boolean).join(' ')),
         city:nice(r.addr2),state:(r.state||'').toUpperCase(),county:nice(r.county),country:r.country||'',grid:r.grid||'',dxcc:r.dxcc||'',cq:r.cqzone||'',itu:r.ituzone||'',lat:r.lat||'',lon:r.lon||''}];
     }
     const d=await get({id:lkSess.key,callsign:c,prg:'NEMLogger'}),err=kids(node(d,'session')).error||'',r=kids(node(d,'search'));
@@ -856,23 +865,58 @@ async function directLookup(call){
     return{found:false,error:e instanceof TypeError?(navigator.onLine?`${svc.toUpperCase()} doesn't allow lookups from a web page — use the rig helper for lookup`:'offline'):e.message};
   }
 }
-async function doLookup(c){
-  const hit=lkCache[c];
-  if(hit){applyLk({...hit,cached:true});return}
+const lkReady=()=>((S.rig==='on'||DESKTOP)&&helperLookup)||(S.lksvc&&S.lkuser&&S.lkpass);
+async function fetchLk(c){   // one lookup, saved for next time; null when no lookup is set up
   const useHelper=(S.rig==='on'||DESKTOP)&&helperLookup;
-  if(!useHelper&&!(S.lksvc&&S.lkuser&&S.lkpass))return;
-  lk={call:c,pending:true};showLk();
+  if(!useHelper&&!(S.lksvc&&S.lkuser&&S.lkpass))return null;
   let d;
   try{
     if(useHelper){const r=await fetch(`${rigURL()}/lookup?call=${encodeURIComponent(c)}`,{cache:'no-store'});d=await r.json()}
     else d=await directLookup(c);
   }catch(e){d={found:false,error:'helper not reachable'}}
-  if(val('call')!==c||!d)return;
-  if(d.found){const keep={...d,call:c,t:Date.now()};lkCache[c]=keep;
+  if(d&&d.found){lkCache[c]={...d,call:c,t:Date.now()};
     const keys=Object.keys(lkCache);if(keys.length>5000)keys.sort((a,b)=>lkCache[a].t-lkCache[b].t).slice(0,keys.length-5000).forEach(k=>delete lkCache[k]);
     DB.set('lookups',lkCache)}
+  return d;
+}
+async function doLookup(c){
+  const hit=lkCache[c];
+  if(hit){applyLk({...hit,cached:true});return}
+  if(!lkReady())return;
+  lk={call:c,pending:true};showLk();
+  const d=await fetchLk(c);
+  if(val('call')!==c||!d)return;
   applyLk({...d,call:c});
 }
+/* Past QSOs saved with only a state (or nothing) as QTH get "City, ST" from a lookup.
+   A different state is left alone: the station was operating away from home. */
+async function fixQth(){
+  const btn=$('fixQthBtn'),msg=$('fixQthMsg');
+  if(!lkReady()){msg.textContent='Set up a callsign lookup first (above), then try again.';return}
+  const bare=q=>!String(q.qth||'').trim()||/^[A-Z]{2,3}$/i.test(String(q.qth).trim());
+  const calls=[...new Set(Q.filter(q=>q.call&&bare(q)).map(q=>q.call.split('/').reduce((a,b)=>b.length>a.length?b:a,'')))];
+  if(!calls.length){msg.textContent='Every QSO already has a full QTH.';return}
+  btn.disabled=true;let fixed=0,n=0,noCity=0;
+  try{
+    for(const c of calls){
+      n++;msg.textContent=`Looking up ${c} (${n} of ${calls.length})…`;
+      let d=lkCache[c];if(!d){d=await fetchLk(c);await new Promise(r=>setTimeout(r,250))}
+      if(!d||!d.found)continue;const qth=lkQth(d);
+      if(!d.city&&!d.county){noCity++;continue}
+      for(const q of Q){
+        if(q.call.split('/').reduce((a,b)=>b.length>a.length?b:a,'')!==c||!bare(q))continue;
+        const cur=String(q.qth||'').trim().toUpperCase();
+        if(cur&&cur!==String(d.state||'').toUpperCase())continue;
+        q.qth=qth;if(!q.name&&(d.fullname||d.name))q.name=d.fullname||d.name;if(!q.grid&&d.grid)q.grid=String(d.grid).toUpperCase();
+        for(const k of ['state','county','country','dxcc','cq','itu'])if(!q[k]&&d[k])q[k]=d[k];
+        if(q.up){delete q.up.qrz;delete q.up.clublog}q.mod=Date.now();if(typeof markShare==='function')markShare(q);fixed++;
+      }
+    }
+    save();renderRows();
+    msg.textContent=`Updated ${fixed} QSO${fixed===1?'':'s'}.`+(fixed?' Open Log → Upload… to send them again to QRZ and Club Log.':'')+(noCity?` ${noCity} call${noCity===1?'':'s'} came back without a city${lk&&lk.note?'':' (QRZ needs an XML subscription for full details)'}.`:'');
+  }finally{btn.disabled=false}
+}
+$('fixQthBtn').onclick=fixQth;
 
 /* ---------- entry form ---------- */
 const F=['call','rsts','rstr','freq','band','mode','park','cls','sect','name','qth','grid','date','time','comment'];
@@ -1862,8 +1906,8 @@ function potaUse(s){  // fill New QSO from a POTA spot and tune the radio
   const mhz=+(s.khz/1000).toFixed(4);if(editId)clearForm();
   $('call').value=s.call;$('park').value=s.ref;$('freq').value=String(mhz);$('band').value=bandOf(mhz);
   if([...$('mode').options].some(o=>o.value===s.mode)){$('mode').value=s.mode;$('mode').dispatchEvent(new Event('change'))}
-  const st=(s.where.split(/[,\s]+/)[0]||'').split('-')[1]||'';if(st&&!val('qth'))$('qth').value=st;if(s.grid&&!val('grid'))$('grid').value=String(s.grid).toUpperCase();
   $('freq').dispatchEvent(new Event('change'));$('call').dispatchEvent(new Event('input'));$('call').focus({preventScroll:true});
+  const st=(s.where.split(/[,\s]+/)[0]||'').split('-')[1]||'';lkPut('qth',st,'spot');lkPut('grid',String(s.grid||'').toUpperCase(),'spot');if(lk&&lk.found&&lk.call===s.call)applyLk(lk);
   if(potaRole()==='hunt'){$('ps_call').value=s.call;$('ps_ref').value=s.ref;$('ps_freq').value=s.khz.toFixed(1);$('ps_mode').value=s.mode}
   flash(`${s.call} at ${s.ref}${s.park?' — '+s.park:''}`);
 }

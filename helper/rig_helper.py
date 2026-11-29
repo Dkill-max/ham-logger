@@ -366,6 +366,7 @@ class CallsignLookup:
                 return None, err or "not found"
             first = rec.get("nickname") or (rec.get("fname") or "").split(" ")[0]
             return {
+                "note": "QRZ sent limited data (needs an XML subscription)" if "subscri" in (sess.get("message") or "").lower() else "",
                 "call": rec.get("call", call).upper(),
                 "name": _nice(first),
                 "fullname": _nice(" ".join(x for x in (rec.get("fname"), rec.get("name")) if x)),

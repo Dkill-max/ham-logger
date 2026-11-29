@@ -142,7 +142,8 @@ class CallsignLookup {
       const err = s.error || '';
       if (!s.key || /session|timeout/i.test(err)) return ['session'];
       if (!r.call) return [err || 'not found'];
-      return [null, { call: r.call.toUpperCase(), name: nice(r.nickname || (r.fname || '').split(' ')[0]), fullname: nice([r.fname, r.name].filter(Boolean).join(' ')),
+      const note = /subscri/i.test(s.message || '') ? 'QRZ sent limited data (needs an XML subscription)' : '';
+      return [null, { note, call: r.call.toUpperCase(), name: nice(r.nickname || (r.fname || '').split(' ')[0]), fullname: nice([r.fname, r.name].filter(Boolean).join(' ')),
         city: nice(r.addr2), state: (r.state || '').toUpperCase(), county: nice(r.county), country: r.country || '', grid: r.grid || '', dxcc: r.dxcc || '',
         cq: r.cqzone || '', itu: r.ituzone || '', lat: r.lat || '', lon: r.lon || '' }];
     }
