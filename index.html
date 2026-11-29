@@ -157,7 +157,7 @@ input.fromrig{border-color:var(--ok)}.lk{margin:0 0 10px;padding:8px 10px;border
 #pTabs thead th{position:sticky;top:0;z-index:1;background:var(--bg);box-shadow:inset 0 -1px var(--rule)}
 #pane-dx .dxgrid{height:100%}.dxmain{display:flex;flex-direction:column;min-height:0;overflow:auto}.dxmain>*{flex:none}.dxmain>.scroll{flex:1 1 auto;min-height:150px;overflow:auto}
 .dxcon pre{max-height:150px}.bstrip{display:flex;flex-direction:column;min-height:0}.bsbody{flex:1 1 auto;height:auto!important;min-height:200px}
-#mapSec .mapwrap{aspect-ratio:auto;max-height:none;height:var(--mapH)}
+#mapSec .mapwrap{aspect-ratio:auto;max-height:none;height:var(--mapH);margin:0 auto;max-width:100%}
 @media(max-width:760px){#pane-dx .dxgrid{height:auto}.bsbody{height:320px!important;flex:none}}
 .pota-only{display:none}body[data-mode=pota] .ptabs .pota-only{display:inline-block}
 body[data-mode=pota][data-pota=hunt] .f-act{display:none!important}
@@ -444,6 +444,7 @@ html.scaled .pfsec{max-width:none;width:calc(100% - 48px)}html.scaled .ptabsec{p
     <select id="mapMode" aria-label="Mode"><option value="">All modes</option></select>
     <select id="mapView" aria-label="Map view"><option value="world">World</option><option value="az">From my station</option></select>
     <label class="chk"><input type="checkbox" id="mapLines" checked> Paths</label>
+    <label class="chk"><input type="checkbox" id="mapGridOn"> Grid squares</label>
     <label class="chk"><input type="checkbox" id="mapNight" checked> Gray line</label>
     <label class="chk dk"><input type="checkbox" id="mapSpots" checked> Spots</label>
   </div>
@@ -2016,7 +2017,7 @@ function sizePanes(){
   else h=Math.round(viewH-cssTop(el)-tabsH-16);
   h=Math.max(narrow?380:360,h);
   el.style.setProperty('--paneH',h+'px');el.style.setProperty('--mapH',Math.max(200,h-84)+'px');
-  if(curPane==='dx')bsRender();if(curPane==='map')queueMap();
+  if(curPane==='dx')bsRender();if(curPane==='map'){fitMapBox();queueMap()}
 
 }
 let spQ=false;const sizeSoon=()=>{if(spQ)return;spQ=true;requestAnimationFrame(()=>{spQ=false;sizePanes()})};
@@ -2089,8 +2090,14 @@ function mapList(){
   return Q.filter(q=>(sc==='all'||(sc==='today'&&q.date===today)||(sc==='act'&&q.logmode==='pota'&&q.mypark===S.mypark&&q.date===today)||(sc==='fd'&&evOf(q)===fdEvent()))&&(!b||q.band===b)&&(!m||q.mode===m));
 }
 function fillSel(id,vals,label){const el=$(id),cur=el.value;el.innerHTML=`<option value="">${label}</option>`+vals.map(v=>`<option>${esc(v)}</option>`).join('');el.value=vals.includes(cur)?cur:''}
+function fitMapBox(){
+  const w=$('mapWrap'),box=$('mapSec');if(!w||!box)return;
+  const bar=box.querySelector('.mapbar'),cs=getComputedStyle(box),avail=box.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight),maxH=box.clientHeight-parseFloat(cs.paddingTop)-parseFloat(cs.paddingBottom)-(bar?bar.offsetHeight:50)-6;
+  const ratio=2,h=Math.max(160,Math.min(maxH,avail/ratio));
+  w.style.height=Math.round(h)+'px';w.style.width=Math.round(h*ratio)+'px';
+}
 function gridLayer(){  // Maidenhead fields and squares when zoomed in (world view)
-  const g=$('mapGrid');if(!g)return;if(S.mapView==='az'||vb.w>150){g.innerHTML='';return}
+  const g=$('mapGrid');if(!g)return;if(S.mapView==='az'||!$('mapGridOn').checked||vb.w>150){g.innerHTML='';return}
   const sq=vb.w<=36,sx=sq?2:20,sy=sq?1:10,fs=sq?Math.min(.24,vb.w/60).toFixed(3):Math.min(2.4,vb.w/45).toFixed(3);let p='',t='';
   const X0=Math.max(0,vb.x-vb.w/2),X1=Math.min(MAPW,vb.x+vb.w*1.5),x0=Math.floor(X0/sx)*sx,y0=Math.floor(vb.y/sy)*sy;
   for(let x=x0;x<=X1;x+=sx)p+=`M${x} ${vb.y}V${vb.y+vb.h}`;for(let y=y0;y<=vb.y+vb.h;y+=sy)p+=`M${X0} ${y}H${X1}`;
@@ -2118,8 +2125,8 @@ function drawMap(){
     base=G.cache[key];
   }else{
     P=(lat,lon)=>[lon+180,90-lat];
-    if(!G.cache.world){const grat=[];for(let x=30;x<MAPW;x+=30)grat.push(`M${x} 0V180`);for(let y=30;y<MAPH;y+=30)grat.push(`M0 ${y}H360`);
-      G.cache.world=`<rect class="sea" x="-60" width="480" height="180"/><path class="grat" d="${grat.join('')}"/><path class="land" d="${G.land.map(worldRing).join('')}"/><path class="bord" d="${worldLines(G.bord)}"/><path class="st" d="${worldLines(G.st)}"/>`}
+    if(!G.cache.world){
+      G.cache.world=`<rect class="sea" width="360" height="180"/><path class="land" d="${G.land.map(worldRing).join('')}"/><path class="bord" d="${worldLines(G.bord)}"/><path class="st" d="${worldLines(G.st)}"/>`}
     base=G.cache.world;
   }
   mapProj=P;
@@ -2137,7 +2144,9 @@ function drawMap(){
   const hp=home?P(home[0],home[1]):null;
   const hm=hp?`<circle class="home" cx="${f2(hp[0])}" cy="${f2(hp[1])}" r="${(4.2*vb.w/MAPW).toFixed(3)}"><title>${esc(S.call)} ${esc(S.grid)}</title></circle>`:'';
   $('mapWrap').classList.toggle('az',az&&!!home);
-  $('map').innerHTML=`${base}${night}<g id="mapGrid"></g>${paths}${spots}${dots}${hm}`;
+  const clip=az&&home?'<clipPath id="mclip"><circle cx="180" cy="90" r="'+AZR+'"/></clipPath>':'<clipPath id="mclip"><rect width="360" height="180"/></clipPath>';
+  $('map').innerHTML=`<defs>${clip}</defs><g clip-path="url(#mclip)">${base}${night}<g id="mapGrid"></g>${paths}</g>${spots}${dots}${hm}`;
+  fitMapBox();
   setVB();
   $('mapCount').textContent=`${list.length-noLoc} of ${list.length} QSOs placed`+(noLoc?` · ${noLoc} without grid`:'')+(az&&!home?' · set My grid for the station view':'');
   const used=[...new Set(list.map(q=>q.band))].filter(Boolean);
@@ -2179,6 +2188,7 @@ window.addEventListener('pointermove',e=>{if(!mapDrag.on)return;const dx=e.clien
   mapDrag.moved=true;$('mapWrap').classList.add('drag');tip.hidden=true;const s=toMap(e)[2];vb.x-=dx/s;vb.y-=dy/s;mapDrag.x=e.clientX;mapDrag.y=e.clientY;setVB()});
 window.addEventListener('pointerup',()=>{mapDrag.on=false;$('mapWrap').classList.remove('drag');setTimeout(()=>mapDrag.moved=false,0)});
 ['mapScope','mapBand','mapMode','mapLines','mapNight','mapSpots'].forEach(id=>$(id).onchange=drawMap);
+$('mapGridOn').checked=!!S.mapGrid;$('mapGridOn').onchange=()=>{S.mapGrid=$('mapGridOn').checked;save();gridLayer()};
 $('mapView').onchange=()=>{S.mapView=$('mapView').value;save();vb={x:0,y:0,w:MAPW,h:MAPH};drawMap()};
 $('s_grid').addEventListener('input',queueMap);
 
