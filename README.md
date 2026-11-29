@@ -18,6 +18,13 @@ An offline ham radio logger that runs in any modern browser — Linux, Windows, 
   - exports: Field Day-only ADIF, Cabrillo 3.0, dupe sheet and a summary for the ARRL web app
   - combine stations: merge other computers' logs, or share live over the site network (desktop program)
   - the desktop program checks ARRL's rules page and warns when ARRL publishes a new revision
+- **Contest** — every contest in the ADIF contest list (239), searchable by name. The list and the rules live in `rules/contests.json`, so they update from GitHub without a new release:
+  - full rules (★) for Sweepstakes CW/SSB, CQ WW CW/SSB, CQ WPX CW/SSB, ARRL DX CW/SSB, NAQP CW/SSB/RTTY, Florida QSO Party, Winter Field Day, ARRL 10 Meter, ARRL RTTY Roundup and IARU HF: the exchange fields for that contest, exchange checks, dupes by the contest's own rule, and a live claimed score with multipliers, rate and band/mode table
+  - every other contest gets a matching exchange template (serial, state/county, zone, grid, name…) with dupe checking; the sponsor calculates the score from the Cabrillo log
+  - country, zone and WPX prefix lookups from the AD1C country files (`rules/cty.json`)
+  - automatic serial numbers per station, zone prefill from the callsign
+  - exports: contest ADIF (CONTEST_ID, STX/SRX strings) and Cabrillo 3.0 with the correct category header and claimed score
+  - multi-op: merge other stations' logs, or share live over the network like Field Day (desktop program)
 
 ## Features
 

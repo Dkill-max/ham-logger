@@ -292,7 +292,7 @@ class Uploader {
 
 /* ---------------------------------------------------------------- rule packs (Field Day, contests) */
 const RULES_RAW = process.env.NEM_RULES_BASE || 'https://raw.githubusercontent.com/Dkill-max/ham-logger/main/rules/';
-const RULE_FILES = ['arrl-fd.json'];
+const RULE_FILES = ['arrl-fd.json', 'contests.json', 'cty.json'];
 
 /* ---------------------------------------------------------------- live log sharing (Field Day / contests) */
 class ShareHub {
@@ -390,9 +390,10 @@ class Engine {
         if (!r.ok) continue;
         const txt = await r.text(), pack = JSON.parse(txt);
         let bundled = {}; try { bundled = JSON.parse(fs.readFileSync(path.join(this.webDir, 'rules', f), 'utf8')); } catch (_) {}
-        if ((pack.packVersion || 0) >= (bundled.packVersion || 0) && pack.id) {
+        const ver = p => String(p.packVersion || p.version || 0);
+        if (ver(pack).localeCompare(ver(bundled), undefined, { numeric: true }) >= 0 && (pack.id || pack.contests || pack.entities)) {
           fs.mkdirSync(path.dirname(this.rulesCache(f)), { recursive: true }); fs.writeFileSync(this.rulesCache(f), txt);
-          this.log(`rules ${f}: version ${pack.packVersion} (${pack.revised})`);
+          this.log(`rules ${f}: version ${ver(pack)}`);
         }
       } catch (e) { /* offline: keep what we have */ }
     }

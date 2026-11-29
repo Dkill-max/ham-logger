@@ -1,0 +1,2509 @@
+{
+ "packVersion": 1,
+ "updated": "2026-11-29",
+ "source": "Contest list: ADIF 3.1 Contest_ID enumeration (via tcadif, MIT). Rule packs written from each sponsor's published rules.",
+ "contests": [
+  {
+   "id": "070-160M-SPRINT",
+   "name": "PODXS Great Pumpkin Sprint"
+  },
+  {
+   "id": "070-3-DAY",
+   "name": "PODXS Three Day Weekend"
+  },
+  {
+   "id": "070-31-FLAVORS",
+   "name": "PODXS 31 Flavors"
+  },
+  {
+   "id": "070-40M-SPRINT",
+   "name": "PODXS 40m Firecracker Sprint"
+  },
+  {
+   "id": "070-80M-SPRINT",
+   "name": "PODXS 80m Jay Hudak Memorial Sprint"
+  },
+  {
+   "id": "070-PSKFEST",
+   "name": "PODXS PSKFest"
+  },
+  {
+   "id": "070-ST-PATS-DAY",
+   "name": "PODXS St. Patricks Day"
+  },
+  {
+   "id": "070-VALENTINE-SPRINT",
+   "name": "PODXS Valentine Sprint"
+  },
+  {
+   "id": "10-RTTY",
+   "name": "Ten-Meter RTTY Contest (2011 onwards)"
+  },
+  {
+   "id": "1010-OPEN-SEASON",
+   "name": "Open Season Ten Meter QSO Party"
+  },
+  {
+   "id": "7QP",
+   "name": "7th-Area QSO Party"
+  },
+  {
+   "id": "AL-QSO-PARTY",
+   "name": "Alabama QSO Party"
+  },
+  {
+   "id": "ALL-ASIAN-DX-CW",
+   "name": "JARL All Asian DX Contest (CW)"
+  },
+  {
+   "id": "ALL-ASIAN-DX-PHONE",
+   "name": "JARL All Asian DX Contest (PHONE)"
+  },
+  {
+   "id": "ANARTS-RTTY",
+   "name": "ANARTS WW RTTY"
+  },
+  {
+   "id": "ANATOLIAN-RTTY",
+   "name": "Anatolian WW RTTY"
+  },
+  {
+   "id": "AP-SPRINT",
+   "name": "Asia - Pacific Sprint"
+  },
+  {
+   "id": "AR-QSO-PARTY",
+   "name": "Arkansas QSO Party"
+  },
+  {
+   "id": "ARI-DX",
+   "name": "ARI DX Contest"
+  },
+  {
+   "id": "ARI-EME",
+   "name": "ARI Italian EME Trophy"
+  },
+  {
+   "id": "ARI-IAC-13CM",
+   "name": "ARI Italian Activity Contest (13cm+)"
+  },
+  {
+   "id": "ARI-IAC-23CM",
+   "name": "ARI Italian Activity Contest (23cm)"
+  },
+  {
+   "id": "ARI-IAC-6M",
+   "name": "ARI Italian Activity Contest (6m)"
+  },
+  {
+   "id": "ARI-IAC-UHF",
+   "name": "ARI Italian Activity Contest (UHF)"
+  },
+  {
+   "id": "ARI-IAC-VHF",
+   "name": "ARI Italian Activity Contest (VHF)"
+  },
+  {
+   "id": "ARRL-10",
+   "name": "ARRL 10 Meter Contest"
+  },
+  {
+   "id": "ARRL-10-GHZ",
+   "name": "ARRL 10 GHz and Up Contest"
+  },
+  {
+   "id": "ARRL-160",
+   "name": "ARRL 160 Meter Contest"
+  },
+  {
+   "id": "ARRL-222",
+   "name": "ARRL 222 MHz and Up Distance Contest"
+  },
+  {
+   "id": "ARRL-DIGI",
+   "name": "ARRL International Digital Contest"
+  },
+  {
+   "id": "ARRL-DX-CW",
+   "name": "ARRL International DX Contest (CW)"
+  },
+  {
+   "id": "ARRL-DX-SSB",
+   "name": "ARRL International DX Contest (Phone)"
+  },
+  {
+   "id": "ARRL-EME",
+   "name": "ARRL EME contest"
+  },
+  {
+   "id": "ARRL-FIELD-DAY",
+   "name": "ARRL Field Day"
+  },
+  {
+   "id": "ARRL-RR-CW",
+   "name": "ARRL Rookie Roundup (CW)"
+  },
+  {
+   "id": "ARRL-RR-RTTY",
+   "name": "ARRL Rookie Roundup (RTTY)"
+  },
+  {
+   "id": "ARRL-RR-SSB",
+   "name": "ARRL Rookie Roundup (Phone)"
+  },
+  {
+   "id": "ARRL-RTTY",
+   "name": "ARRL RTTY Round-Up"
+  },
+  {
+   "id": "ARRL-SCR",
+   "name": "ARRL School Club Roundup"
+  },
+  {
+   "id": "ARRL-SS-CW",
+   "name": "ARRL November Sweepstakes (CW)"
+  },
+  {
+   "id": "ARRL-SS-SSB",
+   "name": "ARRL November Sweepstakes (Phone)"
+  },
+  {
+   "id": "ARRL-UHF-AUG",
+   "name": "ARRL August UHF Contest"
+  },
+  {
+   "id": "ARRL-VHF-JAN",
+   "name": "ARRL January VHF Sweepstakes"
+  },
+  {
+   "id": "ARRL-VHF-JUN",
+   "name": "ARRL June VHF QSO Party"
+  },
+  {
+   "id": "ARRL-VHF-SEP",
+   "name": "ARRL September VHF QSO Party"
+  },
+  {
+   "id": "AZ-QSO-PARTY",
+   "name": "Arizona QSO Party"
+  },
+  {
+   "id": "BANGGAI-DX",
+   "name": "ORARI Banggai DX Contest"
+  },
+  {
+   "id": "BARTG-RTTY",
+   "name": "BARTG Spring RTTY Contest"
+  },
+  {
+   "id": "BARTG-SPRINT",
+   "name": "BARTG Sprint Contest"
+  },
+  {
+   "id": "BC-QSO-PARTY",
+   "name": "British Columbia QSO Party"
+  },
+  {
+   "id": "BEKASI-MERDEKA-CONTEST",
+   "name": "ORARI Bekasi Merdeka Contest"
+  },
+  {
+   "id": "CA-QSO-PARTY",
+   "name": "California QSO Party"
+  },
+  {
+   "id": "CIS-DX",
+   "name": "CIS DX Contest"
+  },
+  {
+   "id": "CO-QSO-PARTY",
+   "name": "Colorado QSO Party"
+  },
+  {
+   "id": "CQ-160-CW",
+   "name": "CQ WW 160 Meter DX Contest (CW)"
+  },
+  {
+   "id": "CQ-160-SSB",
+   "name": "CQ WW 160 Meter DX Contest (SSB)"
+  },
+  {
+   "id": "CQ-M",
+   "name": "CQ-M International DX Contest"
+  },
+  {
+   "id": "CQ-VHF",
+   "name": "CQ World-Wide VHF Contest"
+  },
+  {
+   "id": "CQ-WPX-CW",
+   "name": "CQ WW WPX Contest (CW)"
+  },
+  {
+   "id": "CQ-WPX-RTTY",
+   "name": "CQ/RJ WW RTTY WPX Contest"
+  },
+  {
+   "id": "CQ-WPX-SSB",
+   "name": "CQ WW WPX Contest (SSB)"
+  },
+  {
+   "id": "CQ-WW-CW",
+   "name": "CQ WW DX Contest (CW)"
+  },
+  {
+   "id": "CQ-WW-RTTY",
+   "name": "CQ/RJ WW RTTY DX Contest"
+  },
+  {
+   "id": "CQ-WW-SSB",
+   "name": "CQ WW DX Contest (SSB)"
+  },
+  {
+   "id": "CT-QSO-PARTY",
+   "name": "Connecticut QSO Party"
+  },
+  {
+   "id": "CVA-DX-CW",
+   "name": "Concurso Verde e Amarelo DX CW Contest"
+  },
+  {
+   "id": "CVA-DX-SSB",
+   "name": "Concurso Verde e Amarelo DX CW Contest"
+  },
+  {
+   "id": "CWOPS-CW-OPEN",
+   "name": "CWops CW Open Competition"
+  },
+  {
+   "id": "CWOPS-CWT",
+   "name": "CWops Mini-CWT Test"
+  },
+  {
+   "id": "DARC-10",
+   "name": "DARC 10m Contest"
+  },
+  {
+   "id": "DARC-CWA",
+   "name": "DARC CW Trainee Contest"
+  },
+  {
+   "id": "DARC-FT4",
+   "name": "DARC FT4 Contest"
+  },
+  {
+   "id": "DARC-HELL",
+   "name": "DARC Hell Contest"
+  },
+  {
+   "id": "DARC-MICROWAVE",
+   "name": "DARC Microwave Contest"
+  },
+  {
+   "id": "DARC-TRAINEE",
+   "name": "DARC Trainee Contest"
+  },
+  {
+   "id": "DARC-UKW-FIELD-DAY",
+   "name": "DARC UKW Summer Contest"
+  },
+  {
+   "id": "DARC-UKW-SPRING",
+   "name": "DARC UKW Spring Contest"
+  },
+  {
+   "id": "DARC-VHF-UHF-MICROWAVE",
+   "name": "DARC VHF-, UHF-, Microwave Contest (May)"
+  },
+  {
+   "id": "DARC-WAEDC-CW",
+   "name": "WAE DX Contest (CW)"
+  },
+  {
+   "id": "DARC-WAEDC-RTTY",
+   "name": "WAE DX Contest (RTTY)"
+  },
+  {
+   "id": "DARC-WAEDC-SSB",
+   "name": "WAE DX Contest (SSB)"
+  },
+  {
+   "id": "DARC-WAG",
+   "name": "DARC Worked All Germany"
+  },
+  {
+   "id": "DE-QSO-PARTY",
+   "name": "Delaware QSO Party"
+  },
+  {
+   "id": "DL-DX-RTTY",
+   "name": "DL-DX RTTY Contest"
+  },
+  {
+   "id": "DMC-RTTY",
+   "name": "DMC RTTY Contest"
+  },
+  {
+   "id": "EA-CNCW",
+   "name": "Concurso Nacional de Telegraf\u00eda"
+  },
+  {
+   "id": "EA-DME",
+   "name": "Municipios Espa\u00f1oles"
+  },
+  {
+   "id": "EA-MAJESTAD-CW",
+   "name": "His Majesty The King of Spain CW Contest (2022 and later)"
+  },
+  {
+   "id": "EA-MAJESTAD-SSB",
+   "name": "His Majesty The King of Spain SSB Contest (2022 and later)"
+  },
+  {
+   "id": "EA-PSK63",
+   "name": "EA PSK63"
+  },
+  {
+   "id": "EA-SMRE-CW",
+   "name": "Su Majestad El Rey de Espa\u00f1a - CW (2021 and earlier)"
+  },
+  {
+   "id": "EA-SMRE-SSB",
+   "name": "Su Majestad El Rey de Espa\u00f1a - SSB (2021 and earlier)"
+  },
+  {
+   "id": "EA-VHF-ATLANTIC",
+   "name": "Atl\u00e1ntico V-UHF"
+  },
+  {
+   "id": "EA-VHF-COM",
+   "name": "Combinado de V-UHF"
+  },
+  {
+   "id": "EA-VHF-COSTA-SOL",
+   "name": "Costa del Sol V-UHF"
+  },
+  {
+   "id": "EA-VHF-EA",
+   "name": "Nacional VHF"
+  },
+  {
+   "id": "EA-VHF-EA1RCS",
+   "name": "Segovia EA1RCS V-UHF"
+  },
+  {
+   "id": "EA-VHF-QSL",
+   "name": "QSL V-UHF & 50MHz"
+  },
+  {
+   "id": "EA-VHF-SADURNI",
+   "name": "Sant Sadurni V-UHF"
+  },
+  {
+   "id": "EA-WW-RTTY",
+   "name": "Uni\u00f3n de Radioaficionados Espa\u00f1oles RTTY Contest"
+  },
+  {
+   "id": "EASTER",
+   "name": "DARC Easter Contest"
+  },
+  {
+   "id": "EPC-PSK63",
+   "name": "PSK63 QSO Party"
+  },
+  {
+   "id": "EU-HF",
+   "name": "EU HF Championship"
+  },
+  {
+   "id": "EU-PSK-DX",
+   "name": "EU PSK DX Contest"
+  },
+  {
+   "id": "EUCW160M",
+   "name": "European CW Association 160m CW Party"
+  },
+  {
+   "id": "FL-QSO-PARTY",
+   "name": "Florida QSO Party"
+  },
+  {
+   "id": "GA-QSO-PARTY",
+   "name": "Georgia QSO Party"
+  },
+  {
+   "id": "HA-DX",
+   "name": "Hungarian DX Contest"
+  },
+  {
+   "id": "HELVETIA",
+   "name": "Helvetia Contest"
+  },
+  {
+   "id": "HI-QSO-PARTY",
+   "name": "Hawaiian QSO Party"
+  },
+  {
+   "id": "HOLYLAND",
+   "name": "IARC Holyland Contest"
+  },
+  {
+   "id": "IA-QSO-PARTY",
+   "name": "Iowa QSO Party"
+  },
+  {
+   "id": "IARU-FIELD-DAY",
+   "name": "DARC IARU Region 1 Field Day"
+  },
+  {
+   "id": "IARU-HF",
+   "name": "IARU HF World Championship"
+  },
+  {
+   "id": "ICWC-MST",
+   "name": "ICWC Medium Speed Test"
+  },
+  {
+   "id": "ID-QSO-PARTY",
+   "name": "Idaho QSO Party"
+  },
+  {
+   "id": "IN-QSO-PARTY",
+   "name": "Indiana QSO Party"
+  },
+  {
+   "id": "JARTS-WW-RTTY",
+   "name": "JARTS WW RTTY"
+  },
+  {
+   "id": "JIDX-CW",
+   "name": "Japan International DX Contest (CW)"
+  },
+  {
+   "id": "JIDX-SSB",
+   "name": "Japan International DX Contest (SSB)"
+  },
+  {
+   "id": "JT-DX-RTTY",
+   "name": "Mongolian RTTY DX Contest"
+  },
+  {
+   "id": "K1USN-SSO",
+   "name": "K1USN Slow Speed Open"
+  },
+  {
+   "id": "K1USN-SST",
+   "name": "K1USN Slow Speed Test"
+  },
+  {
+   "id": "KS-QSO-PARTY",
+   "name": "Kansas QSO Party"
+  },
+  {
+   "id": "KY-QSO-PARTY",
+   "name": "Kentucky QSO Party"
+  },
+  {
+   "id": "LA-QSO-PARTY",
+   "name": "Louisiana QSO Party"
+  },
+  {
+   "id": "LDC-RTTY",
+   "name": "DRCG Long Distance Contest (RTTY)"
+  },
+  {
+   "id": "MAR-QSO-PARTY",
+   "name": "Maritimes QSO Party"
+  },
+  {
+   "id": "MD-QSO-PARTY",
+   "name": "Maryland QSO Party"
+  },
+  {
+   "id": "ME-QSO-PARTY",
+   "name": "Maine QSO Party"
+  },
+  {
+   "id": "MI-QSO-PARTY",
+   "name": "Michigan QSO Party"
+  },
+  {
+   "id": "MIDATLANTIC-QSO-PARTY",
+   "name": "Mid-Atlantic QSO Party"
+  },
+  {
+   "id": "MN-QSO-PARTY",
+   "name": "Minnesota QSO Party"
+  },
+  {
+   "id": "MO-QSO-PARTY",
+   "name": "Missouri QSO Party"
+  },
+  {
+   "id": "MS-QSO-PARTY",
+   "name": "Mississippi QSO Party"
+  },
+  {
+   "id": "MT-QSO-PARTY",
+   "name": "Montana QSO Party"
+  },
+  {
+   "id": "NA-SPRINT-CW",
+   "name": "North America Sprint (CW)"
+  },
+  {
+   "id": "NA-SPRINT-RTTY",
+   "name": "North America Sprint (RTTY)"
+  },
+  {
+   "id": "NA-SPRINT-SSB",
+   "name": "North America Sprint (Phone)"
+  },
+  {
+   "id": "NAQP-CW",
+   "name": "North America QSO Party (CW)"
+  },
+  {
+   "id": "NAQP-RTTY",
+   "name": "North America QSO Party (RTTY)"
+  },
+  {
+   "id": "NAQP-SSB",
+   "name": "North America QSO Party (Phone)"
+  },
+  {
+   "id": "NAVAL",
+   "name": "International Naval Contest (INC)"
+  },
+  {
+   "id": "NC-QSO-PARTY",
+   "name": "North Carolina QSO Party"
+  },
+  {
+   "id": "ND-QSO-PARTY",
+   "name": "North Dakota QSO Party"
+  },
+  {
+   "id": "NE-QSO-PARTY",
+   "name": "Nebraska QSO Party"
+  },
+  {
+   "id": "NEQP",
+   "name": "New England QSO Party"
+  },
+  {
+   "id": "NH-QSO-PARTY",
+   "name": "New Hampshire QSO Party"
+  },
+  {
+   "id": "NJ-QSO-PARTY",
+   "name": "New Jersey QSO Party"
+  },
+  {
+   "id": "NM-QSO-PARTY",
+   "name": "New Mexico QSO Party"
+  },
+  {
+   "id": "NRAU-BALTIC-CW",
+   "name": "NRAU-Baltic Contest (CW)"
+  },
+  {
+   "id": "NRAU-BALTIC-SSB",
+   "name": "NRAU-Baltic Contest (SSB)"
+  },
+  {
+   "id": "NV-QSO-PARTY",
+   "name": "Nevada QSO Party"
+  },
+  {
+   "id": "NY-QSO-PARTY",
+   "name": "New York QSO Party"
+  },
+  {
+   "id": "OCEANIA-DX-CW",
+   "name": "Oceania DX Contest (CW)"
+  },
+  {
+   "id": "OCEANIA-DX-SSB",
+   "name": "Oceania DX Contest (SSB)"
+  },
+  {
+   "id": "OH-QSO-PARTY",
+   "name": "Ohio QSO Party"
+  },
+  {
+   "id": "OK-DX-RTTY",
+   "name": "Czech Radio Club OK DX Contest"
+  },
+  {
+   "id": "OK-OM-DX",
+   "name": "Czech Radio Club OK-OM DX Contest"
+  },
+  {
+   "id": "OK-QSO-PARTY",
+   "name": "Oklahoma QSO Party"
+  },
+  {
+   "id": "OMISS-QSO-PARTY",
+   "name": "Old Man International Sideband Society QSO Party"
+  },
+  {
+   "id": "ON-QSO-PARTY",
+   "name": "Ontario QSO Party"
+  },
+  {
+   "id": "OR-QSO-PARTY",
+   "name": "Oregon QSO Party"
+  },
+  {
+   "id": "ORARI-DX",
+   "name": "ORARI DX Contest"
+  },
+  {
+   "id": "PA-QSO-PARTY",
+   "name": "Pennsylvania QSO Party"
+  },
+  {
+   "id": "PACC",
+   "name": "Dutch PACC Contest"
+  },
+  {
+   "id": "PCC",
+   "name": "PCCPro CW Contest"
+  },
+  {
+   "id": "PSK-DEATHMATCH",
+   "name": "MDXA PSK DeathMatch (2005-2010)"
+  },
+  {
+   "id": "QC-QSO-PARTY",
+   "name": "Quebec QSO Party"
+  },
+  {
+   "id": "RAC-CANADA-DAY",
+   "name": "RAC Canada Day Contest"
+  },
+  {
+   "id": "RAC-CANADA-WINTER",
+   "name": "RAC Canada Winter Contest"
+  },
+  {
+   "id": "RDAC",
+   "name": "Russian District Award Contest"
+  },
+  {
+   "id": "RDXC",
+   "name": "Russian DX Contest"
+  },
+  {
+   "id": "REF-160M",
+   "name": "Reseau des Emetteurs Francais 160m Contest"
+  },
+  {
+   "id": "REF-CW",
+   "name": "Reseau des Emetteurs Francais Contest (CW)"
+  },
+  {
+   "id": "REF-SSB",
+   "name": "Reseau des Emetteurs Francais Contest (SSB)"
+  },
+  {
+   "id": "REP-PORTUGAL-DAY-HF",
+   "name": "Rede dos Emissores Portugueses Portugal Day HF Contest"
+  },
+  {
+   "id": "RI-QSO-PARTY",
+   "name": "Rhode Island QSO Party"
+  },
+  {
+   "id": "RSGB-160",
+   "name": "1.8MHz Contest"
+  },
+  {
+   "id": "RSGB-80M-CC",
+   "name": "80m Club Championships"
+  },
+  {
+   "id": "RSGB-AFS-CW",
+   "name": "Affiliated Societies Team Contest (CW)"
+  },
+  {
+   "id": "RSGB-AFS-SSB",
+   "name": "Affiliated Societies Team Contest (SSB)"
+  },
+  {
+   "id": "RSGB-CLUB-CALLS",
+   "name": "Club Calls"
+  },
+  {
+   "id": "RSGB-COMMONWEALTH",
+   "name": "Commonwealth Contest"
+  },
+  {
+   "id": "RSGB-IOTA",
+   "name": "IOTA Contest"
+  },
+  {
+   "id": "RSGB-LOW-POWER",
+   "name": "Low Power Field Day"
+  },
+  {
+   "id": "RSGB-NFD",
+   "name": "National Field Day"
+  },
+  {
+   "id": "RSGB-ROPOCO",
+   "name": "RoPoCo"
+  },
+  {
+   "id": "RSGB-SSB-FD",
+   "name": "SSB Field Day"
+  },
+  {
+   "id": "RUSSIAN-RTTY",
+   "name": "Russian Radio RTTY Worldwide Contest"
+  },
+  {
+   "id": "SAC-CW",
+   "name": "Scandinavian Activity Contest (CW)"
+  },
+  {
+   "id": "SAC-SSB",
+   "name": "Scandinavian Activity Contest (SSB)"
+  },
+  {
+   "id": "SARTG-RTTY",
+   "name": "SARTG WW RTTY"
+  },
+  {
+   "id": "SC-QSO-PARTY",
+   "name": "South Carolina QSO Party"
+  },
+  {
+   "id": "SCC-RTTY",
+   "name": "SCC RTTY Championship"
+  },
+  {
+   "id": "SD-QSO-PARTY",
+   "name": "South Dakota QSO Party"
+  },
+  {
+   "id": "SKCC-SKS",
+   "name": "SKCC Straight Key Sprint"
+  },
+  {
+   "id": "SKCC-SKSA",
+   "name": "SKCC Straight Key Sprint Asia"
+  },
+  {
+   "id": "SKCC-SKSE",
+   "name": "SKCC Straight Key Sprint Europe"
+  },
+  {
+   "id": "SKCC-WES",
+   "name": "SKCC Weekend Sprintathon"
+  },
+  {
+   "id": "SMP-AUG",
+   "name": "SSA Portabeltest"
+  },
+  {
+   "id": "SMP-MAY",
+   "name": "SSA Portabeltest"
+  },
+  {
+   "id": "SP-DX-RTTY",
+   "name": "PRC SPDX Contest (RTTY)"
+  },
+  {
+   "id": "SPAR-WINTER-FD",
+   "name": "SPAR Winter Field Day(2016 and earlier)"
+  },
+  {
+   "id": "SR-MARATHON",
+   "name": "Scottish-Russian Marathon"
+  },
+  {
+   "id": "STEW-PERRY",
+   "name": "Stew Perry Topband Distance Challenge"
+  },
+  {
+   "id": "TARA-GRID-DIP",
+   "name": "TARA Grid Dip PSK-RTTY Shindig"
+  },
+  {
+   "id": "TARA-RTTY",
+   "name": "TARA RTTY M\u00eal\u00e9e"
+  },
+  {
+   "id": "TARA-RUMBLE",
+   "name": "TARA Rumble PSK Contest"
+  },
+  {
+   "id": "TARA-SKIRMISH",
+   "name": "TARA Skirmish Digital Prefix Contest"
+  },
+  {
+   "id": "TEN-RTTY",
+   "name": "Ten-Meter RTTY Contest (before 2011)"
+  },
+  {
+   "id": "TMC-RTTY",
+   "name": "The Makrothen Contest"
+  },
+  {
+   "id": "TN-QSO-PARTY",
+   "name": "Tennessee QSO Party"
+  },
+  {
+   "id": "TX-QSO-PARTY",
+   "name": "Texas QSO Party"
+  },
+  {
+   "id": "UBA-DX-CW",
+   "name": "UBA Contest (CW)"
+  },
+  {
+   "id": "UBA-DX-SSB",
+   "name": "UBA Contest (SSB)"
+  },
+  {
+   "id": "UK-DX-BPSK63",
+   "name": "European PSK Club BPSK63 Contest"
+  },
+  {
+   "id": "UK-DX-RTTY",
+   "name": "UK DX RTTY Contest"
+  },
+  {
+   "id": "UKR-CHAMP-RTTY",
+   "name": "Open Ukraine RTTY Championship"
+  },
+  {
+   "id": "UKSMG-6M-MARATHON",
+   "name": "UKSMG 6m Marathon"
+  },
+  {
+   "id": "UKSMG-SUMMER-ES",
+   "name": "UKSMG Summer Es Contest"
+  },
+  {
+   "id": "US-COUNTIES-QSO",
+   "name": "Mobile Amateur Awards Club"
+  },
+  {
+   "id": "UT-QSO-PARTY",
+   "name": "Utah QSO Party"
+  },
+  {
+   "id": "VA-QSO-PARTY",
+   "name": "Virginia QSO Party"
+  },
+  {
+   "id": "VENEZ-IND-DAY",
+   "name": "RCV Venezuelan Independence Day Contest"
+  },
+  {
+   "id": "VOLTA-RTTY",
+   "name": "Alessandro Volta RTTY DX Contest"
+  },
+  {
+   "id": "VT-QSO-PARTY",
+   "name": "Vermont QSO Party"
+  },
+  {
+   "id": "WA-QSO-PARTY",
+   "name": "Washington QSO Party"
+  },
+  {
+   "id": "WFD",
+   "name": "Winter Field Day (2017 and later)"
+  },
+  {
+   "id": "WI-QSO-PARTY",
+   "name": "Wisconsin QSO Party"
+  },
+  {
+   "id": "WIA-JMMFD",
+   "name": "WIA John Moyle Memorial Field Day"
+  },
+  {
+   "id": "WIA-OCDX",
+   "name": "WIA Oceania DX (OCDX) Contest"
+  },
+  {
+   "id": "WIA-REMEMBRANCE",
+   "name": "WIA Remembrance Day"
+  },
+  {
+   "id": "WV-QSO-PARTY",
+   "name": "West Virginia QSO Party"
+  },
+  {
+   "id": "WW-DIGI",
+   "name": "World Wide Digi DX Contest"
+  },
+  {
+   "id": "WY-QSO-PARTY",
+   "name": "Wyoming QSO Party"
+  },
+  {
+   "id": "XE-INTL-RTTY",
+   "name": "Mexico International Contest (RTTY)"
+  },
+  {
+   "id": "YOHFDX",
+   "name": "YODX HF contest"
+  },
+  {
+   "id": "YUDXC",
+   "name": "YU DX Contest"
+  }
+ ],
+ "packs": {
+  "ARRL-SS-CW": {
+   "name": "ARRL November Sweepstakes (CW)",
+   "sponsor": "ARRL",
+   "rulesUrl": "https://www.arrl.org/sweepstakes",
+   "mode": "CW",
+   "bands": [
+    "160m",
+    "80m",
+    "40m",
+    "20m",
+    "15m",
+    "10m"
+   ],
+   "setup": [
+    {
+     "key": "prec",
+     "label": "Precedence",
+     "type": "prec"
+    },
+    {
+     "key": "check",
+     "label": "Check (year licensed, 2 digits)",
+     "type": "check"
+    },
+    {
+     "key": "sect",
+     "label": "ARRL section",
+     "type": "sect"
+    }
+   ],
+   "sent": [
+    "serial",
+    "prec",
+    "check",
+    "sect"
+   ],
+   "rcvd": [
+    {
+     "key": "serial",
+     "label": "Nr",
+     "type": "serial"
+    },
+    {
+     "key": "prec",
+     "label": "Prec",
+     "type": "prec"
+    },
+    {
+     "key": "check",
+     "label": "Ck",
+     "type": "check"
+    },
+    {
+     "key": "sect",
+     "label": "Section",
+     "type": "sect"
+    }
+   ],
+   "dupe": "once",
+   "points": {
+    "type": "fixed",
+    "all": 2
+   },
+   "mults": [
+    {
+     "name": "Sections",
+     "src": "rcvd:sect",
+     "scope": "once",
+     "list": "sections"
+    }
+   ],
+   "cabrillo": {
+    "sent": [
+     "serial",
+     "prec",
+     "check",
+     "sect"
+    ],
+    "rcvd": [
+     "serial",
+     "prec",
+     "check",
+     "sect"
+    ]
+   },
+   "notes": "Work each station once regardless of band. Single ops may operate 24 of the 30 hours.",
+   "adif": "ARRL-SS-CW",
+   "cab": "ARRL-SS-CW"
+  },
+  "ARRL-SS-SSB": {
+   "name": "ARRL November Sweepstakes (Phone)",
+   "sponsor": "ARRL",
+   "rulesUrl": "https://www.arrl.org/sweepstakes",
+   "mode": "SSB",
+   "bands": [
+    "160m",
+    "80m",
+    "40m",
+    "20m",
+    "15m",
+    "10m"
+   ],
+   "setup": [
+    {
+     "key": "prec",
+     "label": "Precedence",
+     "type": "prec"
+    },
+    {
+     "key": "check",
+     "label": "Check (year licensed, 2 digits)",
+     "type": "check"
+    },
+    {
+     "key": "sect",
+     "label": "ARRL section",
+     "type": "sect"
+    }
+   ],
+   "sent": [
+    "serial",
+    "prec",
+    "check",
+    "sect"
+   ],
+   "rcvd": [
+    {
+     "key": "serial",
+     "label": "Nr",
+     "type": "serial"
+    },
+    {
+     "key": "prec",
+     "label": "Prec",
+     "type": "prec"
+    },
+    {
+     "key": "check",
+     "label": "Ck",
+     "type": "check"
+    },
+    {
+     "key": "sect",
+     "label": "Section",
+     "type": "sect"
+    }
+   ],
+   "dupe": "once",
+   "points": {
+    "type": "fixed",
+    "all": 2
+   },
+   "mults": [
+    {
+     "name": "Sections",
+     "src": "rcvd:sect",
+     "scope": "once",
+     "list": "sections"
+    }
+   ],
+   "cabrillo": {
+    "sent": [
+     "serial",
+     "prec",
+     "check",
+     "sect"
+    ],
+    "rcvd": [
+     "serial",
+     "prec",
+     "check",
+     "sect"
+    ]
+   },
+   "notes": "Work each station once regardless of band. Single ops may operate 24 of the 30 hours.",
+   "adif": "ARRL-SS-SSB",
+   "cab": "ARRL-SS-SSB"
+  },
+  "CQ-WW-CW": {
+   "name": "CQ World Wide DX Contest (CW)",
+   "sponsor": "CQ",
+   "rulesUrl": "https://www.cqww.com/rules.htm",
+   "mode": "CW",
+   "bands": [
+    "160m",
+    "80m",
+    "40m",
+    "20m",
+    "15m",
+    "10m"
+   ],
+   "setup": [
+    {
+     "key": "zone",
+     "label": "My CQ zone",
+     "type": "cqzone",
+     "auto": "mycq"
+    }
+   ],
+   "sent": [
+    "rst",
+    "zone"
+   ],
+   "rcvd": [
+    {
+     "key": "zone",
+     "label": "CQ zone",
+     "type": "cqzone",
+     "prefill": "cq"
+    }
+   ],
+   "dupe": "band",
+   "points": {
+    "type": "cqww"
+   },
+   "mults": [
+    {
+     "name": "Zones",
+     "src": "rcvd:zone",
+     "scope": "band"
+    },
+    {
+     "name": "Countries",
+     "src": "wae",
+     "scope": "band"
+    }
+   ],
+   "cabrillo": {
+    "sent": [
+     "rst",
+     "zone"
+    ],
+    "rcvd": [
+     "rst",
+     "zone"
+    ]
+   },
+   "adif": "CQ-WW-CW",
+   "cab": "CQ-WW-CW"
+  },
+  "CQ-WPX-CW": {
+   "name": "CQ WW WPX Contest (CW)",
+   "sponsor": "CQ",
+   "rulesUrl": "https://www.cqwpx.com/rules.htm",
+   "mode": "CW",
+   "bands": [
+    "160m",
+    "80m",
+    "40m",
+    "20m",
+    "15m",
+    "10m"
+   ],
+   "setup": [],
+   "sent": [
+    "rst",
+    "serial"
+   ],
+   "rcvd": [
+    {
+     "key": "serial",
+     "label": "Nr",
+     "type": "serial"
+    }
+   ],
+   "dupe": "band",
+   "points": {
+    "type": "wpx"
+   },
+   "mults": [
+    {
+     "name": "Prefixes",
+     "src": "wpx",
+     "scope": "once"
+    }
+   ],
+   "cabrillo": {
+    "sent": [
+     "rst",
+     "serial"
+    ],
+    "rcvd": [
+     "rst",
+     "serial"
+    ]
+   },
+   "adif": "CQ-WPX-CW",
+   "cab": "CQ-WPX-CW"
+  },
+  "CQ-WW-SSB": {
+   "name": "CQ World Wide DX Contest (SSB)",
+   "sponsor": "CQ",
+   "rulesUrl": "https://www.cqww.com/rules.htm",
+   "mode": "SSB",
+   "bands": [
+    "160m",
+    "80m",
+    "40m",
+    "20m",
+    "15m",
+    "10m"
+   ],
+   "setup": [
+    {
+     "key": "zone",
+     "label": "My CQ zone",
+     "type": "cqzone",
+     "auto": "mycq"
+    }
+   ],
+   "sent": [
+    "rst",
+    "zone"
+   ],
+   "rcvd": [
+    {
+     "key": "zone",
+     "label": "CQ zone",
+     "type": "cqzone",
+     "prefill": "cq"
+    }
+   ],
+   "dupe": "band",
+   "points": {
+    "type": "cqww"
+   },
+   "mults": [
+    {
+     "name": "Zones",
+     "src": "rcvd:zone",
+     "scope": "band"
+    },
+    {
+     "name": "Countries",
+     "src": "wae",
+     "scope": "band"
+    }
+   ],
+   "cabrillo": {
+    "sent": [
+     "rst",
+     "zone"
+    ],
+    "rcvd": [
+     "rst",
+     "zone"
+    ]
+   },
+   "adif": "CQ-WW-SSB",
+   "cab": "CQ-WW-SSB"
+  },
+  "CQ-WPX-SSB": {
+   "name": "CQ WW WPX Contest (SSB)",
+   "sponsor": "CQ",
+   "rulesUrl": "https://www.cqwpx.com/rules.htm",
+   "mode": "SSB",
+   "bands": [
+    "160m",
+    "80m",
+    "40m",
+    "20m",
+    "15m",
+    "10m"
+   ],
+   "setup": [],
+   "sent": [
+    "rst",
+    "serial"
+   ],
+   "rcvd": [
+    {
+     "key": "serial",
+     "label": "Nr",
+     "type": "serial"
+    }
+   ],
+   "dupe": "band",
+   "points": {
+    "type": "wpx"
+   },
+   "mults": [
+    {
+     "name": "Prefixes",
+     "src": "wpx",
+     "scope": "once"
+    }
+   ],
+   "cabrillo": {
+    "sent": [
+     "rst",
+     "serial"
+    ],
+    "rcvd": [
+     "rst",
+     "serial"
+    ]
+   },
+   "adif": "CQ-WPX-SSB",
+   "cab": "CQ-WPX-SSB"
+  },
+  "ARRL-DX-CW": {
+   "name": "ARRL International DX Contest (CW)",
+   "sponsor": "ARRL",
+   "rulesUrl": "https://www.arrl.org/arrl-dx",
+   "mode": "CW",
+   "bands": [
+    "160m",
+    "80m",
+    "40m",
+    "20m",
+    "15m",
+    "10m"
+   ],
+   "sides": {
+    "wve": {
+     "setup": [
+      {
+       "key": "loc",
+       "label": "My state or province",
+       "type": "stprov"
+      }
+     ],
+     "sent": [
+      "rst",
+      "loc"
+     ],
+     "rcvd": [
+      {
+       "key": "pwr",
+       "label": "Power",
+       "type": "power"
+      }
+     ],
+     "mults": [
+      {
+       "name": "DXCC",
+       "src": "dxcc",
+       "scope": "band",
+       "exclude": [
+        "K",
+        "VE"
+       ]
+      }
+     ],
+     "onlyWork": "dx"
+    },
+    "dx": {
+     "setup": [
+      {
+       "key": "pwr",
+       "label": "My power (number or KW)",
+       "type": "power"
+      }
+     ],
+     "sent": [
+      "rst",
+      "pwr"
+     ],
+     "rcvd": [
+      {
+       "key": "loc",
+       "label": "State/Prov",
+       "type": "stprov"
+      }
+     ],
+     "mults": [
+      {
+       "name": "States/Provinces",
+       "src": "rcvd:loc",
+       "scope": "band",
+       "list": "arrldx"
+      }
+     ],
+     "onlyWork": "wve"
+    }
+   },
+   "dupe": "band",
+   "points": {
+    "type": "fixed",
+    "all": 3
+   },
+   "cabrillo": {
+    "sent": [
+     "rst",
+     "@sentexch"
+    ],
+    "rcvd": [
+     "rst",
+     "@rcvdexch"
+    ]
+   },
+   "notes": "W/VE work DX only; DX work W/VE only. KH6 and KL7 are DX.",
+   "adif": "ARRL-DX-CW",
+   "cab": "ARRL-DX-CW"
+  },
+  "ARRL-DX-SSB": {
+   "name": "ARRL International DX Contest (Phone)",
+   "sponsor": "ARRL",
+   "rulesUrl": "https://www.arrl.org/arrl-dx",
+   "mode": "SSB",
+   "bands": [
+    "160m",
+    "80m",
+    "40m",
+    "20m",
+    "15m",
+    "10m"
+   ],
+   "sides": {
+    "wve": {
+     "setup": [
+      {
+       "key": "loc",
+       "label": "My state or province",
+       "type": "stprov"
+      }
+     ],
+     "sent": [
+      "rst",
+      "loc"
+     ],
+     "rcvd": [
+      {
+       "key": "pwr",
+       "label": "Power",
+       "type": "power"
+      }
+     ],
+     "mults": [
+      {
+       "name": "DXCC",
+       "src": "dxcc",
+       "scope": "band",
+       "exclude": [
+        "K",
+        "VE"
+       ]
+      }
+     ],
+     "onlyWork": "dx"
+    },
+    "dx": {
+     "setup": [
+      {
+       "key": "pwr",
+       "label": "My power (number or KW)",
+       "type": "power"
+      }
+     ],
+     "sent": [
+      "rst",
+      "pwr"
+     ],
+     "rcvd": [
+      {
+       "key": "loc",
+       "label": "State/Prov",
+       "type": "stprov"
+      }
+     ],
+     "mults": [
+      {
+       "name": "States/Provinces",
+       "src": "rcvd:loc",
+       "scope": "band",
+       "list": "arrldx"
+      }
+     ],
+     "onlyWork": "wve"
+    }
+   },
+   "dupe": "band",
+   "points": {
+    "type": "fixed",
+    "all": 3
+   },
+   "cabrillo": {
+    "sent": [
+     "rst",
+     "@sentexch"
+    ],
+    "rcvd": [
+     "rst",
+     "@rcvdexch"
+    ]
+   },
+   "notes": "W/VE work DX only; DX work W/VE only. KH6 and KL7 are DX.",
+   "adif": "ARRL-DX-SSB",
+   "cab": "ARRL-DX-SSB"
+  },
+  "NAQP-CW": {
+   "name": "North American QSO Party (CW)",
+   "sponsor": "NCJ",
+   "rulesUrl": "https://ncjweb.com/naqp/",
+   "mode": "CW",
+   "bands": [
+    "160m",
+    "80m",
+    "40m",
+    "20m",
+    "15m",
+    "10m"
+   ],
+   "setup": [
+    {
+     "key": "name",
+     "label": "My name",
+     "type": "name"
+    },
+    {
+     "key": "loc",
+     "label": "My state/province/NA country",
+     "type": "naloc"
+    }
+   ],
+   "sent": [
+    "name",
+    "loc"
+   ],
+   "rcvd": [
+    {
+     "key": "name",
+     "label": "Name",
+     "type": "name",
+     "prefill": "name"
+    },
+    {
+     "key": "loc",
+     "label": "Location",
+     "type": "naloc",
+     "prefill": "state"
+    }
+   ],
+   "dupe": "band",
+   "points": {
+    "type": "fixed",
+    "all": 1
+   },
+   "mults": [
+    {
+     "name": "Mults",
+     "src": "naqp",
+     "scope": "band"
+    }
+   ],
+   "cabrillo": {
+    "sent": [
+     "name",
+     "loc"
+    ],
+    "rcvd": [
+     "name",
+     "loc"
+    ]
+   },
+   "notes": "Low power only. Single ops: 10 of the 12 hours.",
+   "adif": "NAQP-CW",
+   "cab": "NAQP-CW"
+  },
+  "NAQP-SSB": {
+   "name": "North American QSO Party (SSB)",
+   "sponsor": "NCJ",
+   "rulesUrl": "https://ncjweb.com/naqp/",
+   "mode": "SSB",
+   "bands": [
+    "160m",
+    "80m",
+    "40m",
+    "20m",
+    "15m",
+    "10m"
+   ],
+   "setup": [
+    {
+     "key": "name",
+     "label": "My name",
+     "type": "name"
+    },
+    {
+     "key": "loc",
+     "label": "My state/province/NA country",
+     "type": "naloc"
+    }
+   ],
+   "sent": [
+    "name",
+    "loc"
+   ],
+   "rcvd": [
+    {
+     "key": "name",
+     "label": "Name",
+     "type": "name",
+     "prefill": "name"
+    },
+    {
+     "key": "loc",
+     "label": "Location",
+     "type": "naloc",
+     "prefill": "state"
+    }
+   ],
+   "dupe": "band",
+   "points": {
+    "type": "fixed",
+    "all": 1
+   },
+   "mults": [
+    {
+     "name": "Mults",
+     "src": "naqp",
+     "scope": "band"
+    }
+   ],
+   "cabrillo": {
+    "sent": [
+     "name",
+     "loc"
+    ],
+    "rcvd": [
+     "name",
+     "loc"
+    ]
+   },
+   "notes": "Low power only. Single ops: 10 of the 12 hours.",
+   "adif": "NAQP-SSB",
+   "cab": "NAQP-SSB"
+  },
+  "NAQP-RTTY": {
+   "name": "North American QSO Party (RTTY)",
+   "sponsor": "NCJ",
+   "rulesUrl": "https://ncjweb.com/naqp/",
+   "mode": "RTTY",
+   "bands": [
+    "80m",
+    "40m",
+    "20m",
+    "15m",
+    "10m"
+   ],
+   "setup": [
+    {
+     "key": "name",
+     "label": "My name",
+     "type": "name"
+    },
+    {
+     "key": "loc",
+     "label": "My state/province/NA country",
+     "type": "naloc"
+    }
+   ],
+   "sent": [
+    "name",
+    "loc"
+   ],
+   "rcvd": [
+    {
+     "key": "name",
+     "label": "Name",
+     "type": "name",
+     "prefill": "name"
+    },
+    {
+     "key": "loc",
+     "label": "Location",
+     "type": "naloc",
+     "prefill": "state"
+    }
+   ],
+   "dupe": "band",
+   "points": {
+    "type": "fixed",
+    "all": 1
+   },
+   "mults": [
+    {
+     "name": "Mults",
+     "src": "naqp",
+     "scope": "band"
+    }
+   ],
+   "cabrillo": {
+    "sent": [
+     "name",
+     "loc"
+    ],
+    "rcvd": [
+     "name",
+     "loc"
+    ]
+   },
+   "notes": "Low power only. Single ops: 10 of the 12 hours.",
+   "adif": "NAQP-RTTY",
+   "cab": "NAQP-RTTY"
+  },
+  "FL-QSO-PARTY": {
+   "name": "Florida QSO Party",
+   "sponsor": "FQP",
+   "rulesUrl": "https://www.floridaqsoparty.org/rules/",
+   "mode": "MIXED",
+   "modes": [
+    "CW",
+    "SSB"
+   ],
+   "bands": [
+    "40m",
+    "20m",
+    "15m",
+    "10m"
+   ],
+   "sides": {
+    "instate": {
+     "label": "I'm in Florida",
+     "setup": [
+      {
+       "key": "county",
+       "label": "My county",
+       "type": "flcounty"
+      }
+     ],
+     "sent": [
+      "rst",
+      "county"
+     ],
+     "rcvd": [
+      {
+       "key": "loc",
+       "label": "State/Prov/DX",
+       "type": "stprovdx",
+       "prefill": "state"
+      }
+     ],
+     "mults": [
+      {
+       "name": "States/Prov/DXCC",
+       "src": "stprovdx",
+       "scope": "mode"
+      }
+     ]
+    },
+    "outstate": {
+     "label": "I'm outside Florida",
+     "setup": [
+      {
+       "key": "loc",
+       "label": "My state/province/DX prefix",
+       "type": "stprovdx"
+      }
+     ],
+     "sent": [
+      "rst",
+      "loc"
+     ],
+     "rcvd": [
+      {
+       "key": "county",
+       "label": "FL county",
+       "type": "flcounty"
+      }
+     ],
+     "mults": [
+      {
+       "name": "FL counties",
+       "src": "rcvd:county",
+       "scope": "mode",
+       "list": "flcounties"
+      }
+     ]
+    }
+   },
+   "dupe": "band+mode",
+   "points": {
+    "type": "fixed",
+    "CW": 2,
+    "PH": 1,
+    "DG": 0
+   },
+   "power": [
+    {
+     "id": "qrp",
+     "label": "5 W or less",
+     "mult": 3
+    },
+    {
+     "id": "low",
+     "label": "Under 100 W",
+     "mult": 2
+    },
+    {
+     "id": "high",
+     "label": "100 W or more",
+     "mult": 1
+    }
+   ],
+   "cabrillo": {
+    "sent": [
+     "rst",
+     "@sentexch"
+    ],
+    "rcvd": [
+     "rst",
+     "@rcvdexch"
+    ]
+   },
+   "countyListVerified": false,
+   "notes": "No digital. Mobiles may be worked again from each new county.",
+   "adif": "FL-QSO-PARTY",
+   "cab": "FL-QSO-PARTY"
+  },
+  "WFD": {
+   "name": "Winter Field Day",
+   "sponsor": "WFDA",
+   "rulesUrl": "https://winterfieldday.org/",
+   "rulesYear": 2025,
+   "mode": "MIXED",
+   "bands": [
+    "160m",
+    "80m",
+    "40m",
+    "20m",
+    "15m",
+    "10m",
+    "6m",
+    "2m",
+    "1.25m",
+    "70cm",
+    "SAT"
+   ],
+   "setup": [
+    {
+     "key": "cls",
+     "label": "My category (e.g. 1O)",
+     "type": "wfdclass"
+    },
+    {
+     "key": "sect",
+     "label": "My ARRL section (MX or DX outside US/VE)",
+     "type": "sectdx"
+    }
+   ],
+   "sent": [
+    "cls",
+    "sect"
+   ],
+   "rcvd": [
+    {
+     "key": "cls",
+     "label": "Category",
+     "type": "wfdclass"
+    },
+    {
+     "key": "sect",
+     "label": "Section",
+     "type": "sectdx"
+    }
+   ],
+   "dupe": "band+mode",
+   "points": {
+    "type": "fixed",
+    "CW": 2,
+    "PH": 1,
+    "DG": 2
+   },
+   "noFT8": true,
+   "objectives": [
+    {
+     "id": "altpwr",
+     "label": "Operate 100% on alternative power",
+     "om": 1
+    },
+    {
+     "id": "away",
+     "label": "Operate away from home (over \u00bd mile)",
+     "om": 3
+    },
+    {
+     "id": "ants",
+     "label": "Two or more field antennas (not pre-installed)",
+     "om": 1
+    },
+    {
+     "id": "fmsat",
+     "label": "FM satellite contact",
+     "om": 2
+    },
+    {
+     "id": "linsat",
+     "label": "SSB or CW satellite contact",
+     "om": 3
+    },
+    {
+     "id": "winlink",
+     "label": "Winlink email sent and received via RF",
+     "om": 1
+    },
+    {
+     "id": "bulletin",
+     "label": "Copied the WFD Special Bulletin",
+     "om": 1
+    },
+    {
+     "id": "sixbands",
+     "label": "Operated on at least six bands",
+     "om": 6,
+     "auto": "bands6"
+    },
+    {
+     "id": "modes",
+     "label": "Used multiple modes",
+     "om": 2,
+     "auto": "modes2"
+    },
+    {
+     "id": "qrp",
+     "label": "QRP (10 W phone / 5 W CW-digital or less)",
+     "om": 4
+    },
+    {
+     "id": "sixhours",
+     "label": "Six continuous hours",
+     "om": 2
+    }
+   ],
+   "cabrillo": {
+    "sent": [
+     "cls",
+     "sect"
+    ],
+    "rcvd": [
+     "cls",
+     "sect"
+    ]
+   },
+   "notes": "Rules shown are the 2025 rules \u2014 check winterfieldday.org for this year's. FT8/FT4 don't count. No 60/30/17/12 m.",
+   "adif": "WFD",
+   "cab": "WFD"
+  },
+  "ARRL-10": {
+   "name": "ARRL 10-Meter Contest",
+   "sponsor": "ARRL",
+   "rulesUrl": "https://www.arrl.org/10-meter",
+   "mode": "MIXED",
+   "modes": [
+    "CW",
+    "SSB"
+   ],
+   "bands": [
+    "10m"
+   ],
+   "sides": {
+    "wve": {
+     "setup": [
+      {
+       "key": "loc",
+       "label": "My state or province",
+       "type": "stprov"
+      }
+     ],
+     "sent": [
+      "rst",
+      "loc"
+     ]
+    },
+    "dx": {
+     "setup": [],
+     "sent": [
+      "rst",
+      "serial"
+     ]
+    }
+   },
+   "rcvd": [
+    {
+     "key": "exch",
+     "label": "State/Prov or Nr",
+     "type": "loc_or_serial",
+     "prefill": "state"
+    }
+   ],
+   "dupe": "mode",
+   "points": {
+    "type": "fixed",
+    "CW": 4,
+    "PH": 2,
+    "DG": 0
+   },
+   "mults": [
+    {
+     "name": "Mults",
+     "src": "loc_or_dxcc",
+     "scope": "mode"
+    }
+   ],
+   "cabrillo": {
+    "sent": [
+     "rst",
+     "@sentexch"
+    ],
+    "rcvd": [
+     "rst",
+     "exch"
+    ]
+   },
+   "notes": "Phone and CW only; CW below 28.3 MHz. Work each station once per mode.",
+   "adif": "ARRL-10",
+   "cab": "ARRL-10"
+  },
+  "ARRL-RTTY": {
+   "name": "ARRL RTTY Roundup",
+   "sponsor": "ARRL",
+   "rulesUrl": "https://www.arrl.org/rtty-roundup",
+   "mode": "RTTY",
+   "bands": [
+    "80m",
+    "40m",
+    "20m",
+    "15m",
+    "10m"
+   ],
+   "sides": {
+    "wve": {
+     "setup": [
+      {
+       "key": "loc",
+       "label": "My state or province",
+       "type": "stprov"
+      }
+     ],
+     "sent": [
+      "rst",
+      "loc"
+     ]
+    },
+    "dx": {
+     "setup": [],
+     "sent": [
+      "rst",
+      "serial"
+     ]
+    }
+   },
+   "rcvd": [
+    {
+     "key": "exch",
+     "label": "State/Prov or Nr",
+     "type": "loc_or_serial",
+     "prefill": "state"
+    }
+   ],
+   "dupe": "band",
+   "points": {
+    "type": "fixed",
+    "all": 1
+   },
+   "mults": [
+    {
+     "name": "Mults",
+     "src": "rttyru",
+     "scope": "once"
+    }
+   ],
+   "cabrillo": {
+    "sent": [
+     "rst",
+     "@sentexch"
+    ],
+    "rcvd": [
+     "rst",
+     "exch"
+    ]
+   },
+   "notes": "Once per band regardless of mode. KH6/KL7 count as DXCC.",
+   "adif": "ARRL-RTTY",
+   "cab": "ARRL-RTTY"
+  },
+  "IARU-HF": {
+   "name": "IARU HF World Championship",
+   "sponsor": "IARU / ARRL",
+   "rulesUrl": "https://www.arrl.org/iaru-hf-championship",
+   "mode": "MIXED",
+   "modes": [
+    "CW",
+    "SSB"
+   ],
+   "bands": [
+    "160m",
+    "80m",
+    "40m",
+    "20m",
+    "15m",
+    "10m"
+   ],
+   "setup": [
+    {
+     "key": "zone",
+     "label": "My ITU zone (or HQ abbreviation)",
+     "type": "ituzone",
+     "auto": "myitu"
+    }
+   ],
+   "sent": [
+    "rst",
+    "zone"
+   ],
+   "rcvd": [
+    {
+     "key": "zone",
+     "label": "ITU zone / HQ",
+     "type": "zone_or_hq",
+     "prefill": "itu"
+    }
+   ],
+   "dupe": "band+mode",
+   "points": {
+    "type": "iaru"
+   },
+   "mults": [
+    {
+     "name": "Zones/HQ",
+     "src": "rcvd:zone",
+     "scope": "band"
+    }
+   ],
+   "cabrillo": {
+    "sent": [
+     "rst",
+     "zone"
+    ],
+    "rcvd": [
+     "rst",
+     "zone"
+    ]
+   },
+   "adif": "IARU-HF",
+   "cab": "IARU-HF"
+  }
+ },
+ "lists": {
+  "states": [
+   "AL",
+   "AK",
+   "AZ",
+   "AR",
+   "CA",
+   "CO",
+   "CT",
+   "DE",
+   "FL",
+   "GA",
+   "HI",
+   "ID",
+   "IL",
+   "IN",
+   "IA",
+   "KS",
+   "KY",
+   "LA",
+   "ME",
+   "MD",
+   "MA",
+   "MI",
+   "MN",
+   "MS",
+   "MO",
+   "MT",
+   "NE",
+   "NV",
+   "NH",
+   "NJ",
+   "NM",
+   "NY",
+   "NC",
+   "ND",
+   "OH",
+   "OK",
+   "OR",
+   "PA",
+   "RI",
+   "SC",
+   "SD",
+   "TN",
+   "TX",
+   "UT",
+   "VT",
+   "VA",
+   "WA",
+   "WV",
+   "WI",
+   "WY"
+  ],
+  "dc": [
+   "DC"
+  ],
+  "prov13": [
+   "AB",
+   "BC",
+   "MB",
+   "NB",
+   "NL",
+   "NS",
+   "NT",
+   "NU",
+   "ON",
+   "PE",
+   "QC",
+   "SK",
+   "YT"
+  ],
+  "sections": [
+   "CO",
+   "IA",
+   "KS",
+   "MN",
+   "MO",
+   "ND",
+   "NE",
+   "SD",
+   "CT",
+   "EMA",
+   "ME",
+   "NH",
+   "RI",
+   "VT",
+   "WMA",
+   "ENY",
+   "NLI",
+   "NNJ",
+   "NNY",
+   "SNJ",
+   "WNY",
+   "DE",
+   "EPA",
+   "MDC",
+   "WPA",
+   "AL",
+   "GA",
+   "KY",
+   "NC",
+   "NFL",
+   "PR",
+   "SC",
+   "SFL",
+   "TN",
+   "VA",
+   "VI",
+   "WCF",
+   "AR",
+   "LA",
+   "MS",
+   "NM",
+   "NTX",
+   "OK",
+   "STX",
+   "WTX",
+   "EB",
+   "LAX",
+   "ORG",
+   "PAC",
+   "SB",
+   "SCV",
+   "SDG",
+   "SF",
+   "SJV",
+   "SV",
+   "AK",
+   "AZ",
+   "EWA",
+   "ID",
+   "MT",
+   "NV",
+   "OR",
+   "UT",
+   "WWA",
+   "WY",
+   "MI",
+   "OH",
+   "WV",
+   "IL",
+   "IN",
+   "WI",
+   "AB",
+   "BC",
+   "GH",
+   "MB",
+   "NB",
+   "NL",
+   "NS",
+   "ONE",
+   "ONN",
+   "ONS",
+   "PE",
+   "QC",
+   "SK",
+   "TER"
+  ],
+  "flcounties": {
+   "ALAC": "Alachua",
+   "BAKE": "Baker",
+   "BAY": "Bay",
+   "BRAD": "Bradford",
+   "BREV": "Brevard",
+   "BROW": "Broward",
+   "CALH": "Calhoun",
+   "CHAR": "Charlotte",
+   "CITR": "Citrus",
+   "CLAY": "Clay",
+   "COLL": "Collier",
+   "CLMB": "Columbia",
+   "DESO": "DeSoto",
+   "DIXI": "Dixie",
+   "DUVA": "Duval",
+   "ESCA": "Escambia",
+   "FLAG": "Flagler",
+   "FRAN": "Franklin",
+   "GADS": "Gadsden",
+   "GILC": "Gilchrist",
+   "GLAD": "Glades",
+   "GULF": "Gulf",
+   "HAMI": "Hamilton",
+   "HARD": "Hardee",
+   "HEND": "Hendry",
+   "HERN": "Hernando",
+   "HIGH": "Highlands",
+   "HILL": "Hillsborough",
+   "HOLM": "Holmes",
+   "INDI": "Indian River",
+   "JACK": "Jackson",
+   "JEFF": "Jefferson",
+   "LAFA": "Lafayette",
+   "LAKE": "Lake",
+   "LEE": "Lee",
+   "LEON": "Leon",
+   "LEVY": "Levy",
+   "LIBE": "Liberty",
+   "MADI": "Madison",
+   "MANA": "Manatee",
+   "MARI": "Marion",
+   "MRTN": "Martin",
+   "MDAD": "Miami-Dade",
+   "MONR": "Monroe",
+   "NASS": "Nassau",
+   "OKAL": "Okaloosa",
+   "OKEE": "Okeechobee",
+   "ORAN": "Orange",
+   "OSCE": "Osceola",
+   "PALM": "Palm Beach",
+   "PASC": "Pasco",
+   "PINE": "Pinellas",
+   "POLK": "Polk",
+   "PUTN": "Putnam",
+   "SANT": "Santa Rosa",
+   "SARA": "Sarasota",
+   "SEMI": "Seminole",
+   "STJO": "St. Johns",
+   "STLU": "St. Lucie",
+   "SUMT": "Sumter",
+   "SUWA": "Suwannee",
+   "TAYL": "Taylor",
+   "UNIO": "Union",
+   "VOLU": "Volusia",
+   "WAKU": "Wakulla",
+   "WALT": "Walton",
+   "WASH": "Washington"
+  },
+  "arrldx": [
+   "AL",
+   "AZ",
+   "AR",
+   "CA",
+   "CO",
+   "CT",
+   "DE",
+   "FL",
+   "GA",
+   "ID",
+   "IL",
+   "IN",
+   "IA",
+   "KS",
+   "KY",
+   "LA",
+   "ME",
+   "MD",
+   "MA",
+   "MI",
+   "MN",
+   "MS",
+   "MO",
+   "MT",
+   "NE",
+   "NV",
+   "NH",
+   "NJ",
+   "NM",
+   "NY",
+   "NC",
+   "ND",
+   "OH",
+   "OK",
+   "OR",
+   "PA",
+   "RI",
+   "SC",
+   "SD",
+   "TN",
+   "TX",
+   "UT",
+   "VT",
+   "VA",
+   "WA",
+   "WV",
+   "WI",
+   "WY",
+   "DC",
+   "AB",
+   "BC",
+   "MB",
+   "NB",
+   "NL",
+   "NS",
+   "NT",
+   "NU",
+   "ON",
+   "PE",
+   "QC",
+   "SK",
+   "YT",
+   "LB"
+  ],
+  "wfdClasses": [
+   "H",
+   "I",
+   "O",
+   "M"
+  ],
+  "iaruOfficials": [
+   "AC",
+   "R1",
+   "R2",
+   "R3",
+   "IARU"
+  ]
+ },
+ "fieldDay": "ARRL-FIELD-DAY"
+}

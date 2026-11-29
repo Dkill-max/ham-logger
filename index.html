@@ -37,7 +37,10 @@ input:focus,select:focus,textarea:focus,button:focus-visible{outline:2px solid v
 .callrow{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,1fr);gap:10px;margin-bottom:10px}
 @media(max-width:600px){.callrow{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.callrow label:first-child{grid-column:1/-1}}
 .f-pota,.f-fd{display:none}body[data-mode=pota] .f-pota,body[data-mode=fd] .f-fd{display:flex}body[data-mode=fd] .f-nofd{display:none}
-.fdsec{display:none;max-width:1400px;margin:16px auto 0;padding:16px max(4vw,14px) 4px}body[data-mode=fd] .fdsec{display:block}
+.fdsec{display:none;max-width:1400px;margin:16px auto 0;padding:16px max(4vw,14px) 4px}body[data-mode=fd] #fdSec,body[data-mode=ct] #ctSec{display:block}
+.f-ct{display:none}body[data-mode=ct] .f-ct{display:flex}body[data-mode=ct][data-rst=no] .f-nofd{display:none}
+.ctrcvd{display:none}body[data-mode=ct] .ctrcvd{display:contents}.ctset{display:contents}.ctwide{grid-column:span 2}@media(max-width:600px){.ctwide{grid-column:1/-1}}
+.ctrate{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:8px 0}
 .fdhead{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 16px;margin-bottom:10px}.fdhead h2{margin:0;font-size:22px}.fdhead .mono{color:var(--red);margin-left:6px}
 .fdgrid{grid-template-columns:repeat(auto-fill,minmax(160px,1fr))}.fdnat{align-self:end}
 .fdbox{background:var(--panel);border-radius:10px;padding:2px 14px;margin:8px 0}.fdbox summary{font-size:16px}
@@ -120,6 +123,7 @@ input.fromrig{border-color:var(--ok)}.lk{margin:0 0 10px;padding:8px 10px;border
     <button data-m="log" aria-pressed="true">General log</button>
     <button data-m="pota" aria-pressed="false">POTA</button>
     <button data-m="fd" aria-pressed="false">Field Day</button>
+    <button data-m="ct" aria-pressed="false">Contest</button>
   </div>
   <div class="clock"><b id="utc">--:--:--</b><span id="utcd">UTC</span></div>
 </header>
@@ -194,7 +198,7 @@ input.fromrig{border-color:var(--ok)}.lk{margin:0 0 10px;padding:8px 10px;border
   </div>
   <p class="hint" id="fdWarn"></p>
   <details class="fdbox" id="fdBonusBox"><summary>Bonus points <span class="hint" id="fdBonusTotal"></span></summary><div id="fdBonus"></div></details>
-  <details class="fdbox dk" id="fdShareBox"><summary>Share the log with other computers <span class="hint" id="fdShareSum"></span></summary>
+  <div id="fdShareSlot"><details class="fdbox dk" id="fdShareBox"><summary>Share the log with other computers <span class="hint" id="fdShareSum"></span></summary>
     <div class="grid fdgrid">
       <label>Sharing<select id="sh_role"><option value="off">Off</option><option value="host">This is the main computer (host)</option><option value="client">Join the main computer</option></select></label>
       <label>This station's name<input id="sh_name" placeholder="20m CW"></label>
@@ -203,7 +207,7 @@ input.fromrig{border-color:var(--ok)}.lk{margin:0 0 10px;padding:8px 10px;border
     </div>
     <p class="hint" id="shInfo"></p>
     <div id="shStations"></div>
-  </details>
+  </details></div>
   <div class="actions">
     <button class="b" type="button" id="fdExpAdif">Field Day ADIF</button>
     <button class="b" type="button" id="fdExpCab">Cabrillo</button>
@@ -212,6 +216,34 @@ input.fromrig{border-color:var(--ok)}.lk{margin:0 0 10px;padding:8px 10px;border
     <label class="b" style="flex-direction:row;align-items:center;color:var(--ink);font-size:15px;font-weight:600;cursor:pointer">Merge another station's log<input type="file" id="fdImp" accept=".adi,.adif,.txt" multiple hidden></label>
   </div>
 </section>
+<section class="fdsec ctsec" id="ctSec">
+  <div class="fdhead">
+    <h2>Contest <span class="mono" id="ctExch"></span></h2>
+    <span class="hint" id="ctRules">Loading the contest list…</span>
+  </div>
+  <div class="grid fdgrid">
+    <label class="ctwide">Contest<input id="ct_pick" list="ctList" autocomplete="off" placeholder="Type to search — CQ WW, Sweepstakes, Florida…"></label>
+    <label>Session<select id="ct_session"></select></label>
+    <label>Station callsign<input id="ct_call" class="mono" autocapitalize="characters" placeholder="your call"></label>
+    <label class="ct-side">I am<select id="ct_side"></select></label>
+    <label class="ct-tpl">Exchange<select id="ct_tpl"></select></label>
+    <div id="ctSetup" class="ctset"></div>
+    <label>Power<select id="ct_power"><option value="HIGH">High</option><option value="LOW" selected>Low (100 W)</option><option value="QRP">QRP (5 W)</option></select></label>
+    <label>Operators<select id="ct_opcat"><option value="SINGLE-OP">Single operator</option><option value="MULTI-OP">Multi-operator</option><option value="CHECKLOG">Check log</option></select></label>
+    <label>Assisted<select id="ct_assisted"><option value="NON-ASSISTED">Not assisted</option><option value="ASSISTED">Assisted (spots)</option></select></label>
+    <label>Your name (Cabrillo)<input id="ct_name"></label>
+    <label>Club (optional)<input id="ct_club"></label>
+  </div>
+  <p class="hint" id="ctWarn"></p>
+  <details class="fdbox" id="ctObjBox" hidden><summary>Objectives <span class="hint" id="ctObjTotal"></span></summary><div id="ctObj"></div></details>
+  <div id="ctShareSlot"></div>
+  <div class="actions">
+    <button class="b" type="button" id="ctExpAdif">Contest ADIF</button>
+    <button class="b" type="button" id="ctExpCab">Cabrillo</button>
+    <label class="b" style="flex-direction:row;align-items:center;color:var(--ink);font-size:15px;font-weight:600;cursor:pointer">Merge another station's log<input type="file" id="ctImp" accept=".adi,.adif,.txt" multiple hidden></label>
+  </div>
+</section>
+<datalist id="ctList"></datalist>
 <datalist id="sectList"></datalist>
 
 <main>
@@ -221,7 +253,7 @@ input.fromrig{border-color:var(--ok)}.lk{margin:0 0 10px;padding:8px 10px;border
       <label>Callsign<input id="call" autocapitalize="characters" spellcheck="false" placeholder="K1ABC" required></label>
       <label class="f-nofd">RST sent<input id="rsts" class="mono"></label>
       <label class="f-nofd">RST rcvd<input id="rstr" class="mono"></label>
-      <label class="f-fd">Operator<input id="fd_op" class="mono" autocapitalize="characters" placeholder="your call"></label>
+      <label class="f-fd f-ct">Operator<input id="fd_op" class="mono" autocapitalize="characters" placeholder="your call"></label>
     </div>
     <div class="grid">
       <label>Freq (MHz)<input id="freq" class="mono" inputmode="decimal" placeholder="14.074"></label>
@@ -229,6 +261,7 @@ input.fromrig{border-color:var(--ok)}.lk{margin:0 0 10px;padding:8px 10px;border
       <label>Mode<select id="mode"></select></label>
       <label class="f-pota">My park<input id="mypark" class="mono" placeholder="US-1234"></label>
       <label class="f-pota">Their park (P2P)<input id="park" class="mono" placeholder="optional"></label>
+      <div id="ctRcvd" class="ctrcvd"></div>
       <label class="f-fd">Their class<input id="cls" class="mono" placeholder="2A"></label>
       <label class="f-fd">Their section<input id="sect" class="mono" list="sectList" placeholder="SFL"></label>
       <label>Name<input id="name"></label>
@@ -326,7 +359,7 @@ function setAuto(on){autoDT=on;fillNow();
 ['date','time'].forEach(id=>$(id).addEventListener('input',()=>{if(autoDT)setAuto(false)}));
 
 /* ---------- mode tabs ---------- */
-const setMode=m=>{S.mode=m;document.body.dataset.mode=m;if(m==='fd'&&S.fd)queueFD();document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===m));$('expAct').style.display=m==='pota'?'':'none';save();check();renderSide()};
+const setMode=m=>{const was=S.mode;S.mode=m;document.body.dataset.mode=m;if(m==='fd'&&S.fd)queueFD();shPlace();if(m==='ct'&&S.ct){ctBuildRcvd();queueCt()}if((was==='fd'||was==='ct'||m==='fd'||m==='ct')&&was!==m&&S.share&&S.share.role!=='off')shConfig();document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===m));$('expAct').style.display=m==='pota'?'':'none';save();check();renderSide()};
 document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>setMode(b.dataset.m));
 
 /* ---------- settings ---------- */
@@ -482,6 +515,7 @@ function addExternal(recs,src){
   const key=q=>[q.call,q.date,q.time.slice(0,4),q.band,q.mode].join('|');const have=new Set(Q.map(key));const added=[];
   for(const q of recs){
     if(S.mode==='pota'&&S.mypark&&!q.mypark){q.mypark=S.mypark;q.logmode='pota'}
+    if(S.mode==='ct'&&S.ct.id){Object.assign(q,ctCurrent(),{mycall:ctMyCall(),op:S.fd.op||q.op});const r=q.ctx.rcvd,P=ctPack();for(const f of P.rcvd||[])if(!r[f.key]){const c=ctyOf(q.call);r[f.key]=f.prefill==='grid'?String(q.grid||'').slice(0,4).toUpperCase():f.prefill==='cq'&&c?String(c.cq):f.prefill==='itu'&&c?String(c.itu):''}q.srx=(P.rcvd||[]).map(f=>r[f.key]).join(' ')}
     if(S.mode==='fd'){q.logmode='fd';q.event=fdEvent();q.stx=fdExch();q.mycall=fdMyCall();q.op=S.fd.op||q.op;q.fdst=S.fd.role;q.nat=S.fd.nat?1:0}
     q.mod=Date.now();
     q.op=q.op||S.op;q.mygrid=q.mygrid||S.grid;q.pwr=q.pwr||S.pwr;
@@ -540,7 +574,7 @@ function lkFields(call){
   if(!lk||!lk.found||lk.call!==call)return{};
   const o={};for(const k of ['state','country','dxcc','cq','itu','lat','lon','county'])if(lk[k])o[k]=lk[k];return o;
 }
-function showLk(){
+function showLk(){setTimeout(()=>{try{ctPrefill()}catch(e){}},0);
   const el=$('lkInfo');if(!lk){el.hidden=true;el.textContent='';return}
   el.hidden=false;
   if(lk.pending){el.innerHTML=`<span>Looking up ${esc(lk.call)}…</span>`;return}
@@ -648,7 +682,8 @@ function clearForm(keepRadio=true){
   ['call','park','cls','sect','name','qth','grid','date','time','comment'].forEach(id=>$(id).value='');
   if(keepRadio){$('freq').value=S.last.freq||'';$('band').value=S.last.band||'';$('mode').value=S.last.mode||'SSB'}
   $('rsts').value=defRST(val('mode'));$('rstr').value=defRST(val('mode'));
-  setAuto(true);rigLast='';lk=null;showLk();check();renderRows();$('call').focus();
+  if(typeof ctClearRcvd==='function')ctClearRcvd();
+  setAuto(true);rigLast='';lk=null;showLk();check();renderRows();if(S.mode==='ct')queueCt();$('call').focus();
 }
 $('clearBtn').onclick=()=>clearForm();
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&document.activeElement.closest('#entry')){e.preventDefault();clearForm()}});
@@ -656,6 +691,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&document.activeElem
 function findDupe(c){
   if(!c.call)return null;
   const others=Q.filter(q=>q.id!==editId&&q.call===c.call);
+  if(c.logmode==='ct'){const P=ctPack(),k=ctDupeKey(P,c);return others.find(q=>q.event===c.event&&ctDupeKey(P,q)===k)}
   if(c.logmode==='fd')return others.find(q=>evOf(q)===c.event&&q.mycall===c.mycall&&q.band===c.band&&cat(q.mode)===cat(c.mode));
   if(c.logmode==='pota')return others.find(q=>q.logmode==='pota'&&q.mypark===c.mypark&&q.date===c.date&&q.band===c.band&&q.mode===c.mode);
   return others.find(q=>q.date===c.date&&q.band===c.band&&q.mode===c.mode);
@@ -667,15 +703,18 @@ function current(){
     park:val('park'),cls:val('cls'),sect:val('sect'),name:val('name'),qth:val('qth'),grid:val('grid'),comment:val('comment'),
     date:autoDT?n.date:(val('date')||n.date),time:autoDT?n.time:(t||n.time).slice(0,6),logmode:S.mode,mypark:S.mode==='pota'?val('mypark'):'',
     mycall:S.mode==='fd'?fdMyCall():S.call,op:S.mode==='fd'?(S.fd.op||S.op):S.op,mygrid:S.grid,pwr:S.pwr,stx:S.mode==='fd'?fdExch():'',
-    ...(S.mode==='fd'?{event:fdEvent(),fdst:S.fd.role,nat:S.fd.nat?1:0}:{}),...lkFields(val('call'))};
+    ...(S.mode==='fd'?{event:fdEvent(),fdst:S.fd.role,nat:S.fd.nat?1:0}:{}),...(S.mode==='ct'?{...ctCurrent(),mycall:ctMyCall(),op:S.fd.op||S.op}:{}),...lkFields(val('call'))};
 }
 function check(){
   const c=current(),a=$('alert');a.className='alert';
   renderHist(c.call);
+  if(c.logmode==='ct')ctPrefill();
   if(!c.call)return;
   const d=findDupe(c);
+  if(c.logmode==='ct'&&!d){const P=ctPack(),o=ctyOf(c.call),w=o&&['K','VE'].includes(o.code);
+    if(P.onlyWork&&o&&(P.onlyWork==='dx'?w:!w)){a.className='alert show info';a.textContent=`${c.call} is ${P.onlyWork==='dx'?'in the US/Canada':'outside the US/Canada'} — it doesn\u2019t count for you in this contest.`;return}}
   if(d){a.className='alert show '+(c.logmode==='log'?'info':'dupe');
-    a.textContent=c.logmode==='fd'?`DUPE — already worked ${c.call} on ${c.band} ${cat(c.mode)==='PH'?'phone':cat(c.mode)==='CW'?'CW':'digital'}.`
+    a.textContent=c.logmode==='ct'?`DUPE — already worked ${c.call}${ctPack().dupe==='once'?' in this contest':` on ${c.band}${/mode/.test(ctPack().dupe)?' '+(cat(c.mode)==='PH'?'phone':cat(c.mode)==='CW'?'CW':'digital'):''}`} at ${d.time.slice(0,4)}Z.`:c.logmode==='fd'?`DUPE — already worked ${c.call} on ${c.band} ${cat(c.mode)==='PH'?'phone':cat(c.mode)==='CW'?'CW':'digital'}.`
       :c.logmode==='pota'?`DUPE — ${c.call} already in this activation on ${c.band} ${c.mode} (${d.time.slice(0,4)}Z).`
       :`Already worked ${c.call} today on ${c.band} ${c.mode} at ${d.time.slice(0,4)}Z.`}
 }
@@ -684,13 +723,14 @@ $('entry').onsubmit=e=>{
   if(!/^[A-Z0-9/]{3,}$/.test(c.call)){flash('Enter a valid callsign');$('call').focus();return}
   if(!c.band){flash('Enter a frequency or pick a band');$('freq').focus();return}
   if(c.logmode==='pota'&&!c.mypark){flash('Enter your park reference');$('mypark').focus();return}
+  if(c.logmode==='ct'&&!editId){const e=ctValidate(c);if(e){flash(e);return}}
   if(c.logmode==='fd'&&!editId){
     if(!/^\d{1,2}[A-F]$/.test(c.cls)){flash('Their class looks like 2A or 1D');$('cls').focus();return}
     if(!fdSectOk(c.sect)){flash(`"${c.sect||'(blank)'}" is not an ARRL/RAC section — use DX outside the US and Canada`);$('sect').focus();return}
     if(!S.fd.op){flash('Enter the operator callsign first');$('fd_op').focus();return}
     if(FDR&&!FDR.bands.includes(c.band)){flash(`${c.band} is not a Field Day band`);$('freq').focus();return}
   }
-  if(editId){const i=Q.findIndex(q=>q.id===editId);const was=Q[i].up||{};Q[i]={...Q[i],...c,up:{},mod:Date.now(),event:Q[i].event||evOf(Q[i])||undefined,fdst:Q[i].fdst,nat:Q[i].nat,stx:Q[i].stx||c.stx,mycall:Q[i].mycall,op:Q[i].op,logmode:Q[i].logmode,mypark:Q[i].logmode==='pota'?c.mypark||Q[i].mypark:''};flash('QSO updated');const eq=Q[i];markShare(eq);setTimeout(()=>autoUpload([eq]),50)}
+  if(editId){const i=Q.findIndex(q=>q.id===editId);const was=Q[i].up||{};Q[i]={...Q[i],...c,up:{},mod:Date.now(),event:Q[i].event||evOf(Q[i])||undefined,fdst:Q[i].fdst,nat:Q[i].nat,stx:Q[i].stx||c.stx,...(Q[i].logmode==='ct'?{ctx:Q[i].ctx,srx:Q[i].srx,contest:Q[i].contest,event:Q[i].event,stn:Q[i].stn}:{}),mycall:Q[i].mycall,op:Q[i].op,logmode:Q[i].logmode,mypark:Q[i].logmode==='pota'?c.mypark||Q[i].mypark:''};flash('QSO updated');const eq=Q[i];markShare(eq);setTimeout(()=>autoUpload([eq]),50)}
   else{const nq={id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),...c,up:{},mod:Date.now()};Q.push(nq);markShare(nq);flash(`Logged ${c.call}`);setTimeout(()=>autoUpload([nq]),50)}
   S.last={freq:c.freq,band:c.band,mode:c.mode};save();clearForm();renderSide();
 };
@@ -717,6 +757,7 @@ function renderSide(){
     <div class="meter ${n>=10?'done':''}"><i style="width:${Math.min(100,n*10)}%"></i></div>
     <p class="hint">${n>=10?'Valid activation. Keep going for the hunters.':`${10-n} more to a valid activation (UTC day ${today}).`}</p>
     <p class="hint">P2P contacts: ${act.filter(q=>q.park).length}</p>${barList(tally(act,q=>q.band))}`;
+  }else if(S.mode==='ct'){renderCtSide(p);
   }else if(S.mode==='fd'){
     const st=fdStats(),bon=fdBonus(st),m=fdPower().mult,score=st.pts*m+bon.total,all=fdSects().map(x=>x[0]);
     const rows=(FDR?FDR.bands:Object.keys(st.bm)).filter(b=>st.bm[b]).map(b=>`<tr><td>${esc(b)}</td><td>${st.bm[b].CW}</td><td>${st.bm[b].DG}</td><td>${st.bm[b].PH}</td></tr>`).join('');
@@ -751,7 +792,7 @@ $('rows').onclick=e=>{
     $('formTitle').textContent=`Editing ${q.call}`;$('saveBtn').textContent='Save changes';renderRows();check();$('call').focus();scrollTo({top:0,behavior:'smooth'})}
   if(dl){const i=Q.findIndex(x=>x.id===dl);lastDeleted=Q.splice(i,1)[0];markDel(lastDeleted);save();renderRows();renderSide();toast(`Deleted ${lastDeleted.call}`,true)}
 };
-const setModeQuiet=m=>{S.mode=m;document.body.dataset.mode=m;document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===m))};
+const setModeQuiet=m=>{S.mode=m;document.body.dataset.mode=m;shPlace();if(m==='ct'&&S.ct)ctBuildRcvd();document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===m))};
 
 /* ---------- toast ---------- */
 let tt;function toast(msg,undo){$('toastMsg').textContent=msg;$('undo').style.display=undo?'':'none';$('toast').className='toast show';clearTimeout(tt);tt=setTimeout(()=>$('toast').className='toast',undo?6000:2200)}
@@ -774,7 +815,8 @@ function recADIF(q,forUpload){const[m,sm]=adifMode(q);let out=
     +af('STATION_CALLSIGN',q.mycall||S.call)+af('OPERATOR',q.op)+af('MY_GRIDSQUARE',q.mygrid)+af('TX_PWR',q.pwr);
   if(q.mypark)out+=af('MY_SIG','POTA')+af('MY_SIG_INFO',q.mypark)+af('MY_POTA_REF',q.mypark);
   if(q.park)out+=af('SIG','POTA')+af('SIG_INFO',q.park)+af('POTA_REF',q.park);
-  if(q.logmode==='fd')out+=af('CONTEST_ID','ARRL-FD')+af('CLASS',q.cls)+af('ARRL_SECT',q.sect)+af('SRX_STRING',`${q.cls} ${q.sect}`)+af('STX_STRING',q.stx);
+  if(q.logmode==='ct')out+=ctADIF(q);
+  if(q.logmode==='fd')out+=af('CONTEST_ID','ARRL-FIELD-DAY')+af('CLASS',q.cls)+af('ARRL_SECT',q.sect)+af('SRX_STRING',`${q.cls} ${q.sect}`)+af('STX_STRING',q.stx);
   const u=q.up||{};
   if(!forUpload){
     if(u.qrz)out+=af('QRZCOM_QSO_UPLOAD_STATUS','Y')+af('QRZCOM_QSO_UPLOAD_DATE',ymd(u.qrz));
@@ -794,11 +836,11 @@ function parseADIF(txt){
     const len=+m[2]||0;cur[tag]=txt.substr(re.lastIndex,len);re.lastIndex+=len;}
   return recs.map(r=>{const d=(r.QSO_DATE||'').replace(/(\d{4})(\d\d)(\d\d)/,'$1-$2-$3');let mode=(r.SUBMODE&&MODES.includes(r.SUBMODE.toUpperCase()))?r.SUBMODE.toUpperCase():(r.MODE||'').toUpperCase();
     if(['USB','LSB'].includes(mode))mode='SSB';
-    const fd=(r.CONTEST_ID||'').toUpperCase().includes('FD'),mp=r.MY_POTA_REF||(/POTA/i.test(r.MY_SIG||'')?r.MY_SIG_INFO:'')||'';
+    const cid=(r.CONTEST_ID||'').toUpperCase(),fd=cid==='ARRL-FD'||cid==='ARRL-FIELD-DAY'||/^ARRL-FD/.test(cid),mp=r.MY_POTA_REF||(/POTA/i.test(r.MY_SIG||'')?r.MY_SIG_INFO:'')||'';
     const freq=r.FREQ?String(+parseFloat(r.FREQ).toFixed(4)):'';
     return{id:Date.now().toString(36)+Math.random().toString(36).slice(2,8),call:(r.CALL||'').toUpperCase(),date:d,time:(r.TIME_ON||'').padEnd(4,'0').slice(0,6),
       freq,band:(r.BAND||bandOf(freq)).toLowerCase().replace('cm','cm'),mode,rsts:r.RST_SENT||'',rstr:r.RST_RCVD||'',name:r.NAME||'',qth:r.QTH||r.STATE||'',grid:r.GRIDSQUARE||'',
-      comment:r.COMMENT||'',park:r.POTA_REF||(/POTA/i.test(r.SIG||'')?r.SIG_INFO:'')||'',mypark:mp,cls:r.CLASS||(r.SRX_STRING||'').trim().split(/\s+/)[0]||'',sect:r.ARRL_SECT||(r.SRX_STRING||'').trim().split(/\s+/)[1]||'',stx:r.STX_STRING||'',
+      comment:r.COMMENT||'',park:r.POTA_REF||(/POTA/i.test(r.SIG||'')?r.SIG_INFO:'')||'',mypark:mp,cls:r.CLASS||(r.SRX_STRING||'').trim().split(/\s+/)[0]||'',sect:r.ARRL_SECT||(r.SRX_STRING||'').trim().split(/\s+/)[1]||'',stx:r.STX_STRING||'',stxs:r.STX_STRING||r.STX||'',srxs:r.SRX_STRING||r.SRX||'',contest:fd?'':cid,
       up:{qrz:/^Y/i.test(r.QRZCOM_QSO_UPLOAD_STATUS||'')?(x=>x?x.replace(/(\d{4})(\d\d)(\d\d)/,'$1-$2-$3'):'')(r.QRZCOM_QSO_UPLOAD_DATE)||'imported':'',clublog:/^Y/i.test(r.CLUBLOG_QSO_UPLOAD_STATUS||'')?(x=>x?x.replace(/(\d{4})(\d\d)(\d\d)/,'$1-$2-$3'):'')(r.CLUBLOG_QSO_UPLOAD_DATE)||'imported':'',lotw:/^Y/i.test(r.LOTW_QSL_SENT||'')?(x=>x?x.replace(/(\d{4})(\d\d)(\d\d)/,'$1-$2-$3'):'')(r.LOTW_QSLSDATE)||'imported':''},
       state:r.STATE||'',country:r.COUNTRY||'',dxcc:r.DXCC||'',cq:r.CQZ||'',itu:r.ITUZ||'',county:(r.CNTY||'').split(',')[1]||'',
       mycall:(r.STATION_CALLSIGN||S.call).toUpperCase(),op:(r.OPERATOR||'').toUpperCase(),mygrid:r.MY_GRIDSQUARE||'',pwr:r.TX_PWR||'',logmode:fd?'fd':mp?'pota':'log'}}).filter(q=>q.call&&q.date);
@@ -1065,24 +1107,25 @@ $('fdImp').onchange=async e=>{
 };
 
 /* live sharing between Field Day computers (desktop program) */
+function shPlace(){const b=$('fdShareBox');if(!b)return;const slot=S.mode==='ct'?$('ctShareSlot'):$('fdShareSlot');if(slot&&b.parentNode!==slot)slot.appendChild(b)}
 function markShare(q){if(!q||S.share.role==='off'||!evOf(q))return;if(!S.share.pend.includes(q.id))S.share.pend.push(q.id)}
 function markDel(q){if(!q||S.share.role==='off'||!evOf(q))return;S.share.tomb.push({id:q.id,event:evOf(q),deleted:true,mod:Date.now()});S.share.pend=S.share.pend.filter(x=>x!==q.id)}
 async function shConfig(){
   $('fdShareBox').dataset.role=S.share.role;
   if(!DESKTOP)return;
   if(S.share.role==='host'&&!S.share.key){S.share.key=Math.random().toString(36).slice(2,8).toUpperCase();$('sh_key').value=S.share.key}
-  try{const r=await fetch('share/config',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({role:S.share.role,key:S.share.key,host:S.share.host,event:fdEvent()})});shStatus=await r.json()}catch(e){shStatus={error:e.message}}
+  try{const r=await fetch('share/config',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({role:S.share.role,key:S.share.key,host:S.share.host,event:curEvent()||fdEvent()})});shStatus=await r.json()}catch(e){shStatus={error:e.message}}
   shRender();
 }
 let shStatus=null,shStations=[],shLast=0,shErr='',shBusy=false;
 ['role','name','host','key'].forEach(k=>$('sh_'+k).addEventListener('change',()=>{
   const was=S.share.role;S.share[k]=k==='key'?$('sh_'+k).value.trim().toUpperCase():$('sh_'+k).value.trim();
   if(k!=='name'){S.share.seq=0;S.share.session=''}
-  if(k==='role'&&was==='off'&&S.share.role!=='off')S.share.pend=fdList().map(q=>q.id);   // send what we have
+  if(k==='role'&&was==='off'&&S.share.role!=='off')S.share.pend=curList().map(q=>q.id);   // send what we have
   save();shConfig()}));
 function shRender(){
   const r=S.share.role,st=shStatus||{};let t='';
-  if(r==='off')t='Turn sharing on so every Field Day computer sees every contact as it is logged: one site-wide dupe check and one score. Needs the desktop program on each computer and a local network (no internet needed).';
+  if(r==='off')t='Turn sharing on so every computer at the event sees every contact as it is logged: one site-wide dupe check and one score. Needs the desktop program on each computer and a local network (no internet needed).';
   else if(r==='host')t=st.error?`⚠ ${st.error}`:`Other computers join with address <b class="mono">${esc((st.addresses||[]).join(' or ')||'(no network found)')}</b> and event key <b class="mono">${esc(S.share.key)}</b>. If Windows asks, allow NEM Logger on private networks.`;
   else t=shErr?`⚠ ${esc(shErr)}`:shLast?`Connected to the main computer · last sync ${new Date(shLast).toISOString().slice(11,19)}Z`:'Connecting…';
   $('shInfo').innerHTML=t;
@@ -1090,14 +1133,14 @@ function shRender(){
   $('fdShareSum').textContent=r==='off'?'off':r==='host'?`hosting · ${shStations.length} station${shStations.length===1?'':'s'}`:shErr?'not connected':'connected';
 }
 async function shSync(){
-  if(!DESKTOP||S.share.role==='off'||S.mode!=='fd'||shBusy)return;shBusy=true;
+  if(!DESKTOP||S.share.role==='off'||!(S.mode==='fd'||(S.mode==='ct'&&S.ct.event))||shBusy)return;shBusy=true;
   const ids=[...S.share.pend],tomb=[...S.share.tomb];
   const changes=[...ids.map(id=>Q.find(q=>q.id===id)).filter(Boolean).map(q=>({...q,event:evOf(q),mod:q.mod||Date.now()})),...tomb];
   try{
     const r=await fetch('share/sync',{method:'POST',headers:{'Content-Type':'application/json'},
-      body:JSON.stringify({since:S.share.seq,changes,station:{name:S.share.name||S.call||'station',op:S.fd.op,count:fdList().length}})});
+      body:JSON.stringify({since:S.share.seq,changes,station:{name:S.share.name||S.call||'station',op:S.fd.op,count:curList().length}})});
     const j=await r.json();if(!r.ok)throw new Error(j.error||'sync failed');
-    if(j.session!==S.share.session){S.share.session=j.session;if(S.share.seq){S.share.seq=0;S.share.pend=fdList().map(q=>q.id);shBusy=false;return}}
+    if(j.session!==S.share.session){S.share.session=j.session;if(S.share.seq){S.share.seq=0;S.share.pend=curList().map(q=>q.id);shBusy=false;return}}
     S.share.pend=S.share.pend.filter(id=>!ids.includes(id));S.share.tomb=S.share.tomb.slice(tomb.length);
     let changed=false;
     for(const c of j.changes){
@@ -1106,11 +1149,279 @@ async function shSync(){
       if(i<0){Q.push(c);changed=true}else if((Q[i].mod||0)<(c.mod||0)){Q[i]=c;changed=true}
     }
     S.share.seq=j.seq;shStations=j.stations||[];shLast=Date.now();shErr='';save();
-    if(changed){renderRows();renderSide();queueFD();check()}
+    if(changed){renderRows();renderSide();queueFD();if(S.mode==='ct')queueCt();check()}
   }catch(e){shErr=e.message}
   finally{shBusy=false;shRender()}
 }
 setInterval(shSync,1500);
+
+/* ---------- Contests (rules/contests.json + country data rules/cty.json) ---------- */
+let CTR=null,CTY=null;
+const CT_DEF={id:'',event:'',call:'',side:'',tpl:'',power:'LOW',opcat:'SINGLE-OP',assisted:'NON-ASSISTED',name:'',club:'',setup:{},obj:{}};
+const ctEvent=()=>S.ct.event||'';
+const curEvent=()=>S.mode==='fd'?fdEvent():S.mode==='ct'?ctEvent():'';
+const curList=()=>{const e=curEvent();return e?Q.filter(q=>evOf(q)===e).sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time)):[]};
+const ctList=()=>S.mode==='ct'||S.ct.event?Q.filter(q=>q.event&&q.event===ctEvent()).sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time)):[];
+const ctMyCall=()=>(S.ct.call||S.call||'').toUpperCase();
+const ctName=id=>{const c=CTR&&CTR.contests.find(x=>x.id===id);return c?c.name:id};
+const L=k=>new Set(CTR?(Array.isArray(CTR.lists[k])?CTR.lists[k]:Object.keys(CTR.lists[k])):[]);
+let LS={};function ctLists(){LS={states:L('states'),prov:L('prov13'),sections:L('sections'),flc:L('flcounties'),arrldx:L('arrldx')};LS.stprov=new Set([...LS.states,'DC',...LS.prov,'LB'])}
+
+/* country lookup from the country files (AD1C) */
+function ctyOf(call,wae){
+  if(!CTY||!call)return null;call=String(call).toUpperCase();
+  const hit=(v)=>{if(!v)return null;const e=CTY.entities[v[0]];if(!e)return null;return{code:v[0],name:e[0],dxcc:e[1],cont:e[2],cq:v[1]||e[3],itu:v[2]||e[4],lat:e[5],lon:e[6]}};
+  if(wae&&CTY.exactWAE[call])return hit(CTY.exactWAE[call]);
+  if(CTY.exact[call])return hit(CTY.exact[call]);
+  const parts=call.split('/').filter(Boolean);if(parts.includes('MM')||parts.includes('AM'))return null;
+  const ps=parts.filter(p=>!/^(P|M|QRP|A|R|E|J|\d)$/.test(p));
+  let base=ps[0]||call;if(ps.length>=2)base=ps[0].length<=ps[1].length?ps[0]:ps[1];
+  for(let i=base.length;i>0;i--){const p=base.slice(0,i);if(wae&&CTY.prefixWAE[p])return hit(CTY.prefixWAE[p]);if(CTY.prefix[p])return hit(CTY.prefix[p])}
+  return null;
+}
+/* CQ WPX prefix rules */
+function wpxPrefix(call){
+  const parts=String(call||'').toUpperCase().split('/').filter(Boolean);
+  const keep=parts.filter(p=>!/^(P|M|MM|AM|QRP|A|E|J)$/.test(p));
+  let base=keep[0]||'',port=null,digit=null;
+  for(const p of keep.slice(1)){if(/^\d$/.test(p))digit=p;else if(p.length<base.length)port=p;else{port=base;base=p}}
+  const pre=c=>{const m=c.match(/^(\d?[A-Z]+\d+)/);if(m)return m[1];const l=c.match(/^[A-Z0-9]{2}/);return l?l[0]+'0':c};
+  if(port){return /\d/.test(port)?pre(port):port.slice(0,2)+'0'}
+  let p=pre(base);if(digit)p=p.replace(/\d+$/,digit);return p;
+}
+
+/* rule pack (+ side) or a generic template for contests without a full pack */
+const TPL={
+  rst_serial:{label:'RST + serial number',setup:[],sent:['rst','serial'],rcvd:[{key:'serial',label:'Nr',type:'serial'}]},
+  rst_loc:{label:'RST + state / province / county',setup:[{key:'loc',label:'My location (state, county…)',type:'text'}],sent:['rst','loc'],rcvd:[{key:'loc',label:'Location',type:'text',prefill:'state'}]},
+  rst_cq:{label:'RST + CQ zone',setup:[{key:'zone',label:'My CQ zone',type:'cqzone',auto:'mycq'}],sent:['rst','zone'],rcvd:[{key:'zone',label:'CQ zone',type:'cqzone',prefill:'cq'}]},
+  rst_itu:{label:'RST + ITU zone',setup:[{key:'zone',label:'My ITU zone',type:'ituzone',auto:'myitu'}],sent:['rst','zone'],rcvd:[{key:'zone',label:'ITU zone',type:'ituzone',prefill:'itu'}]},
+  rst_grid:{label:'RST + grid square',setup:[{key:'grid',label:'My grid (4 characters)',type:'grid',auto:'mygrid'}],sent:['rst','grid'],rcvd:[{key:'grid',label:'Grid',type:'grid',prefill:'grid'}]},
+  grid:{label:'Grid square only',setup:[{key:'grid',label:'My grid (4 characters)',type:'grid',auto:'mygrid'}],sent:['grid'],rcvd:[{key:'grid',label:'Grid',type:'grid',prefill:'grid'}]},
+  name_loc:{label:'Name + state / province',setup:[{key:'name',label:'My name',type:'name'},{key:'loc',label:'My state/province',type:'text'}],sent:['name','loc'],rcvd:[{key:'name',label:'Name',type:'name',prefill:'name'},{key:'loc',label:'Location',type:'text',prefill:'state'}]},
+  sprint:{label:'Serial + name + state',setup:[{key:'name',label:'My name',type:'name'},{key:'loc',label:'My state/province',type:'text'}],sent:['serial','name','loc'],rcvd:[{key:'serial',label:'Nr',type:'serial'},{key:'name',label:'Name',type:'name',prefill:'name'},{key:'loc',label:'Location',type:'text',prefill:'state'}]},
+  custom:{label:'Custom (two fields)',setup:[{key:'x1',label:'My exchange 1',type:'text'},{key:'x2',label:'My exchange 2',type:'text'}],sent:['x1','x2'],rcvd:[{key:'x1',label:'Exch 1',type:'text'},{key:'x2',label:'Exch 2',type:'text'}]}
+};
+const tplGuess=id=>/QSO-PARTY|QP$|^7QP/.test(id)?'rst_loc':/VHF|UHF|GHZ|222|EME|DIGI|MICROWAVE/.test(id)?'rst_grid':/SPRINT|SST|CWT|CWOPS/.test(id)?'sprint':'rst_serial';
+function ctPack(){
+  const raw=CTR&&CTR.packs[S.ct.id];
+  if(!raw){const t=TPL[S.ct.tpl]||TPL[tplGuess(S.ct.id)];return{generic:true,name:ctName(S.ct.id),mode:'MIXED',dupe:'band+mode',adif:S.ct.id,cab:S.ct.id,...t,cabrillo:{sent:t.sent,rcvd:['rst',...t.rcvd.map(r=>r.key)].filter(k=>k!=='rst'||t.sent.includes('rst'))}}}
+  if(!raw.sides)return raw;
+  const side=raw.sides[S.ct.side]?S.ct.side:ctAutoSide(raw);
+  const sd=raw.sides[side];return{...raw,...sd,side,rcvd:sd.rcvd||raw.rcvd,mults:sd.mults||raw.mults,setup:sd.setup||raw.setup||[]};
+}
+function ctAutoSide(raw){const k=Object.keys(raw.sides);const c=ctyOf(ctMyCall());
+  if(k.includes('wve'))return c&&['K','VE'].includes(c.code)?'wve':'dx';
+  if(k.includes('instate'))return(S.ct.setup.county?'instate':'outstate');return k[0]}
+
+/* exchange field checks */
+function fieldErr(f,v){
+  v=String(v||'').toUpperCase();if(!v)return`${f.label} is empty`;
+  const ok={serial:/^\d{1,5}$/,prec:/^[QABUMS]$/,check:/^\d{2}$/,cqzone:/^(0?[1-9]|[1-3]\d|40)$/,ituzone:/^(0?[1-9]|[1-8]\d|90)$/,
+    zone_or_hq:/^((0?[1-9]|[1-8]\d|90)|[A-Z][A-Z0-9]{1,5})$/,power:/^(\d{1,4}|[A-Z0-9]{1,4})$/,wfdclass:/^\d{1,2}[HIOM]$/,grid:/^[A-R]{2}\d{2}$/,
+    name:/^[A-Z][A-Z'.-]{0,14}$/,naloc:/^[A-Z0-9]{1,5}$/,stprovdx:/^[A-Z0-9]{1,5}$/,loc_or_serial:/^(\d{1,5}|[A-Z]{2,3})$/,flcounty:/^[A-Z]{3,4}$/,text:/^.{1,20}$/}[f.type];
+  if(f.type==='sect'&&!LS.sections.has(v))return`"${v}" is not an ARRL/RAC section`;
+  if(f.type==='sectdx'&&!LS.sections.has(v)&&!['MX','DX'].includes(v))return`"${v}" is not a section (or MX / DX)`;
+  if(f.type==='stprov'&&!LS.stprov.has(v))return`"${v}" is not a US state or Canadian province`;
+  if(ok&&!ok.test(v))return`${f.label} "${v}" doesn't look right`;
+  return'';
+}
+const rcvdVal=k=>val('ctr_'+k).toUpperCase();
+
+/* setup panel */
+async function ctLoad(){
+  try{const r=await fetch('rules/contests.json',{cache:'no-store'});if(!r.ok)throw 0;CTR=await r.json();DB.set('rules-contests',CTR)}catch(e){CTR=await DB.get('rules-contests')}
+  try{const r=await fetch('rules/cty.json');if(!r.ok)throw 0;CTY=await r.json()}catch(e){CTY=null}
+  if(!CTR){$('ctRules').textContent='The contest list is not on this device yet. Connect to the internet once to download it.';return}
+  ctLists();
+  $('ctList').innerHTML=CTR.contests.map(c=>`<option value="${esc(c.name)} · ${esc(c.id)}">${CTR.packs[c.id]?'★ full rules':''}</option>`).join('');
+  $('ct_tpl').innerHTML=Object.entries(TPL).map(([k,t])=>`<option value="${k}">${esc(t.label)}</option>`).join('');
+  ctFill();renderCt();
+}
+function ctFill(){
+  if(document.activeElement!==$('ct_pick'))$('ct_pick').value=S.ct.id?`${ctName(S.ct.id)} · ${S.ct.id}`:'';
+  for(const k of ['call','power','opcat','assisted','name','club'])if(document.activeElement!==$('ct_'+k))$('ct_'+k).value=S.ct[k]||(k==='power'?'LOW':k==='opcat'?'SINGLE-OP':k==='assisted'?'NON-ASSISTED':'');
+}
+function ctSessions(){
+  const ev=[...new Set(Q.filter(q=>q.contest===S.ct.id&&q.event).map(q=>q.event))].sort().reverse();
+  const today=`${S.ct.id}:${nowUTC().date}`;if(S.ct.event&&!ev.includes(S.ct.event))ev.unshift(S.ct.event);
+  $('ct_session').innerHTML=ev.map(e=>`<option value="${esc(e)}">${esc(e.split(':')[1]||e)} (${Q.filter(q=>q.event===e).length} QSOs)</option>`).join('')+(ev.includes(today)?'':`<option value="${esc(today)}">New session starting ${esc(nowUTC().date)}</option>`);
+  $('ct_session').value=S.ct.event||today;
+}
+$('ct_pick').addEventListener('change',()=>{
+  const v=$('ct_pick').value.trim(),m=v.match(/·\s*([A-Z0-9-]+)\s*$/),id=m?m[1]:v.toUpperCase();
+  if(!CTR)return;
+  if(id===CTR.fieldDay){setMode('fd');flash('ARRL Field Day has its own tab');return}
+  if(!CTR.contests.some(c=>c.id===id)){flash('Pick a contest from the list');ctFill();return}
+  if(id===S.ct.id){ctFill();return}
+  S.ct.id=id;S.ct.side='';S.ct.tpl='';
+  const ev=Q.filter(q=>q.contest===id&&q.event).map(q=>q.event).sort().pop();
+  const recent=ev&&(Date.now()-Date.parse(ev.split(':')[1]))<4*864e5;S.ct.event=recent?ev:`${id}:${nowUTC().date}`;
+  save();renderCt();ctBuildRcvd();check();if(S.share.role!=='off')shConfig();
+});
+$('ct_session').onchange=()=>{S.ct.event=$('ct_session').value;save();renderCt();renderRows();if(S.share.role!=='off')shConfig()};
+['call','power','opcat','assisted','name','club'].forEach(k=>$('ct_'+k).addEventListener($('ct_'+k).tagName==='SELECT'?'change':'input',()=>{S.ct[k]=k==='call'?$('ct_call').value.toUpperCase().replace(/\s/g,''):$('ct_'+k).value;if(k==='call')$('ct_call').value=S.ct.call;save();queueCt()}));
+$('ct_side').onchange=()=>{S.ct.side=$('ct_side').value;save();renderCt();ctBuildRcvd();check()};
+$('ct_tpl').onchange=()=>{S.ct.tpl=$('ct_tpl').value;save();renderCt();ctBuildRcvd();check()};
+$('ctSetup').addEventListener('input',e=>{const k=e.target.dataset.sk;if(!k)return;S.ct.setup[k]=e.target.value.toUpperCase().trim();save();queueCt()});
+$('ctObj').addEventListener('change',e=>{const k=e.target.dataset.ob;if(!k)return;S.ct.obj[k]=e.target.checked;save();queueCt()});
+function setupAuto(f){const c=ctyOf(ctMyCall());return f.auto==='mycq'?(c?String(c.cq):''):f.auto==='myitu'?(c?String(c.itu):''):f.auto==='mygrid'?String(S.grid||'').slice(0,4):''}
+const sentVal=k=>k==='serial'?String(ctNextSerial()):(S.ct.setup[k]||setupAuto((ctPack().setup||[]).find(f=>f.key===k)||{})||'');
+function ctBuildRcvd(){
+  const P=ctPack();document.body.dataset.rst=P.sent&&P.sent.includes('rst')?'yes':'no';
+  $('ctRcvd').innerHTML=(P.rcvd||[]).map(f=>`<label class="f-ct">${esc(f.label)}<input id="ctr_${esc(f.key)}" class="mono" data-ct="${esc(f.key)}" autocomplete="off" ${f.type==='sect'||f.type==='sectdx'?'list="sectList"':''} ${f.type==='serial'||/zone/.test(f.type)?'inputmode="numeric"':''}></label>`).join('');
+  $('ctRcvd').querySelectorAll('input').forEach(i=>{i.addEventListener('input',()=>{i.dataset.auto='';const p=i.selectionStart;i.value=i.value.toUpperCase();try{i.setSelectionRange(p,p)}catch(e){}});
+    i.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('entry').requestSubmit()}})});
+}
+function ctPrefill(){
+  if(S.mode!=='ct')return;const P=ctPack(),c=val('call');if(!c)return;const cty=ctyOf(c);
+  const last=Q.filter(q=>q.call===c&&q.ctx).sort((a,b)=>(b.date+b.time).localeCompare(a.date+a.time))[0];
+  for(const f of P.rcvd||[]){const el=$('ctr_'+f.key);if(!el||(el.value&&!el.dataset.auto))continue;let v='';
+    if(f.prefill==='cq'&&cty)v=String(cty.cq);else if(f.prefill==='itu'&&cty)v=String(cty.itu);
+    else if(f.prefill==='name')v=(last&&last.ctx.rcvd.name)||(lk&&lk.found&&lk.call===c?String(lk.name||'').toUpperCase():'')||String(val('name')).toUpperCase();
+    else if(f.prefill==='state')v=(last&&(last.ctx.rcvd.loc||last.ctx.rcvd.exch)&&!/^\d+$/.test(last.ctx.rcvd.loc||last.ctx.rcvd.exch)?(last.ctx.rcvd.loc||last.ctx.rcvd.exch):'')||(lk&&lk.found&&lk.call===c?lk.state:'');
+    else if(f.prefill==='grid')v=(lk&&lk.found&&lk.call===c?String(lk.grid||'').slice(0,4).toUpperCase():'')||(last?last.ctx.rcvd.grid:'');
+    if(v||el.dataset.auto){el.value=v;el.dataset.auto=v?'1':''}}
+}
+function ctNextSerial(){const me=S.share.name||'';let n=0;for(const q of ctList())if(q.mycall===ctMyCall()&&(q.stn||'')===me)n=Math.max(n,parseInt(q.ctx&&q.ctx.sent.serial,10)||0);return n+1}
+let ctQ=false;function queueCt(){if(ctQ)return;ctQ=true;requestAnimationFrame(()=>{ctQ=false;renderCt()})}
+function renderCt(){
+  if(!CTR)return;const raw=CTR.packs[S.ct.id],P=ctPack();ctFill();ctSessions();
+  $('ct_side').closest('label').style.display=raw&&raw.sides?'':'none';
+  if(raw&&raw.sides){$('ct_side').innerHTML=Object.entries(raw.sides).map(([k,v])=>`<option value="${k}">${esc(v.label||(k==='wve'?'In the US or Canada (W/VE)':'Outside the US and Canada (DX)'))}</option>`).join('');$('ct_side').value=P.side}
+  $('ct_tpl').closest('label').style.display=S.ct.id&&!raw?'':'none';if(!raw&&S.ct.id)$('ct_tpl').value=S.ct.tpl||tplGuess(S.ct.id);
+  const setup=P.setup||[];
+  const skeys=S.ct.id+'|'+setup.map(f=>f.key).join(',');if(!$('ctSetup').contains(document.activeElement)||$('ctSetup').dataset.keys!==skeys){$('ctSetup').dataset.keys=skeys;$('ctSetup').innerHTML=setup.map(f=>`<label>${esc(f.label)}<input class="mono" data-sk="${esc(f.key)}" value="${esc(S.ct.setup[f.key]||'')}" placeholder="${esc(setupAuto(f))}" ${f.type==='sect'||f.type==='sectdx'?'list="sectList"':''}></label>`).join('');}
+  $('ctExch').textContent=S.ct.id?`${ctMyCall()||'CALL?'} · sends ${(P.sent||[]).map(k=>k==='rst'?'RST':k==='serial'?'#'+ctNextSerial():sentVal(k)||k.toUpperCase()+'?').join(' ')}`:'';
+  $('ctRules').innerHTML=S.ct.id?`${esc(ctName(S.ct.id))} · <span class="mono">${esc(S.ct.id)}</span> · `+(raw?`★ full rules${raw.rulesYear?' ('+raw.rulesYear+')':''}: exchange checks, dupes and live score · <a href="${esc(raw.rulesUrl)}" target="_blank" rel="noopener">official rules</a>${raw.notes?' · '+esc(raw.notes):''}`:'logging and Cabrillo/ADIF export; the score is calculated by the sponsor')
+    :`Pick a contest — ${CTR.contests.length} available, ${Object.keys(CTR.packs).length} with full rules (★). ARRL Field Day has its own tab.`;
+  const w=[];if(!S.ct.id)w.push('Choose a contest.');
+  for(const f of setup){const v=S.ct.setup[f.key]||setupAuto(f);if(!v)w.push(`Enter ${/^[A-Z]{2}/.test(f.label)?f.label:f.label.toLowerCase()}.`);else{const e=fieldErr(f,v);if(e)w.push(e+'.')}}
+  if(P.countyListVerified===false)w.push('Note: the Florida county list is the standard set and has not been checked against floridaqsoparty.org yet.');
+  if(!S.fd.op)w.push('Enter the operator callsign in the Operator box.');
+  $('ctWarn').textContent=w.join(' ');
+  $('ctObjBox').hidden=!(raw&&raw.objectives);
+  if(raw&&raw.objectives){const st=ctStats();$('ctObj').innerHTML=raw.objectives.map(o=>{const on=o.auto?st.auto[o.id]:S.ct.obj[o.id];
+    return`<div class="bonus">${o.auto?'<span class="hint">auto</span>':`<input type="checkbox" data-ob="${esc(o.id)}" ${on?'checked':''} aria-label="${esc(o.label)}">`}<span>${esc(o.label)}</span><b>×${o.om}${on?'':' —'}</b></div>`}).join('');$('ctObjTotal').textContent=`objective multiplier ×${st.om}`}
+  if(S.mode==='ct')renderSide();
+}
+
+/* dupes, points, multipliers, score */
+function ctDupeKey(P,q){const c=cat(q.mode);return[q.mycall,q.call,P.dupe==='once'?'':P.dupe==='mode'?c:P.dupe==='band'?q.band:q.band+c].join('|')}
+function ctPoints(P,q,me){
+  const t=P.points||{};if(!t.type)return 0;
+  if(t.type==='fixed')return t[cat(q.mode)]??t.all??0;
+  const o=ctyOf(q.call);if(!o||!me)return 0;
+  const low=['160m','80m','40m'].includes(q.band),na=o.cont==='NA'&&me.cont==='NA';
+  if(t.type==='cqww')return o.code===me.code?0:o.cont!==me.cont?3:na?2:1;
+  if(t.type==='wpx')return o.code===me.code?1:o.cont!==me.cont?(low?6:3):na?(low?4:2):(low?2:1);
+  if(t.type==='iaru'){const z=(q.ctx&&q.ctx.rcvd.zone)||'';if(!/^\d+$/.test(z))return 1;const myz=parseInt(S.ct.setup.zone||me.itu,10);
+    if(parseInt(z,10)===myz)return 1;return o.cont===me.cont?3:5}
+  return 0;
+}
+function ctMultVal(m,q){
+  const r=(q.ctx&&q.ctx.rcvd)||{},c=()=>ctyOf(q.call);
+  if(m.src.startsWith('rcvd:')){const v=String(r[m.src.slice(5)]||'').toUpperCase();if(!v)return null;
+    if(m.list==='sections'&&!LS.sections.has(v))return null;if(m.list==='arrldx'&&!LS.arrldx.has(v))return null;if(m.list==='flcounties'&&CTR.packs['FL-QSO-PARTY'].countyListVerified!==false&&!LS.flc.has(v))return null;return v}
+  if(m.src==='dxcc'){const x=c();return x&&!(m.exclude||[]).includes(x.code)?x.code:null}
+  if(m.src==='wae'){const x=ctyOf(q.call,true);return x?x.code:null}
+  if(m.src==='wpx')return wpxPrefix(q.call);
+  if(m.src==='naqp'){const v=String(r.loc||'').toUpperCase();if(LS.states.has(v)||v==='DC'||LS.prov.has(v))return v;const x=c();return x&&x.cont==='NA'&&!['K','VE'].includes(x.code)?x.code:null}
+  if(m.src==='stprovdx'){const v=String(r.loc||'').toUpperCase();if(LS.states.has(v)||v==='DC'||LS.prov.has(v))return v;const x=c();return x&&!['K','VE'].includes(x.code)?x.code:null}
+  if(m.src==='loc_or_dxcc'){const v=String(r.exch||'').toUpperCase(),x=c();if(LS.stprov.has(v))return v;if(x&&x.code==='XE'&&/^[A-Z]{2,3}$/.test(v))return'XE-'+v;return x&&!['K','VE','XE'].includes(x.code)?x.code:null}
+  if(m.src==='rttyru'){const v=String(r.exch||'').toUpperCase(),x=c();if(x&&['K','VE'].includes(x.code)&&(LS.arrldx.has(v)))return v;return x&&!['K','VE'].includes(x.code)?x.code:null}
+  return null;
+}
+function ctStats(){
+  const P=ctPack(),list=ctList(),me=ctyOf(ctMyCall()),seen=new Set(),ms=(P.mults||[]).map(()=>new Set()),bm={},ops={},bands=new Set(),modes=new Set();
+  let pts=0,qsos=0,dupes=0;const now=Date.now(),r10=[],r60=[];
+  for(const q of list){
+    const k=ctDupeKey(P,q);if(seen.has(k)){dupes++;continue}seen.add(k);qsos++;
+    pts+=ctPoints(P,q,me);(P.mults||[]).forEach((m,i)=>{const v=ctMultVal(m,q);if(v)ms[i].add((m.scope==='band'?q.band:m.scope==='mode'?cat(q.mode):'')+'|'+v)});
+    (bm[q.band]=bm[q.band]||{CW:0,DG:0,PH:0})[cat(q.mode)]++;ops[q.op||'—']=(ops[q.op||'—']||0)+1;bands.add(q.band);modes.add(cat(q.mode));
+    const t=Date.parse(`${q.date}T${String(q.time).slice(0,2)}:${String(q.time).slice(2,4)}:00Z`);if(now-t<600e3)r10.push(q);if(now-t<3600e3)r60.push(q);
+  }
+  const mult=ms.reduce((s,x)=>s+x.size,0),raw=CTR&&CTR.packs[S.ct.id];
+  const auto={bands6:bands.size>=6,modes2:modes.size>=2};let om=0;
+  if(raw&&raw.objectives){for(const o of raw.objectives){if(o.auto?auto[o.auto]:S.ct.obj[o.id])om+=o.om}auto.sixbands=auto.bands6;auto.modes=auto.modes2}
+  const pw=raw&&raw.power?(raw.power.find(p=>p.id===({HIGH:'high',LOW:'low',QRP:'qrp'})[S.ct.power])||{mult:1}).mult:1;
+  let score=null;if(!P.generic){score=raw&&raw.objectives?pts*Math.max(1,om):pts*(P.mults&&P.mults.length?mult:1)*pw}
+  return{P,list,pts,qsos,dupes,ms,mult,bm,ops,score,om:Math.max(1,om),pw,rate10:r10.length*6,rate60:r60.length,auto};
+}
+function renderCtSide(p){
+  if(!S.ct.id){p.innerHTML='<h2>Contest</h2><p class="hint">Pick a contest in the panel above to start logging.</p>';return}
+  const st=ctStats(),P=st.P,rows=Object.keys(st.bm).sort((a,b)=>BANDS.findIndex(x=>x[0]===a)-BANDS.findIndex(x=>x[0]===b)).map(b=>`<tr><td>${esc(b)}</td><td>${st.bm[b].CW}</td><td>${st.bm[b].DG}</td><td>${st.bm[b].PH}</td></tr>`).join('');
+  const multLines=(P.mults||[]).map((m,i)=>`${esc(m.name)} <b>${st.ms[i].size}</b>`).join(' · ');
+  const listMult=(P.mults||[]).findIndex(m=>m.list==='sections'||m.list==='flcounties');let board='';
+  if(listMult>=0){const m=P.mults[listMult],all=m.list==='sections'?[...LS.sections]:Object.keys(CTR.lists.flcounties),got=new Set([...st.ms[listMult]].map(x=>x.split('|')[1]));
+    board=`<h2 style="margin-top:10px">${esc(m.name)} worked</h2><div class="sects">${all.map(x=>`<span class="${got.has(x)?'on':''}">${esc(x)}</span>`).join('')}</div>`}
+  p.innerHTML=`<h2>${esc(ctName(S.ct.id))}</h2>
+  <div class="kpis"><div>${P.generic?'QSOs':'Claimed score'}<b>${P.generic?st.qsos:st.score.toLocaleString()}</b></div><div>${P.generic?'Dupes':'QSOs'}<b>${P.generic?st.dupes:st.qsos}</b></div><div>${P.generic?'Bands':'Mults'}<b>${P.generic?Object.keys(st.bm).length:(CTR.packs[S.ct.id]&&CTR.packs[S.ct.id].objectives?'×'+st.om:st.mult)}</b></div></div>
+  <p class="hint">${P.generic?'The sponsor calculates the score from your Cabrillo log.':`${st.pts} QSO points${P.mults&&P.mults.length?' × '+st.mult+' mults':''}${st.pw>1?' × '+st.pw+' power':''}${CTR.packs[S.ct.id]&&CTR.packs[S.ct.id].objectives?' × '+st.om+' objectives':''}${st.dupes?` · ${st.dupes} dupe${st.dupes>1?'s':''} not counted`:''}`}${multLines?'<br>'+multLines:''}</p>
+  <div class="ctrate"><div class="hint">Last 10 min<br><b class="mono" style="font-size:20px;color:var(--ink)">${st.rate10}/h</b></div><div class="hint">Last hour<br><b class="mono" style="font-size:20px;color:var(--ink)">${st.rate60}</b></div><div class="hint">Next serial<br><b class="mono" style="font-size:20px;color:var(--ink)">${ctNextSerial()}</b></div></div>
+  ${rows?`<table class="fdt"><thead><tr><th>Band</th><th>CW</th><th>Digital</th><th>Phone</th></tr></thead><tbody>${rows}</tbody></table>`:''}
+  ${Object.keys(st.ops).length>1||S.share.role!=='off'?`<h2>Operators</h2>${barList(st.ops)}`:''}${board}`;
+}
+
+/* entry: exchange fields go into q.ctx */
+function ctCurrent(){
+  const P=ctPack(),sent={},rcvd={};
+  for(const k of P.sent||[])if(k!=='rst')sent[k]=sentVal(k);
+  for(const f of P.rcvd||[])rcvd[f.key]=rcvdVal(f.key);
+  return{logmode:'ct',contest:S.ct.id,event:ctEvent(),stn:S.share.name||'',ctx:{sent,rcvd},
+    stx:(P.sent||[]).filter(k=>k!=='rst').map(k=>sent[k]).join(' '),srx:(P.rcvd||[]).map(f=>rcvd[f.key]).join(' ')};
+}
+function ctValidate(c){
+  const P=ctPack();if(!S.ct.id)return'Choose a contest first';
+  if(!S.fd.op)return'Enter the operator callsign first';
+  if(P.bands&&!P.bands.includes(c.band))return`${c.band} is not a band in this contest`;
+  if(P.noFT8&&/^FT[48]$/.test(c.mode))return'FT8 and FT4 don’t count in this contest';
+  if(P.points&&P.points.type==='fixed'&&P.points[cat(c.mode)]===0)return`${c.mode} doesn’t count in this contest`;
+  if(!P.generic)for(const f of P.rcvd||[]){const e=fieldErr(f,c.ctx.rcvd[f.key]);if(e)return e}
+  else if((P.rcvd||[]).some(f=>!c.ctx.rcvd[f.key]))return'Fill in the exchange';
+  return'';
+}
+function ctADIF(q){
+  const P=CTR&&CTR.packs[q.contest],r=(q.ctx&&q.ctx.rcvd)||{},x=(q.ctx&&q.ctx.sent)||{};
+  let o=af('CONTEST_ID',(P&&P.adif)||q.contest)+af('STX_STRING',q.stx)+af('SRX_STRING',q.srx);
+  if(/^\d+$/.test(x.serial||''))o+=af('STX',x.serial);if(/^\d+$/.test(r.serial||''))o+=af('SRX',r.serial);
+  if(r.sect)o+=af('ARRL_SECT',r.sect);if(r.check)o+=af('CHECK',r.check);if(r.prec)o+=af('PRECEDENCE',r.prec);if(r.cls)o+=af('CLASS',r.cls);
+  if(/^\d+$/.test(r.zone||'')&&!q.cq)o+=af(P&&P.points&&P.points.type==='iaru'?'ITUZ':'CQZ',r.zone);
+  if(r.loc&&!q.state&&LS.stprov&&LS.stprov.has(r.loc))o+=af('STATE',r.loc);
+  if(r.name&&!q.name)o+=af('NAME',r.name);if(r.grid&&!q.grid)o+=af('GRIDSQUARE',r.grid);
+  return o;
+}
+function ctClearRcvd(){$('ctRcvd').querySelectorAll('input').forEach(i=>{i.value='';i.dataset.auto=''})}
+
+/* exports */
+function ctHeaderOk(){if(!S.ct.id){flash('Choose a contest first');return false}if(!ctList().length){flash('No QSOs in this contest session yet');return false}return true}
+const ctFileBase=()=>`${(ctMyCall()||'LOG').replace(/\//g,'-')}-${S.ct.id}-${(ctEvent().split(':')[1]||'').replace(/-/g,'')}`;
+$('ctExpAdif').onclick=()=>{if(ctHeaderOk())exportFile(ctFileBase()+'.adi',toADIF(ctList()),'text/plain')};
+function cabMode(q){const c=cat(q.mode);return c==='CW'?'CW':c==='PH'?(q.mode==='FM'?'FM':'PH'):q.mode==='RTTY'?'RY':'DG'}
+$('ctExpCab').onclick=()=>{
+  if(!ctHeaderOk())return;
+  const st=ctStats(),P=st.P,ops=Object.keys(st.ops).filter(o=>o!=='—');
+  const fv=(q,side,k)=>{if(k==='rst')return side==='s'?q.rsts:q.rstr;const x=(q.ctx&&q.ctx[side==='s'?'sent':'rcvd'])||{};
+    if(k==='@sentexch')return Object.values(x).join(' ');if(k==='@rcvdexch')return Object.values(x).join(' ');return x[k]??''};
+  const seen=new Set(),lines=st.list.filter(q=>{const k=ctDupeKey(P,q);if(seen.has(k))return false;seen.add(k);return true}).map(q=>{
+    const s=(P.cabrillo.sent||[]).map(k=>pad(fv(q,'s',k),k==='rst'?3:5)).join(' '),r=(P.cabrillo.rcvd||[]).map(k=>pad(fv(q,'r',k),k==='rst'?3:5)).join(' ');
+    return`QSO: ${pad(cabFreq(q),5)} ${cabMode(q)} ${q.date} ${String(q.time).slice(0,4)} ${pad(q.mycall||ctMyCall(),13)} ${s} ${pad(q.call,13)} ${r}`.trimEnd()});
+  const mode=P.mode==='SSB'?'SSB':P.mode==='CW'?'CW':P.mode==='RTTY'?'RTTY':'MIXED',loc=S.ct.setup.sect||S.ct.setup.loc||'';
+  const out=['START-OF-LOG: 3.0','CREATED-BY: NEM Logger',`CONTEST: ${P.cab||S.ct.id}`,`CALLSIGN: ${ctMyCall()}`,...(loc?[`LOCATION: ${loc}`]:[]),
+    `CATEGORY-OPERATOR: ${S.ct.opcat||'SINGLE-OP'}`,`CATEGORY-ASSISTED: ${S.ct.assisted||'NON-ASSISTED'}`,'CATEGORY-BAND: ALL',`CATEGORY-MODE: ${mode}`,`CATEGORY-POWER: ${S.ct.power||'LOW'}`,'CATEGORY-TRANSMITTER: ONE',
+    ...(st.score!=null?[`CLAIMED-SCORE: ${st.score}`]:[]),...(S.ct.club?[`CLUB: ${S.ct.club}`]:[]),...(S.ct.name?[`NAME: ${S.ct.name}`]:[]),...(ops.length?[`OPERATORS: ${ops.join(' ')}`]:[]),...lines,'END-OF-LOG:'];
+  exportFile(ctFileBase()+'.log',out.join('\n')+'\n','text/plain');
+};
+$('ctImp').onchange=async e=>{
+  const files=[...e.target.files];if(!files.length||!S.ct.id){if(!S.ct.id)flash('Choose a contest first');e.target.value='';return}
+  const P=ctPack(),key=q=>[q.call,q.date,String(q.time).slice(0,4),q.band,q.mode,q.mycall].join('|'),have=new Set(Q.map(key));let n=0,tot=0;
+  for(const f of files)for(const r of parseADIF(await f.text())){tot++;
+    const rv=String(r.srxs||'').trim().split(/\s+/),sv=String(r.stxs||'').trim().split(/\s+/),rcvd={},sent={};
+    (P.rcvd||[]).forEach((f,i)=>rcvd[f.key]=(rv[i]||'').toUpperCase());(P.sent||[]).filter(k=>k!=='rst').forEach((k,i)=>sent[k]=sv[i]||'');
+    Object.assign(r,{logmode:'ct',contest:S.ct.id,event:ctEvent(),ctx:{sent,rcvd},stx:r.stxs||'',srx:r.srxs||'',mod:Date.now()});
+    if(!have.has(key(r))){Q.push(r);have.add(key(r));markShare(r);n++}}
+  save();renderRows();renderSide();queueCt();flash(`Merged ${n} of ${tot} QSOs${tot-n?` (${tot-n} already in the log)`:''}`);e.target.value='';
+};
 
 /* ---------- contact map (offline world outline, Natural Earth 1:110m) ---------- */
 const BANDCOL={'160m':'#7b3f9e','80m':'#8e44ad','60m':'#5b2c6f','40m':'#2e86de','30m':'#17a2b8','20m':'#e03131','17m':'#e8590c','15m':'#f59f00','12m':'#94b800','10m':'#2b8a3e','6m':'#c2255c','2m':'#495057','1.25m':'#868e96','70cm':'#343a40'};
@@ -1201,7 +1512,7 @@ $('s_grid').addEventListener('input',queueMap);
   const q=await DB.get('qsos'),s=await DB.get('settings');
   if(Array.isArray(q))Q=q;
 try{const lc=await DB.get('lookups');if(lc&&typeof lc==='object')lkCache=lc}catch(e){}if(s)S={...S,...s,last:{...S.last,...(s.last||{})}};
-  {const s0=s||{};S.fd={...FD_DEF,...(s0.fd||{})};S.share={...SH_DEF,...(s0.share||{})};
+  {const s0=s||{};S.fd={...FD_DEF,...(s0.fd||{})};S.share={...SH_DEF,...(s0.share||{})};S.ct={...CT_DEF,...(s0.ct||{}),setup:{...((s0.ct||{}).setup||{})},obj:{...((s0.ct||{}).obj||{})}};
    if(!s0.fd&&s0.fdclass){const m=String(s0.fdclass).match(/^(\d+)([A-F])$/i);if(m){S.fd.tx=m[1];S.fd.letter=m[2].toUpperCase()}S.fd.sect=String(s0.fdsect||'').toUpperCase()}}
   $('store').textContent=DB.db?'Saved on this device':'Not saving here — export ADIF before closing';$('store').className='store '+(DB.db?'on':'off');
   ['call','op','grid','pwr'].forEach(k=>$('s_'+k).value=S[k]||'');$('mypark').value=S.mypark||'';
@@ -1209,7 +1520,7 @@ try{const lc=await DB.get('lookups');if(lc&&typeof lc==='object')lkCache=lc}catc
   $('s_baud').value=S.baud||BAUD[S.cat||'icom'];$('s_stop').value=S.stop||'1';showRigFields();
   $('s_lksvc').value=S.lksvc||'';$('s_lkuser').value=S.lkuser||'';$('s_lkpass').value=S.lkpass||'';
   if(S.rig==='on')setRig('','Connecting to rig helper…');else if(S.rig==='serial')serConnect(false);
-  wxResume();cfgLoad();fdLoadRules();shConfig();
+  wxResume();cfgLoad();fdLoadRules();ctLoad();shConfig();
   if(!S.call)$('settingsBox').open=true;
   setMode(S.mode||'log');clearForm();
   try{if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}

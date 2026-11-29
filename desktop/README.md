@@ -6,7 +6,7 @@ The logger as a normal program for **Windows** and **Ubuntu Linux** (Mac later).
 - WSJT-X / JTDX contacts arrive instantly over the network (UDP 2237)
 - Callsign lookup (HamQTH or QRZ)
 - Uploads to QRZ Logbook, Club Log and LoTW (through TQSL)
-- Contact map, POTA and Field Day modes, ADIF import/export
+- Contact map, POTA, Field Day and Contest modes, ADIF import/export
 
 Download from the [Releases page](https://github.com/Dkill-max/ham-logger/releases).
 
@@ -31,7 +31,10 @@ Open **NEM Logger** from the app menu. To remove it: `sudo apt remove nem-logger
 
 NEM Logger checks for a new release when it starts and every few hours, or on demand with **Help → Check for updates…**. When there is one, it shows what's new with **Download and install**, **Later** or **Skip this version**. The Windows installer, AppImage and .deb copies update themselves; the .deb asks for your password. Portable and zip copies open the download page instead. Your log and settings are kept.
 
-## Field Day with several computers
+## Field Day or a contest with several computers
+
+The same steps work in the Contest tab: every computer picks the same contest and session first.
+
 
 1. On the main computer, open **Field Day → Share the log with other computers** and choose **This is the main computer (host)**. It shows its address and an event key.
 2. On every other computer, choose **Join the main computer** and type that address and key. Give each station a name, like "20m CW" or "GOTA".
