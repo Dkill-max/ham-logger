@@ -65,6 +65,8 @@ td button{border:0;background:none;color:var(--mute);cursor:pointer;font:600 14p
 .empty{padding:30px;text-align:center;color:var(--mute)}
 details.settings{max-width:1400px;margin:0 auto;padding:0 max(4vw,14px) 10px}
 details summary{cursor:pointer;font-weight:600;padding:10px 0;min-height:44px}
+.settings h3{font-size:15px;margin:18px 0 8px;padding-top:12px;border-top:1px solid var(--rule)}.settings h3:first-of-type{border:0;padding-top:0;margin-top:4px}
+.r-ser,.r-help,.r-icom{display:none!important}#settingsBox[data-rig=serial] .r-ser{display:flex!important}#settingsBox[data-rig=serial]:not([data-cat=icom]) .r-icom{display:none!important}#settingsBox[data-rig=on] .r-help{display:flex!important}#settingsBox[data-rig=on] p.r-help,#settingsBox[data-rig=serial] p.r-ser{display:block!important}
 #exportBox{display:none;margin-top:10px}#exportBox.show{display:block}#exportBox textarea{height:160px;font:13px "IBM Plex Mono",monospace}
 .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;display:none;gap:12px;align-items:center;z-index:9;font-weight:600}
 .toast.show{display:flex}.toast button{background:none;border:1px solid currentColor;color:inherit;border-radius:6px;padding:6px 10px;cursor:pointer;font:inherit}
@@ -89,6 +91,7 @@ input.fromrig{border-color:var(--ok)}.lk{margin:0 0 10px;padding:8px 10px;border
 
 <details class="settings" id="settingsBox">
   <summary>Station settings</summary>
+  <h3>Station</h3>
   <div class="grid">
     <label>My callsign<input id="s_call" class="mono" autocapitalize="characters"></label>
     <label>Operator<input id="s_op" class="mono" autocapitalize="characters"></label>
@@ -96,10 +99,28 @@ input.fromrig{border-color:var(--ok)}.lk{margin:0 0 10px;padding:8px 10px;border
     <label>Power (W)<input id="s_pwr" inputmode="decimal" placeholder="100"></label>
     <label>FD my class<input id="s_fdclass" class="mono" placeholder="1D"></label>
     <label>FD my section<input id="s_fdsect" class="mono" placeholder="SFL"></label>
-    <label>Rig helper (rig + WSJT-X)<select id="s_rig"><option value="">Off</option><option value="on">On</option></select></label>
-    <label>Rig helper address<input id="s_righost" class="mono" placeholder="http://127.0.0.1:8073"></label>
   </div>
-  <p class="hint">Rig control needs the rig helper running on this computer — see <a href="https://github.com/Dkill-max/ham-logger/tree/main/helper">helper setup</a>. If the browser asks to allow access to devices on your local network, choose Allow.</p>
+  <h3>Radio</h3>
+  <div class="grid">
+    <label>Connect radio<select id="s_rig"><option value="">Off</option><option value="serial">USB cable (this browser)</option><option value="on">Rig helper program</option></select></label>
+    <label class="r-ser">Radio type<select id="s_cat"><option value="icom">Icom (CI-V)</option><option value="yaesu">Yaesu (FTDX101, FT-891, FTX-1, FT-710, FT-991A)</option><option value="kenwood">Kenwood / Lab599 TX-500 / Elecraft</option></select></label>
+    <label class="r-ser r-icom">CI-V address (hex)<input id="s_civ" class="mono" list="civList" placeholder="94"></label>
+    <label class="r-ser">Baud rate<select id="s_baud"><option>4800</option><option>9600</option><option>19200</option><option>38400</option><option>57600</option><option>115200</option></select></label>
+    <label class="r-ser">Stop bits<select id="s_stop"><option>1</option><option>2</option></select></label>
+    <label class="r-help">Rig helper address<input id="s_righost" class="mono" placeholder="http://127.0.0.1:8073"></label>
+  </div>
+  <datalist id="civList"><option value="94">IC-7300</option><option value="A2">IC-9700</option><option value="A4">IC-705</option><option value="98">IC-7610</option><option value="88">IC-7100</option><option value="AC">IC-905</option></datalist>
+  <div class="actions r-ser"><button class="b" type="button" id="serPick">Choose USB port and connect</button><span class="hint">Baud rate and CI-V address must match the radio's own menu settings. Works in Chrome or Edge.</span></div>
+  <p class="hint r-help">The rig helper is optional — use it to share the radio with WSJT-X or Log4OM, or in browsers without USB support. See <a href="https://github.com/Dkill-max/ham-logger/tree/main/helper">helper setup</a>.</p>
+  <h3>WSJT-X / JTDX</h3>
+  <div class="actions"><button class="b" type="button" id="wxPick">Watch WSJT-X log file…</button><button class="b" type="button" id="wxStop" hidden>Stop watching</button><span class="hint" id="wxMsg">Pick wsjtx_log.adi — new contacts are added as WSJT-X logs them. Linux: ~/.local/share/WSJT-X · Windows: %LOCALAPPDATA%\WSJT-X</span></div>
+  <h3>Callsign lookup</h3>
+  <div class="grid">
+    <label>Service<select id="s_lksvc"><option value="">Off</option><option value="hamqth">HamQTH</option><option value="qrz">QRZ.com</option></select></label>
+    <label>Username<input id="s_lkuser" class="mono" autocapitalize="characters"></label>
+    <label>Password<input id="s_lkpass" type="password" autocomplete="off"></label>
+  </div>
+  <p class="hint">HamQTH is free; QRZ.com needs an XML Logbook Data subscription for full details. Your password is kept only in this browser on this device. If the rig helper is running with lookup set up, it is used instead.</p>
 </details>
 
 <main>
@@ -173,7 +194,7 @@ const DB={db:null,mem:{},
   get(k){return new Promise(res=>{if(!this.db)return res(this.mem[k]);try{const r=this.db.transaction('kv').objectStore('kv').get(k);r.onsuccess=()=>res(r.result);r.onerror=()=>res(this.mem[k])}catch(e){res(this.mem[k])}})},
   set(k,v){this.mem[k]=v;if(!this.db)return;try{this.db.transaction('kv','readwrite').objectStore('kv').put(v,k)}catch(e){}}};
 
-let Q=[],S={call:'W4NEM',op:'W4NEM',grid:'',pwr:'',fdclass:'',fdsect:'',mode:'log',mypark:'',rig:'',righost:'http://127.0.0.1:8073',last:{freq:'',band:'',mode:'SSB'}};
+let Q=[],S={call:'W4NEM',op:'W4NEM',grid:'',pwr:'',fdclass:'',fdsect:'',mode:'log',mypark:'',rig:'',righost:'http://127.0.0.1:8073',cat:'icom',civ:'94',baud:'',stop:'1',lksvc:'',lkuser:'',lkpass:'',last:{freq:'',band:'',mode:'SSB'}};
 let editId=null,lastDeleted=null,showAll=false;
 const save=()=>{DB.set('qsos',Q);DB.set('settings',S)};
 
@@ -188,12 +209,19 @@ document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>setMode(b.dat
 /* ---------- settings ---------- */
 ['call','op','grid','pwr','fdclass','fdsect'].forEach(k=>{const el=$('s_'+k);el.oninput=()=>{S[k]=['call','op','grid','fdclass','fdsect'].includes(k)?el.value.toUpperCase().trim():el.value.trim();$('meCall').textContent=S.call||'MY CALL';save();renderSide()}});
 
-/* ---------- rig control (talks to helper/rig_helper.py) ---------- */
+/* ---------- radio: USB cable in the browser (Web Serial) or the rig helper ---------- */
 let rigBusy=false,freqTouched=false,rigLast='';
 const rigURL=()=>(S.righost||'http://127.0.0.1:8073').replace(/\/+$/,'');
-const setRig=(cls,txt)=>{const r=$('rigStat');r.hidden=!S.rig;r.className='rig '+cls;r.textContent=txt};
-$('s_rig').onchange=()=>{S.rig=$('s_rig').value;save();rigLast='';setRig('','Connecting to rig…');pollRig()};
+const setRig=(cls,txt)=>{const r=$('rigStat');r.hidden=!txt;r.className='rig '+cls;r.textContent=txt};
+const showRigFields=()=>{$('settingsBox').dataset.rig=S.rig||'';$('settingsBox').dataset.cat=S.cat||'icom'};
+const BAUD={icom:'115200',yaesu:'38400',kenwood:'9600'};
+$('s_rig').onchange=async()=>{S.rig=$('s_rig').value;save();showRigFields();rigLast='';await serClose();
+  if(S.rig==='serial')serConnect(false);else if(S.rig==='on'){setRig('','Connecting to rig helper…');pollRig()}else setRig('','')};
+$('s_cat').onchange=()=>{S.cat=$('s_cat').value;S.baud=BAUD[S.cat];$('s_baud').value=S.baud;save();showRigFields();if(ser.port)serConnect(false)};
+['civ','baud','stop'].forEach(k=>$('s_'+k).onchange=()=>{S[k]=$('s_'+k).value.trim().toUpperCase();save();if(ser.port)serConnect(false)});
 $('s_righost').onchange=()=>{S.righost=$('s_righost').value.trim();save();rigLast='';pollRig()};
+$('serPick').onclick=()=>serConnect(true);
+['lksvc','lkuser','lkpass'].forEach(k=>$('s_'+k).onchange=()=>{S[k]=k==='lkuser'?$('s_'+k).value.trim().toUpperCase():$('s_'+k).value;lkSess=null;save()});
 $('freq').addEventListener('focus',()=>freqTouched=true);
 $('freq').addEventListener('blur',()=>freqTouched=false);
 function applyRig(j){
@@ -206,8 +234,101 @@ function applyRig(j){
   if(MODES.includes(m)&&m!==val('mode')){$('mode').value=m;$('rsts').value=defRST(m);$('rstr').value=defRST(m)}
   check();
 }
+/* radio mode names -> logger modes */
+const RMODE=r=>{r=String(r||'').toUpperCase();
+  if(/^(USB|LSB)$/.test(r))return'SSB';if(r.startsWith('CW'))return'CW';if(r.startsWith('FM')||r==='WFM')return'FM';
+  if(r.startsWith('AM'))return'AM';if(r.startsWith('RTTY')||r.startsWith('FSK'))return'RTTY';if(r==='DV')return'DSTAR';
+  if(r.startsWith('DATA')||r==='PSK'||r.endsWith('-D'))return'DATA';return r};
+
+/* --- Web Serial CAT: Icom CI-V, Yaesu and Kenwood text protocols --- */
+const ser={port:null,writer:null,reader:null,closing:false,timer:null,txt:'',bin:[],hz:0,raw:'',data:false,lastRx:0,step:0};
+const YMODE={'1':'LSB','2':'USB','3':'CW-U','4':'FM','5':'AM','6':'RTTY-L','7':'CW-L','8':'DATA-L','9':'RTTY-U','A':'DATA-FM','B':'FM-N','C':'DATA-U','D':'AM-N','E':'PSK','F':'DATA-FM-N'};
+const KMODE={'1':'LSB','2':'USB','3':'CW','4':'FM','5':'AM','6':'FSK','7':'CW-R','9':'FSK-R'};
+const IMODE={0:'LSB',1:'USB',2:'AM',3:'CW',4:'RTTY',5:'FM',6:'WFM',7:'CW-R',8:'RTTY-R',0x17:'DV'};
+const civAddr=()=>parseInt(S.civ||'94',16)||0x94;
+const bcd=b=>(b&15)+(b>>4)*10;
+async function serWrite(bytes){if(ser.writer)try{await ser.writer.write(bytes)}catch(e){}}
+const civ=(...body)=>serWrite(new Uint8Array([0xFE,0xFE,civAddr(),0xE0,...body,0xFD]));
+const txt=s=>serWrite(new TextEncoder().encode(s));
+async function serClose(){
+  clearInterval(ser.timer);ser.timer=null;ser.closing=true;
+  try{if(ser.reader)await ser.reader.cancel()}catch(e){}
+  try{if(ser.writer){ser.writer.releaseLock()}}catch(e){}
+  try{if(ser.port)await ser.port.close()}catch(e){}
+  Object.assign(ser,{port:null,writer:null,reader:null,txt:'',bin:[],hz:0,raw:'',lastRx:0});
+}
+async function serConnect(pick){
+  if(!('serial' in navigator)){setRig('err','This browser has no USB serial support — use Chrome or Edge, or the rig helper');return}
+  try{
+    let port;
+    if(pick)port=await navigator.serial.requestPort();
+    else{port=ser.port||(await navigator.serial.getPorts())[0];if(!port){setRig('err','Open Station settings and choose the radio\'s USB port');return}}
+    await serClose();ser.closing=false;
+    await port.open({baudRate:+(S.baud||BAUD[S.cat||'icom']),dataBits:8,stopBits:+(S.stop||1),parity:'none',flowControl:'none'});
+    ser.port=port;ser.writer=port.writable.getWriter();ser.lastRx=Date.now();
+    setRig('','Radio connected — waiting for data…');
+    readLoop(port);ser.timer=setInterval(serPoll,400);
+  }catch(e){if(e.name!=='NotFoundError')setRig('err','USB: '+e.message)}
+}
+async function readLoop(port){
+  while(port.readable&&!ser.closing){
+    ser.reader=port.readable.getReader();
+    try{for(;;){const{value,done}=await ser.reader.read();if(done)break;if(value)onBytes(value)}}
+    catch(e){}finally{try{ser.reader.releaseLock()}catch(e){}}
+  }
+}
+function onBytes(u8){
+  if((S.cat||'icom')==='icom'){
+    for(const b of u8)ser.bin.push(b);
+    for(;;){
+      const st=ser.bin.findIndex((b,i)=>b===0xFE&&ser.bin[i+1]===0xFE);if(st<0){ser.bin=[];break}
+      const end=ser.bin.indexOf(0xFD,st);if(end<0){ser.bin=ser.bin.slice(st);break}
+      const f=ser.bin.slice(st+2,end);ser.bin=ser.bin.slice(end+1);
+      const[to,from,cmd,...d]=f;if(from!==civAddr()||(to!==0xE0&&to!==0x00))continue;  // skip our own echo
+      if((cmd===0x03||cmd===0x00)&&d.length>=5){let hz=0,m=1;for(let i=0;i<5;i++){hz+=bcd(d[i])*m;m*=100}ser.hz=hz;ser.lastRx=Date.now()}
+      else if((cmd===0x04||cmd===0x01)&&d.length){ser.raw=IMODE[d[0]]||('MODE'+d[0]);ser.lastRx=Date.now()}
+      else if(cmd===0x1A&&d[0]===0x06&&d.length>1){ser.data=d[1]>0}
+      else if(cmd===0xFB||cmd===0xFA)ser.lastRx=Date.now();
+    }
+    serUpdate();return;
+  }
+  ser.txt+=new TextDecoder().decode(u8);
+  let i;while((i=ser.txt.indexOf(';'))>=0){
+    const r=ser.txt.slice(0,i).trim();ser.txt=ser.txt.slice(i+1);
+    if(/^FA\d{8,11}$/.test(r)){ser.hz=parseInt(r.slice(2),10);ser.lastRx=Date.now()}
+    else if(S.cat==='yaesu'&&/^MD0[0-9A-F]$/.test(r)){ser.raw=YMODE[r[3]]||r;ser.lastRx=Date.now()}
+    else if(S.cat==='kenwood'&&/^MD\d$/.test(r)){ser.raw=KMODE[r[2]]||r;ser.lastRx=Date.now()}
+    else if(/^IF\d{11}/.test(r)){ser.hz=parseInt(r.slice(2,13),10);ser.lastRx=Date.now()}
+  }
+  if(ser.txt.length>500)ser.txt='';
+  serUpdate();
+}
+function serUpdate(){
+  if(!ser.hz)return;
+  const raw=ser.raw+(ser.data&&/^(USB|LSB|FM)$/.test(ser.raw)?'-D':'');
+  const mode=RMODE(raw);
+  setRig('ok',`${(ser.hz/1e6).toFixed(3)} MHz ${raw||''} · USB`);
+  applyRig({freq_mhz:ser.hz/1e6,mode,mode_raw:raw});
+}
+function serPoll(){
+  if(!ser.port)return;
+  if(Date.now()-ser.lastRx>4000)setRig('err','Radio not answering — check baud rate'+((S.cat||'icom')==='icom'?', CI-V address':'')+' and that no other program is using the port');
+  const c=S.cat||'icom';ser.step=(ser.step+1)%3;
+  if(c==='icom'){if(ser.step===0)civ(0x03);else if(ser.step===1)civ(0x04);else civ(0x1A,0x06)}
+  else if(c==='yaesu')txt(ser.step===1?'MD0;':'FA;');
+  else txt(ser.step===1?'MD;':'FA;');
+}
+async function serTune(hz){
+  const c=S.cat||'icom';hz=Math.round(hz);
+  if(c==='icom'){const d=[];let n=hz;for(let i=0;i<5;i++){const v=n%100;d.push(((Math.floor(v/10))<<4)|(v%10));n=Math.floor(n/100)}await civ(0x05,...d)}
+  else if(c==='yaesu')await txt(`FA${String(hz).padStart(9,'0')};`);
+  else await txt(`FA${String(hz).padStart(11,'0')};`);
+}
+if('serial' in navigator)navigator.serial.addEventListener('disconnect',e=>{if(e.target===ser.port){serClose();setRig('err','Radio USB cable unplugged')}});
+
+/* --- rig helper program (optional) --- */
 async function pollRig(){
-  if(!S.rig){setRig('','');return}
+  if(S.rig!=='on')return;
   if(rigBusy)return;rigBusy=true;
   try{
     const r=await fetch(rigURL()+'/status',{cache:'no-store'});const j=await r.json();
@@ -218,10 +339,76 @@ async function pollRig(){
     else if(!j.connected)setRig('err','Rig not responding — '+String(j.error||'').slice(0,60)+wx);
     else{setRig('ok',`${j.freq_mhz.toFixed(3)} MHz ${j.mode_raw} · ${j.backend}${wx}`);applyRig(j)}
     if(r.ok&&j.wsjtx)await pullWsjtx(j.wsjtx);
-  }catch(e){setRig('err','Rig helper not running')}
+  }catch(e){helperLookup=null;setRig('err','Rig helper not running')}
   finally{rigBusy=false}
 }
-/* ---------- callsign lookup (QRZ / HamQTH through the helper, cached on this device) ---------- */
+setInterval(pollRig,1000);
+/* typing a new frequency tunes the radio */
+$('freq').addEventListener('change',async()=>{
+  $('freq').classList.remove('fromrig');
+  const mhz=parseFloat(val('freq'));if(!S.rig||!mhz||editId)return;
+  if(S.rig==='serial'){if(!ser.port)return flash('Radio not connected');await serTune(mhz*1e6);rigLast='';flash(`Rig tuned to ${mhz} MHz`);return}
+  try{const r=await fetch(rigURL()+'/freq',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({freq_mhz:mhz})});
+    if(r.ok){rigLast='';flash(`Rig tuned to ${mhz} MHz`)}else{const j=await r.json();flash('Rig: '+(j.error||'tune failed'))}}catch(e){flash('Rig helper not running')}
+});
+
+/* ---------- contacts from WSJT-X / JTDX (log file or helper) ---------- */
+function addExternal(recs,src){
+  const key=q=>[q.call,q.date,q.time.slice(0,4),q.band,q.mode].join('|');const have=new Set(Q.map(key));const added=[];
+  for(const q of recs){
+    if(S.mode==='pota'&&S.mypark&&!q.mypark){q.mypark=S.mypark;q.logmode='pota'}
+    if(S.mode==='fd'&&q.logmode!=='fd'){q.logmode='fd';q.stx=q.stx||`${S.fdclass} ${S.fdsect}`.trim()}
+    q.op=q.op||S.op;q.mygrid=q.mygrid||S.grid;q.pwr=q.pwr||S.pwr;
+    if(!have.has(key(q))){Q.push(q);have.add(key(q));added.push(q.call)}
+  }
+  save();
+  if(added.length){renderRows();renderSide();flash(added.length===1?`Logged ${added[0]} from ${src}`:`Logged ${added.length} QSOs from ${src}`)}
+}
+async function pullWsjtx(w){
+  if(!S.wsjt||S.wsjt.session!==w.session)S.wsjt={session:w.session,seq:0};
+  if(w.last_seq<=S.wsjt.seq)return;
+  const r=await fetch(`${rigURL()}/qsos?since=${S.wsjt.seq}`,{cache:'no-store'});if(!r.ok)return;
+  const j=await r.json();if(j.session!==S.wsjt.session)return;
+  const recs=[];for(const it of j.items){recs.push(...parseADIF(it.adif));S.wsjt.seq=Math.max(S.wsjt.seq,it.seq)}
+  addExternal(recs,'WSJT-X');
+}
+/* watch wsjtx_log.adi directly (Chrome / Edge) */
+const wx={h:null,timer:null,busy:false};
+const wxSay=(t)=>{$('wxMsg').textContent=t};
+function wxStart(h){
+  wx.h=h;clearInterval(wx.timer);wx.timer=setInterval(wxTick,2000);wxTick();
+  $('wxPick').textContent='Change log file…';$('wxStop').hidden=false;wxSay(`Watching ${h.name} — new contacts are added automatically.`);
+}
+async function wxTick(){
+  if(!wx.h||wx.busy)return;wx.busy=true;
+  try{
+    const f=await wx.h.getFile();
+    if(S.wxOff==null||f.size<S.wxOff)S.wxOff=0;           // new or restarted log file
+    if(f.size>S.wxOff){
+      const text=await f.slice(S.wxOff).text(),end=text.toLowerCase().lastIndexOf('<eor>');
+      if(end>=0){const chunk=text.slice(0,end+5);S.wxOff+=new Blob([chunk]).size;addExternal(parseADIF(chunk),'WSJT-X');save()}
+    }
+  }catch(e){wxSay(`Can't read ${wx.h.name} (${e.name}) — click "Watch WSJT-X log file" again.`);clearInterval(wx.timer)}
+  finally{wx.busy=false}
+}
+$('wxPick').onclick=async()=>{
+  if(!window.showOpenFilePicker){wxSay('This browser can\'t watch files — use Chrome or Edge, or the rig helper.');return}
+  if(wx.pending){try{if(await wx.pending.requestPermission({mode:'read'})==='granted'){const h=wx.pending;wx.pending=null;wxStart(h)}}catch(e){}return}
+  try{
+    const[h]=await showOpenFilePicker({types:[{description:'ADIF log',accept:{'text/plain':['.adi','.adif','.txt']}}]});
+    const f=await h.getFile();S.wxOff=f.size;S.wxName=f.name;save();   // only contacts logged from now on
+    DB.set('wxHandle',h);wxStart(h);flash(`Watching ${f.name}`);
+  }catch(e){}
+};
+$('wxStop').onclick=()=>{clearInterval(wx.timer);wx.h=null;DB.set('wxHandle',null);S.wxOff=null;save();$('wxStop').hidden=true;$('wxPick').textContent='Watch WSJT-X log file…';wxSay('Stopped watching.')};
+async function wxResume(){
+  try{const h=await DB.get('wxHandle');if(!h||!h.queryPermission)return;
+    if(await h.queryPermission({mode:'read'})==='granted')wxStart(h);
+    else{wx.pending=h;$('wxPick').textContent=`Resume watching ${h.name}`;$('wxStop').hidden=false;wxSay('Click Resume to keep picking up WSJT-X contacts (the browser asks again after a restart).')}
+  }catch(e){}
+}
+
+/* ---------- callsign lookup (QRZ / HamQTH, direct or through the helper; cached on this device) ---------- */
 let lk=null,lkTimer,lkCache={},helperLookup=null;
 function lkFields(call){
   if(!lk||!lk.found||lk.call!==call)return{};
@@ -248,47 +435,78 @@ function queueLookup(){
   if(lk&&lk.call===c)return;
   lkTimer=setTimeout(()=>doLookup(c),600);
 }
+/* direct QRZ / HamQTH lookup from the browser (same rules as the helper) */
+let lkSess=null;
+const nice=t=>{t=(t||'').trim();return t&&t===t.toUpperCase()?t.toLowerCase().replace(/\b\w/g,m=>m.toUpperCase()):t};
+async function directLookup(call){
+  const svc=S.lksvc;if(!svc||!S.lkuser||!S.lkpass)return null;
+  const P=new DOMParser(),base=svc==='qrz'?'https://xmldata.qrz.com/xml/current/':'https://www.hamqth.com/xml.php';
+  const get=async q=>P.parseFromString(await (await fetch(base+'?'+new URLSearchParams(q),{cache:'no-store'})).text(),'text/xml');
+  const node=(doc,t)=>[...doc.getElementsByTagName('*')].find(e=>e.localName.toLowerCase()===t);
+  const kids=el=>{const o={};if(el)for(const c of el.children)o[c.localName.toLowerCase()]=c.textContent.trim();return o};
+  const login=async()=>{
+    const d=await get(svc==='qrz'?{username:S.lkuser,password:S.lkpass,agent:'W4NEMLogger'}:{u:S.lkuser,p:S.lkpass});
+    const ss=kids(node(d,'session')),key=svc==='qrz'?ss.key:ss.session_id;
+    if(!key)throw new Error(`${svc.toUpperCase()} login failed: ${ss.error||'no session'}`);
+    lkSess={svc,user:S.lkuser,key};
+  };
+  const query=async c=>{
+    if(svc==='qrz'){
+      const d=await get({s:lkSess.key,callsign:c}),ss=kids(node(d,'session')),r=kids(node(d,'callsign')),err=ss.error||'';
+      if(!ss.key||/session|timeout/i.test(err))return['session'];
+      if(!r.call)return[err||'not found'];
+      return[null,{call:r.call.toUpperCase(),name:nice(r.nickname||(r.fname||'').split(' ')[0]),fullname:nice([r.fname,r.name].filter(Boolean).join(' ')),
+        city:nice(r.addr2),state:(r.state||'').toUpperCase(),county:nice(r.county),country:r.country||'',grid:r.grid||'',dxcc:r.dxcc||'',cq:r.cqzone||'',itu:r.ituzone||'',lat:r.lat||'',lon:r.lon||''}];
+    }
+    const d=await get({id:lkSess.key,callsign:c,prg:'W4NEMLogger'}),err=kids(node(d,'session')).error||'',r=kids(node(d,'search'));
+    if(/session|expired/i.test(err))return['session'];
+    if(!r.callsign)return[err||'not found'];
+    return[null,{call:r.callsign.toUpperCase(),name:nice(r.nick||(r.adr_name||'').split(' ')[0]),fullname:nice(r.adr_name),city:nice(r.qth||r.adr_city),
+      state:(r.us_state||'').toUpperCase(),county:nice(r.us_county),country:r.country||'',grid:r.grid||'',dxcc:r.adif||'',cq:r.cq||'',itu:r.itu||'',lat:r.latitude||'',lon:r.longitude||''}];
+  };
+  try{
+    const tries=[call,...(call.includes('/')?[call.split('/').reduce((a,b)=>b.length>a.length?b:a,'')]:[])];
+    let res={found:false,error:'not found'};
+    for(const c of tries){
+      let err,data;
+      for(let n=0;n<2;n++){
+        if(!lkSess||lkSess.svc!==svc||lkSess.user!==S.lkuser)await login();
+        [err,data]=await query(c);if(err==='session'&&n===0){lkSess=null;continue}break;
+      }
+      if(data){
+        res={found:true,source:svc,...data};
+        const extra=call.split('/').filter(x=>x&&x!==c);
+        if(c!==call&&extra.some(x=>!['P','M','QRP','A','PORT'].includes(x))){
+          for(const k of ['city','state','county','country','grid','dxcc','cq','itu','lat','lon'])res[k]='';
+          res.note='operating away from home - location not filled';
+        }
+        break;
+      }
+      res={found:false,error:err};
+    }
+    return res;
+  }catch(e){
+    lkSess=null;
+    return{found:false,error:e instanceof TypeError?(navigator.onLine?`${svc.toUpperCase()} doesn't allow lookups from a web page — use the rig helper for lookup`:'offline'):e.message};
+  }
+}
 async function doLookup(c){
   const hit=lkCache[c];
   if(hit){applyLk({...hit,cached:true});return}
-  if(!S.rig||!helperLookup)return;
+  const useHelper=S.rig==='on'&&helperLookup;
+  if(!useHelper&&!(S.lksvc&&S.lkuser&&S.lkpass))return;
   lk={call:c,pending:true};showLk();
+  let d;
   try{
-    const r=await fetch(`${rigURL()}/lookup?call=${encodeURIComponent(c)}`,{cache:'no-store'});const d=await r.json();
-    if(val('call')!==c)return;
-    if(d.found){const keep={...d,call:c,t:Date.now()};lkCache[c]=keep;
-      const keys=Object.keys(lkCache);if(keys.length>5000)keys.sort((a,b)=>lkCache[a].t-lkCache[b].t).slice(0,keys.length-5000).forEach(k=>delete lkCache[k]);
-      DB.set('lookups',lkCache)}
-    applyLk({...d,call:c});
-  }catch(e){if(val('call')===c){lk={call:c,found:false,error:'helper not reachable'};showLk()}}
+    if(useHelper){const r=await fetch(`${rigURL()}/lookup?call=${encodeURIComponent(c)}`,{cache:'no-store'});d=await r.json()}
+    else d=await directLookup(c);
+  }catch(e){d={found:false,error:'helper not reachable'}}
+  if(val('call')!==c||!d)return;
+  if(d.found){const keep={...d,call:c,t:Date.now()};lkCache[c]=keep;
+    const keys=Object.keys(lkCache);if(keys.length>5000)keys.sort((a,b)=>lkCache[a].t-lkCache[b].t).slice(0,keys.length-5000).forEach(k=>delete lkCache[k]);
+    DB.set('lookups',lkCache)}
+  applyLk({...d,call:c});
 }
-/* WSJT-X / JTDX contacts arrive through the helper */
-async function pullWsjtx(w){
-  if(!S.wsjt||S.wsjt.session!==w.session)S.wsjt={session:w.session,seq:0};
-  if(w.last_seq<=S.wsjt.seq)return;
-  const r=await fetch(`${rigURL()}/qsos?since=${S.wsjt.seq}`,{cache:'no-store'});if(!r.ok)return;
-  const j=await r.json();if(j.session!==S.wsjt.session)return;
-  const key=q=>[q.call,q.date,q.time.slice(0,4),q.band,q.mode].join('|');const have=new Set(Q.map(key));const added=[];
-  for(const it of j.items){
-    for(const q of parseADIF(it.adif)){
-      if(S.mode==='pota'&&S.mypark&&!q.mypark){q.mypark=S.mypark;q.logmode='pota'}
-      if(S.mode==='fd'&&q.logmode!=='fd'){q.logmode='fd';q.stx=q.stx||`${S.fdclass} ${S.fdsect}`.trim()}
-      q.op=q.op||S.op;q.mygrid=q.mygrid||S.grid;q.pwr=q.pwr||S.pwr;
-      if(!have.has(key(q))){Q.push(q);have.add(key(q));added.push(q.call)}
-    }
-    S.wsjt.seq=Math.max(S.wsjt.seq,it.seq);
-  }
-  save();
-  if(added.length){renderRows();renderSide();flash(added.length===1?`Logged ${added[0]} from WSJT-X`:`Logged ${added.length} QSOs from WSJT-X`)}
-}
-setInterval(pollRig,1000);
-/* typing a new frequency tunes the radio */
-$('freq').addEventListener('change',async()=>{
-  $('freq').classList.remove('fromrig');
-  const mhz=parseFloat(val('freq'));if(!S.rig||!mhz||editId)return;
-  try{const r=await fetch(rigURL()+'/freq',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({freq_mhz:mhz})});
-    if(r.ok){rigLast='';flash(`Rig tuned to ${mhz} MHz`)}else{const j=await r.json();flash('Rig: '+(j.error||'tune failed'))}}catch(e){flash('Rig helper not running')}
-});
 
 /* ---------- entry form ---------- */
 const F=['call','rsts','rstr','freq','band','mode','park','cls','sect','name','qth','grid','date','time','comment'];
@@ -412,7 +630,7 @@ function adifMode(q){
   return[m,''];
 }
 function toADIF(list){
-  let out=`Exported by W4NEM Logger\n<ADIF_VER:5>3.1.4 <PROGRAMID:12>W4NEM Logger <PROGRAMVERSION:3>1.3 <CREATED_TIMESTAMP:15>${new Date().toISOString().replace(/[-:]/g,'').replace('T',' ').slice(0,15)} <EOH>\n\n`;
+  let out=`Exported by W4NEM Logger\n<ADIF_VER:5>3.1.4 <PROGRAMID:12>W4NEM Logger <PROGRAMVERSION:3>2.0 <CREATED_TIMESTAMP:15>${new Date().toISOString().replace(/[-:]/g,'').replace('T',' ').slice(0,15)} <EOH>\n\n`;
   for(const q of list){const[m,sm]=adifMode(q);
     out+=af('CALL',q.call)+af('QSO_DATE',q.date.replace(/-/g,''))+af('TIME_ON',q.time)+af('BAND',q.band)+af('FREQ',q.freq)+af('MODE',m)+af('SUBMODE',sm)
       +af('RST_SENT',q.rsts)+af('RST_RCVD',q.rstr)+af('NAME',q.name)+af('QTH',q.qth)+af('GRIDSQUARE',q.grid)+af('STATE',q.state)+af('CNTY',q.state&&q.county?`${q.state},${q.county}`:'')+af('COUNTRY',q.country)+af('DXCC',q.dxcc)+af('CQZ',q.cq)+af('ITUZ',q.itu)+af('COMMENT',q.comment)
@@ -464,7 +682,11 @@ $('imp').onchange=async e=>{const f=e.target.files[0];if(!f)return;const recs=pa
   if(Array.isArray(q))Q=q;try{const lc=await DB.get('lookups');if(lc&&typeof lc==='object')lkCache=lc}catch(e){}if(s)S={...S,...s,last:{...S.last,...(s.last||{})}};
   $('store').textContent=DB.db?'Saved on this device':'Not saving here — export ADIF before closing';$('store').className='store '+(DB.db?'on':'off');
   ['call','op','grid','pwr','fdclass','fdsect'].forEach(k=>$('s_'+k).value=S[k]||'');$('meCall').textContent=S.call||'MY CALL';$('mypark').value=S.mypark||'';
-  $('s_rig').value=S.rig||'';$('s_righost').value=S.righost||'';if(S.rig)setRig('','Connecting to rig…');
+  $('s_rig').value=S.rig||'';$('s_righost').value=S.righost||'';$('s_cat').value=S.cat||'icom';$('s_civ').value=S.civ||'';
+  $('s_baud').value=S.baud||BAUD[S.cat||'icom'];$('s_stop').value=S.stop||'1';showRigFields();
+  $('s_lksvc').value=S.lksvc||'';$('s_lkuser').value=S.lkuser||'';$('s_lkpass').value=S.lkpass||'';
+  if(S.rig==='on')setRig('','Connecting to rig helper…');else if(S.rig==='serial')serConnect(false);
+  wxResume();
   if(!S.call)$('settingsBox').open=true;
   setMode(S.mode||'log');clearForm();
   try{if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}

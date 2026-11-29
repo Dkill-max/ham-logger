@@ -19,13 +19,20 @@ An offline ham radio logger that runs in any modern browser — Linux, Windows, 
 - Search, edit, delete with undo
 - ADIF 3.1.4 import and export (Log4OM 2, LoTW, QRZ, POTA), plus CSV export
 - Station settings: callsign, operator, grid, power, Field Day class and section
-- **Rig control:** frequency, band and mode follow your radio, and typing a frequency tunes it (needs the [rig helper](helper/))
-- **WSJT-X / JTDX auto-logging:** FT8/FT4 contacts land in the log automatically, tagged with your park in POTA mode (same helper)
-- **Callsign lookup:** QRZ.com or HamQTH fills name, QTH, grid, state, country, DXCC and zones; lookups are saved for offline use (same helper)
+
+### Built into the app (Chrome or Edge)
+
+- **Radio over USB:** plug the radio's USB cable in, pick it in *Station settings → Radio*, and frequency, band and mode follow the radio. Typing a frequency tunes it. Supports Icom CI-V (IC-7300, IC-9700, IC-705, IC-7610…), Yaesu (FTDX101, FT-891, FTX-1, FT-710, FT-991A) and Kenwood-protocol radios (Lab599 TX-500, Kenwood, Elecraft).
+- **WSJT-X / JTDX:** *Watch WSJT-X log file* and pick `wsjtx_log.adi`. Every contact WSJT-X logs from then on is added, tagged with your park in POTA mode.
+- **Callsign lookup:** HamQTH or QRZ.com fills name, QTH, grid, state, country, DXCC and zones. Results are saved for offline use.
+
+### Optional rig helper program
+
+The [rig helper](helper/) does the same jobs from a small Python program. Use it when you want to **share the radio** with WSJT-X or Log4OM through Hamlib, when you use **Firefox or Safari**, or if a lookup service blocks lookups from web pages.
 
 ## Your data
 
-Your log is stored in the browser on the device you use (IndexedDB). It is not synced between devices. **Export an ADIF backup after each session.**
+Your log, settings and lookup login are stored in the browser on the device you use (IndexedDB). It is not synced between devices. **Export an ADIF backup after each session.**
 
 ## Install
 
