@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>W4NEM Logger</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#d7261e">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&family=IBM+Plex+Sans+Condensed:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a working station logbook — fast, exact, nothing decorative
+   IDEA: the paper QSO log sheet with its red margin rule and ruled lines
+   PICTURE: the entry console itself, callsign field large, live UTC clock
+   COLOUR and TYPE: white sheet, ink black, log-sheet red; Plex Sans Condensed + Plex Mono for calls/freqs
+   LAYOUT: station strip, entry + live side panel, ruled log table full width */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1215);--panel:light-dark(#f3f4f6,#181c21);--ink:light-dark(#14171c,#e9ebee);--mute:light-dark(#5b6270,#9aa3b0);--rule:light-dark(#d6dbe3,#2a3038);--red:light-dark(#d7261e,#ff5a4e);--ok:light-dark(#0b7a43,#3fcf86);--warn:light-dark(#a35a00,#ffb547)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "IBM Plex Sans Condensed",system-ui,sans-serif;overflow-x:clip}
+.mono{font-family:"IBM Plex Mono",ui-monospace,monospace}
+header{display:flex;flex-wrap:wrap;align-items:center;gap:12px 24px;padding:14px max(4vw,14px);border-bottom:3px solid var(--red)}
+.me{font:600 clamp(26px,4vw,40px)/1 "IBM Plex Mono",monospace;letter-spacing:.02em}
+.tabs{display:flex;gap:4px;background:var(--panel);padding:4px;border-radius:10px}
+.tabs button{border:0;background:none;color:var(--ink);font:600 15px "IBM Plex Sans Condensed",system-ui,sans-serif;padding:10px 14px;border-radius:7px;cursor:pointer;min-height:44px}
+.tabs button[aria-pressed=true]{background:var(--red);color:#fff}
+.clock{margin-left:auto;text-align:right}.clock b{display:block;font:600 clamp(22px,3vw,32px)/1 "IBM Plex Mono",monospace}.clock span{font-size:13px;color:var(--mute)}
+main{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:20px;padding:20px max(4vw,14px);max-width:1400px;margin:0 auto}
+@media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--panel);border-radius:12px;padding:16px;border-left:4px solid var(--red)}
+.card h2{font-size:17px;margin:0 0 10px;font-weight:700}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:10px}
+label{display:flex;flex-direction:column;font-size:13px;color:var(--mute);font-weight:500;gap:3px}
+input,select,textarea{font:16px "IBM Plex Sans Condensed",system-ui,sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--rule);border-radius:7px;padding:9px 10px;min-height:44px;width:100%}
+input:focus,select:focus,textarea:focus,button:focus-visible{outline:2px solid var(--red);outline-offset:1px}
+#call{font:600 clamp(28px,4vw,40px)/1.1 "IBM Plex Mono",monospace;text-transform:uppercase;padding:10px 12px;letter-spacing:.03em}
+.callrow{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,1fr);gap:10px;margin-bottom:10px}
+@media(max-width:600px){.callrow{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.callrow label:first-child{grid-column:1/-1}}
+.f-pota,.f-fd{display:none}body[data-mode=pota] .f-pota,body[data-mode=fd] .f-fd{display:flex}
+.actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;align-items:center}
+button.b{font:600 15px "IBM Plex Sans Condensed",system-ui,sans-serif;border:1px solid var(--rule);background:var(--bg);color:var(--ink);border-radius:8px;padding:10px 16px;min-height:44px;cursor:pointer}
+button.p{background:var(--red);border-color:var(--red);color:#fff}
+.hint{font-size:13px;color:var(--mute)}
+.alert{margin-top:10px;padding:10px 12px;border-radius:8px;font-weight:600;display:none}
+.alert.show{display:block}.alert.dupe{background:color-mix(in srgb,var(--red) 15%,transparent);color:var(--red)}.alert.info{background:color-mix(in srgb,var(--warn) 15%,transparent);color:var(--warn)}
+.side{display:flex;flex-direction:column;gap:20px}
+.hist div{display:flex;justify-content:space-between;gap:8px;border-bottom:1px solid var(--rule);padding:6px 0;font-size:15px}
+.big{font:600 44px/1 "IBM Plex Mono",monospace}
+.meter{height:12px;background:var(--rule);border-radius:6px;overflow:hidden;margin:8px 0}.meter i{display:block;height:100%;background:var(--red);transition:width .3s}
+.meter.done i{background:var(--ok)}
+.bars div{display:grid;grid-template-columns:48px minmax(0,1fr) 40px;gap:8px;align-items:center;font-size:14px;margin:3px 0}
+.bars span:nth-child(2){height:10px;background:var(--rule);border-radius:5px;overflow:hidden}.bars em{display:block;height:100%;background:var(--ink);opacity:.75}
+.bars span:last-child{text-align:right}
+.kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:12px}.kpis div{font-size:13px;color:var(--mute)}.kpis b{display:block;font:600 26px "IBM Plex Mono",monospace;color:var(--ink)}
+section.log{padding:0 max(4vw,14px) 40px;max-width:1400px;margin:0 auto}
+.logbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px}.logbar h2{margin:0 auto 0 0;font-size:22px}
+.logbar input{width:220px}
+.scroll{overflow-x:auto;border-top:2px solid var(--red)}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th{text-align:left;font-size:13px;color:var(--mute);font-weight:600;padding:8px;border-bottom:1px solid var(--rule);white-space:nowrap}
+td{padding:7px 8px;border-bottom:1px solid var(--rule);white-space:nowrap}
+td.c{font:600 16px "IBM Plex Mono",monospace}td.n{font-family:"IBM Plex Mono",monospace;text-align:right}
+tr.editing td{background:color-mix(in srgb,var(--red) 10%,transparent)}
+td button{border:0;background:none;color:var(--mute);cursor:pointer;font:600 14px "IBM Plex Sans Condensed",system-ui,sans-serif;padding:8px;min-height:36px}td button:hover{color:var(--red)}
+.empty{padding:30px;text-align:center;color:var(--mute)}
+details.settings{max-width:1400px;margin:0 auto;padding:0 max(4vw,14px) 10px}
+details summary{cursor:pointer;font-weight:600;padding:10px 0;min-height:44px}
+#exportBox{display:none;margin-top:10px}#exportBox.show{display:block}#exportBox textarea{height:160px;font:13px "IBM Plex Mono",monospace}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;display:none;gap:12px;align-items:center;z-index:9;font-weight:600}
+.toast.show{display:flex}.toast button{background:none;border:1px solid currentColor;color:inherit;border-radius:6px;padding:6px 10px;cursor:pointer;font:inherit}
+.store{font-size:13px}.store.on{color:var(--ok)}.store.off{color:var(--warn)}
+@media(prefers-reduced-motion:reduce){.meter i{transition:none}}
+@media(max-width:600px){table{font-size:13px}.logbar input{width:100%}.clock{margin-left:0;text-align:left}}
+</style>
+</head>
+<body data-mode="log">
+<header>
+  <div><div class="me" id="meCall">W4NEM</div><span class="store" id="store">Checking storage…</span></div>
+  <div class="tabs" role="group" aria-label="Logging mode">
+    <button data-m="log" aria-pressed="true">General log</button>
+    <button data-m="pota" aria-pressed="false">POTA</button>
+    <button data-m="fd" aria-pressed="false">Field Day</button>
+  </div>
+  <div class="clock"><b id="utc">--:--:--</b><span id="utcd">UTC</span></div>
+</header>
+
+<details class="settings" id="settingsBox">
+  <summary>Station settings</summary>
+  <div class="grid">
+    <label>My callsign<input id="s_call" class="mono" autocapitalize="characters"></label>
+    <label>Operator<input id="s_op" class="mono" autocapitalize="characters"></label>
+    <label>My grid<input id="s_grid" class="mono" placeholder="EL96"></label>
+    <label>Power (W)<input id="s_pwr" inputmode="decimal" placeholder="100"></label>
+    <label>FD my class<input id="s_fdclass" class="mono" placeholder="1D"></label>
+    <label>FD my section<input id="s_fdsect" class="mono" placeholder="SFL"></label>
+  </div>
+</details>
+
+<main>
+  <form class="card" id="entry" autocomplete="off">
+    <h2 id="formTitle">New QSO</h2>
+    <div class="callrow">
+      <label>Callsign<input id="call" autocapitalize="characters" spellcheck="false" placeholder="K1ABC" required></label>
+      <label>RST sent<input id="rsts" class="mono"></label>
+      <label>RST rcvd<input id="rstr" class="mono"></label>
+    </div>
+    <div class="grid">
+      <label>Freq (MHz)<input id="freq" class="mono" inputmode="decimal" placeholder="14.074"></label>
+      <label>Band<select id="band"></select></label>
+      <label>Mode<select id="mode"></select></label>
+      <label class="f-pota">My park<input id="mypark" class="mono" placeholder="US-1234"></label>
+      <label class="f-pota">Their park (P2P)<input id="park" class="mono" placeholder="optional"></label>
+      <label class="f-fd">Their class<input id="cls" class="mono" placeholder="2A"></label>
+      <label class="f-fd">Their section<input id="sect" class="mono" placeholder="SFL"></label>
+      <label>Name<input id="name"></label>
+      <label>QTH / State<input id="qth"></label>
+      <label>Grid<input id="grid" class="mono"></label>
+      <label>Date UTC<input id="date" type="date"></label>
+      <label>Time UTC<input id="time" class="mono" placeholder="now" inputmode="numeric"></label>
+    </div>
+    <label style="margin-top:10px">Comment<input id="comment"></label>
+    <div class="alert" id="alert"></div>
+    <div class="actions">
+      <button class="b p" type="submit" id="saveBtn">Log QSO (Enter)</button>
+      <button class="b" type="button" id="clearBtn">Clear (Esc)</button>
+      <span class="hint">Leave date and time empty to use the current UTC time.</span>
+    </div>
+  </form>
+
+  <div class="side">
+    <div class="card" id="progress"></div>
+    <div class="card hist"><h2 id="histTitle">Call history</h2><div id="hist" class="hint">Type a callsign to see past contacts.</div></div>
+  </div>
+</main>
+
+<section class="log">
+  <div class="logbar">
+    <h2>Log <span class="hint" id="count"></span></h2>
+    <input id="search" type="search" placeholder="Search call, park, name…">
+    <button class="b" id="expAll">Export ADIF</button>
+    <button class="b" id="expAct">Export activation</button>
+    <button class="b" id="expCsv">Export CSV</button>
+    <label class="b" style="flex-direction:row;align-items:center;color:var(--ink);font-size:15px;font-weight:600;cursor:pointer">Import ADIF<input type="file" id="imp" accept=".adi,.adif,.txt" hidden></label>
+  </div>
+  <div id="exportBox"><p class="hint" id="expMsg"></p><textarea id="expText" readonly></textarea><div class="actions"><button class="b" id="copyBtn">Copy</button><button class="b" id="closeExp">Close</button></div></div>
+  <div class="scroll"><table><thead><tr><th>Date</th><th>UTC</th><th>Call</th><th>Band</th><th>Freq</th><th>Mode</th><th>Sent</th><th>Rcvd</th><th>Park / Exch</th><th>Name</th><th>Comment</th><th></th></tr></thead><tbody id="rows"></tbody></table></div>
+  <div id="more"></div>
+</section>
+<div class="toast" id="toast"><span id="toastMsg"></span><button id="undo">Undo</button></div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const BANDS=[['160m',1.8,2],['80m',3.5,4],['60m',5.33,5.41],['40m',7,7.3],['30m',10.1,10.15],['20m',14,14.35],['17m',18.068,18.168],['15m',21,21.45],['12m',24.89,24.99],['10m',28,29.7],['6m',50,54],['2m',144,148],['1.25m',222,225],['70cm',420,450],['33cm',902,928],['23cm',1240,1300]];
+const MODES=['SSB','CW','FT8','FT4','FM','AM','RTTY','PSK31','JS8','DSTAR','DMR'];
+const bandOf=f=>{f=parseFloat(f);if(!f)return'';const b=BANDS.find(b=>f>=b[1]&&f<=b[2]);return b?b[0]:''};
+const defRST=m=>['CW','RTTY','PSK31'].includes(m)?'599':['FT8','FT4','JS8'].includes(m)?'-10':'59';
+const cat=m=>m==='CW'?'CW':['SSB','FM','AM','DSTAR','DMR'].includes(m)?'PH':'DG';
+const nowUTC=()=>{const d=new Date().toISOString();return{date:d.slice(0,10),time:d.slice(11,16).replace(':','')}};
+$('band').innerHTML='<option value="">—</option>'+BANDS.map(b=>`<option>${b[0]}</option>`).join('');
+$('mode').innerHTML=MODES.map(m=>`<option>${m}</option>`).join('');
+
+/* ---------- storage (IndexedDB, falls back to memory) ---------- */
+const DB={db:null,mem:{},
+  async open(){try{this.db=await new Promise((res,rej)=>{const r=indexedDB.open('ham-logger',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})}catch(e){this.db=null}},
+  get(k){return new Promise(res=>{if(!this.db)return res(this.mem[k]);try{const r=this.db.transaction('kv').objectStore('kv').get(k);r.onsuccess=()=>res(r.result);r.onerror=()=>res(this.mem[k])}catch(e){res(this.mem[k])}})},
+  set(k,v){this.mem[k]=v;if(!this.db)return;try{this.db.transaction('kv','readwrite').objectStore('kv').put(v,k)}catch(e){}}};
+
+let Q=[],S={call:'W4NEM',op:'W4NEM',grid:'',pwr:'',fdclass:'',fdsect:'',mode:'log',mypark:'',last:{freq:'',band:'',mode:'SSB'}};
+let editId=null,lastDeleted=null,showAll=false;
+const save=()=>{DB.set('qsos',Q);DB.set('settings',S)};
+
+/* ---------- clock ---------- */
+const tick=()=>{const d=new Date().toISOString();$('utc').textContent=d.slice(11,19);$('utcd').textContent=d.slice(0,10)+' UTC'};
+setInterval(tick,1000);tick();
+
+/* ---------- mode tabs ---------- */
+const setMode=m=>{S.mode=m;document.body.dataset.mode=m;document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===m));$('expAct').style.display=m==='pota'?'':'none';save();check();renderSide()};
+document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>setMode(b.dataset.m));
+
+/* ---------- settings ---------- */
+['call','op','grid','pwr','fdclass','fdsect'].forEach(k=>{const el=$('s_'+k);el.oninput=()=>{S[k]=['call','op','grid','fdclass','fdsect'].includes(k)?el.value.toUpperCase().trim():el.value.trim();$('meCall').textContent=S.call||'MY CALL';save();renderSide()}});
+
+/* ---------- entry form ---------- */
+const F=['call','rsts','rstr','freq','band','mode','park','cls','sect','name','qth','grid','date','time','comment'];
+const val=id=>$(id).value.trim();
+$('call').oninput=()=>{const p=$('call').selectionStart;$('call').value=$('call').value.toUpperCase().replace(/\s/g,'');$('call').setSelectionRange(p,p);check()};
+['park','mypark','cls','sect','grid'].forEach(id=>$(id).addEventListener('input',()=>{$(id).value=$(id).value.toUpperCase();if(id==='mypark'){S.mypark=val('mypark');save();renderSide()}check()}));
+$('freq').oninput=()=>{const b=bandOf(val('freq'));if(b)$('band').value=b;check()};
+$('band').onchange=check;
+$('mode').onchange=()=>{const m=val('mode');$('rsts').value=defRST(m);$('rstr').value=defRST(m);check()};
+
+function clearForm(keepRadio=true){
+  editId=null;$('formTitle').textContent='New QSO';$('saveBtn').textContent='Log QSO (Enter)';
+  ['call','park','cls','sect','name','qth','grid','date','time','comment'].forEach(id=>$(id).value='');
+  if(keepRadio){$('freq').value=S.last.freq||'';$('band').value=S.last.band||'';$('mode').value=S.last.mode||'SSB'}
+  $('rsts').value=defRST(val('mode'));$('rstr').value=defRST(val('mode'));
+  check();renderRows();$('call').focus();
+}
+$('clearBtn').onclick=()=>clearForm();
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&document.activeElement.closest('#entry')){e.preventDefault();clearForm()}});
+
+function findDupe(c){
+  if(!c.call)return null;
+  const others=Q.filter(q=>q.id!==editId&&q.call===c.call);
+  if(c.logmode==='fd')return others.find(q=>q.logmode==='fd'&&q.band===c.band&&cat(q.mode)===cat(c.mode));
+  if(c.logmode==='pota')return others.find(q=>q.logmode==='pota'&&q.mypark===c.mypark&&q.date===c.date&&q.band===c.band&&q.mode===c.mode);
+  return others.find(q=>q.date===c.date&&q.band===c.band&&q.mode===c.mode);
+}
+function current(){
+  const n=nowUTC();let t=val('time').replace(/\D/g,'');
+  if(t.length===3)t='0'+t;
+  return{call:val('call'),rsts:val('rsts'),rstr:val('rstr'),freq:val('freq'),band:val('band')||bandOf(val('freq')),mode:val('mode'),
+    park:val('park'),cls:val('cls'),sect:val('sect'),name:val('name'),qth:val('qth'),grid:val('grid'),comment:val('comment'),
+    date:val('date')||n.date,time:(t||n.time).slice(0,6),logmode:S.mode,mypark:S.mode==='pota'?val('mypark'):'',
+    mycall:S.call,op:S.op,mygrid:S.grid,pwr:S.pwr,stx:S.mode==='fd'?`${S.fdclass} ${S.fdsect}`.trim():''};
+}
+function check(){
+  const c=current(),a=$('alert');a.className='alert';
+  renderHist(c.call);
+  if(!c.call)return;
+  const d=findDupe(c);
+  if(d){a.className='alert show '+(c.logmode==='log'?'info':'dupe');
+    a.textContent=c.logmode==='fd'?`DUPE — already worked ${c.call} on ${c.band} ${cat(c.mode)==='PH'?'phone':cat(c.mode)==='CW'?'CW':'digital'}.`
+      :c.logmode==='pota'?`DUPE — ${c.call} already in this activation on ${c.band} ${c.mode} (${d.time.slice(0,4)}Z).`
+      :`Already worked ${c.call} today on ${c.band} ${c.mode} at ${d.time.slice(0,4)}Z.`}
+}
+$('entry').onsubmit=e=>{
+  e.preventDefault();const c=current();
+  if(!/^[A-Z0-9/]{3,}$/.test(c.call)){flash('Enter a valid callsign');$('call').focus();return}
+  if(!c.band){flash('Enter a frequency or pick a band');$('freq').focus();return}
+  if(c.logmode==='pota'&&!c.mypark){flash('Enter your park reference');$('mypark').focus();return}
+  if(editId){const i=Q.findIndex(q=>q.id===editId);Q[i]={...Q[i],...c,mycall:Q[i].mycall,op:Q[i].op,logmode:Q[i].logmode,mypark:Q[i].logmode==='pota'?c.mypark||Q[i].mypark:''};flash('QSO updated')}
+  else{Q.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),...c});flash(`Logged ${c.call}`)}
+  S.last={freq:c.freq,band:c.band,mode:c.mode};save();clearForm();renderSide();
+};
+document.querySelectorAll('#entry input').forEach(i=>i.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('entry').requestSubmit()}}));
+
+/* ---------- side panels ---------- */
+function renderHist(call){
+  if(!call){$('histTitle').textContent='Call history';$('hist').innerHTML='Type a callsign to see past contacts.';$('hist').className='hint';return}
+  const h=Q.filter(q=>q.call===call&&q.id!==editId).sort((a,b)=>(b.date+b.time).localeCompare(a.date+a.time));
+  $('histTitle').textContent=`${call} — ${h.length} previous QSO${h.length===1?'':'s'}`;$('hist').className='';
+  if(!h.length){$('hist').innerHTML='<span class="hint">New station — first contact.</span>';return}
+  const last=h.find(q=>q.name||q.qth);
+  if(last&&!editId){if(!val('name'))$('name').value=last.name||'';if(!val('qth'))$('qth').value=last.qth||'';if(!val('grid'))$('grid').value=last.grid||''}
+  $('hist').innerHTML=h.slice(0,6).map(q=>`<div><span class="mono">${esc(q.date)} ${esc(q.time.slice(0,4))}Z</span><span>${esc(q.band)} ${esc(q.mode)}</span><span class="hint">${esc(q.mypark||q.park||q.name)}</span></div>`).join('');
+}
+const barList=(obj)=>{const e=Object.entries(obj).sort((a,b)=>b[1]-a[1]);const m=Math.max(1,...e.map(x=>x[1]));return e.length?`<div class="bars">${e.map(([k,v])=>`<div><span>${esc(k)}</span><span><em style="width:${v/m*100}%"></em></span><span class="mono">${v}</span></div>`).join('')}</div>`:'<p class="hint">No contacts yet.</p>'};
+const tally=(arr,f)=>arr.reduce((o,q)=>(o[f(q)]=(o[f(q)]||0)+1,o),{});
+function renderSide(){
+  const p=$('progress'),today=nowUTC().date;
+  if(S.mode==='pota'){
+    const act=Q.filter(q=>q.logmode==='pota'&&q.mypark&&q.mypark===S.mypark&&q.date===today),n=act.length;
+    p.innerHTML=`<h2>Activation — ${esc(S.mypark||'set your park')}</h2><div class="big">${n}<span class="hint" style="font-size:18px"> / 10</span></div>
+    <div class="meter ${n>=10?'done':''}"><i style="width:${Math.min(100,n*10)}%"></i></div>
+    <p class="hint">${n>=10?'Valid activation. Keep going for the hunters.':`${10-n} more to a valid activation (UTC day ${today}).`}</p>
+    <p class="hint">P2P contacts: ${act.filter(q=>q.park).length}</p>${barList(tally(act,q=>q.band))}`;
+  }else if(S.mode==='fd'){
+    const fd=Q.filter(q=>q.logmode==='fd'),pts=fd.reduce((s,q)=>s+(cat(q.mode)==='PH'?1:2),0);
+    p.innerHTML=`<h2>Field Day — ${esc(S.fdclass||'class?')} ${esc(S.fdsect||'section?')}</h2>
+    <div class="kpis"><div>QSOs<b>${fd.length}</b></div><div>QSO points<b>${pts}</b></div><div>Sections<b>${new Set(fd.map(q=>q.sect).filter(Boolean)).size}</b></div></div>
+    <p class="hint">Phone 1 pt, CW/digital 2 pts. Dupes are by band and mode group. Power multiplier and bonus points not included.</p>${barList(tally(fd,q=>q.band+' '+cat(q.mode)))}`;
+  }else{
+    p.innerHTML=`<h2>Station totals</h2><div class="kpis"><div>QSOs<b>${Q.length}</b></div><div>Unique calls<b>${new Set(Q.map(q=>q.call)).size}</b></div><div>Today<b>${Q.filter(q=>q.date===today).length}</b></div></div>
+    <h2>By band</h2>${barList(tally(Q,q=>q.band))}<h2 style="margin-top:12px">By mode</h2>${barList(tally(Q,q=>q.mode))}`;
+  }
+}
+
+/* ---------- log table ---------- */
+function renderRows(){
+  const s=$('search').value.trim().toUpperCase();
+  let list=[...Q].sort((a,b)=>(b.date+b.time).localeCompare(a.date+a.time));
+  if(s)list=list.filter(q=>[q.call,q.park,q.mypark,q.name,q.qth,q.comment,q.sect].join(' ').toUpperCase().includes(s));
+  $('count').textContent=`${list.length}${s?' found':' QSOs'}`;
+  const shown=showAll?list:list.slice(0,200);
+  $('rows').innerHTML=shown.length?shown.map(q=>`<tr class="${q.id===editId?'editing':''}"><td class="mono">${esc(q.date)}</td><td class="mono">${esc(q.time.slice(0,4))}</td><td class="c">${esc(q.call)}</td><td>${esc(q.band)}</td><td class="n">${esc(q.freq)}</td><td>${esc(q.mode)}</td><td class="mono">${esc(q.rsts)}</td><td class="mono">${esc(q.rstr)}</td><td class="mono">${esc(q.logmode==='fd'?`${q.cls} ${q.sect}`:[q.mypark&&('@'+q.mypark),q.park].filter(Boolean).join(' ⇄ '))}</td><td>${esc(q.name)}</td><td>${esc(q.comment)}</td><td><button data-e="${esc(q.id)}">Edit</button><button data-d="${esc(q.id)}">Delete</button></td></tr>`).join('')
+    :`<tr><td colspan="12" class="empty">${s?'No matches.':'No QSOs yet — log your first contact above.'}</td></tr>`;
+  $('more').innerHTML=list.length>200&&!showAll?`<p class="hint">Showing latest 200. <button class="b" id="showAll">Show all ${list.length}</button></p>`:'';
+  const sa=$('showAll');if(sa)sa.onclick=()=>{showAll=true;renderRows()};
+}
+$('search').oninput=()=>{showAll=false;renderRows()};
+$('rows').onclick=e=>{
+  const ed=e.target.dataset.e,dl=e.target.dataset.d;
+  if(ed){const q=Q.find(x=>x.id===ed);editId=ed;F.forEach(k=>$(k).value=q[k]||'');$('mypark').value=q.mypark||S.mypark;setModeQuiet(q.logmode);
+    $('formTitle').textContent=`Editing ${q.call}`;$('saveBtn').textContent='Save changes';renderRows();check();$('call').focus();scrollTo({top:0,behavior:'smooth'})}
+  if(dl){const i=Q.findIndex(x=>x.id===dl);lastDeleted=Q.splice(i,1)[0];save();renderRows();renderSide();toast(`Deleted ${lastDeleted.call}`,true)}
+};
+const setModeQuiet=m=>{S.mode=m;document.body.dataset.mode=m;document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===m))};
+
+/* ---------- toast ---------- */
+let tt;function toast(msg,undo){$('toastMsg').textContent=msg;$('undo').style.display=undo?'':'none';$('toast').className='toast show';clearTimeout(tt);tt=setTimeout(()=>$('toast').className='toast',undo?6000:2200)}
+const flash=m=>toast(m,false);
+$('undo').onclick=()=>{if(lastDeleted){Q.push(lastDeleted);lastDeleted=null;save();renderRows();renderSide();toast('Restored',false)}};
+
+/* ---------- ADIF ---------- */
+const af=(k,v)=>{v=v==null?'':String(v).trim();return v?`<${k}:${[...v].length}>${v} `:''};
+function adifMode(q){
+  const m=q.mode;
+  if(m==='FT4')return['MFSK','FT4'];if(m==='JS8')return['MFSK','JS8'];if(m==='PSK31')return['PSK','PSK31'];
+  if(m==='SSB'){const f=parseFloat(q.freq);return['SSB',f?(f<10&&!(f>=5.3&&f<=5.41)?'LSB':'USB'):'']}
+  if(m==='DSTAR')return['DIGITALVOICE','DSTAR'];if(m==='DMR')return['DIGITALVOICE','DMR'];
+  return[m,''];
+}
+function toADIF(list){
+  let out=`Exported by W4NEM Logger\n<ADIF_VER:5>3.1.4 <PROGRAMID:12>W4NEM Logger <PROGRAMVERSION:3>1.0 <CREATED_TIMESTAMP:15>${new Date().toISOString().replace(/[-:]/g,'').replace('T',' ').slice(0,15)} <EOH>\n\n`;
+  for(const q of list){const[m,sm]=adifMode(q);
+    out+=af('CALL',q.call)+af('QSO_DATE',q.date.replace(/-/g,''))+af('TIME_ON',q.time)+af('BAND',q.band)+af('FREQ',q.freq)+af('MODE',m)+af('SUBMODE',sm)
+      +af('RST_SENT',q.rsts)+af('RST_RCVD',q.rstr)+af('NAME',q.name)+af('QTH',q.qth)+af('GRIDSQUARE',q.grid)+af('COMMENT',q.comment)
+      +af('STATION_CALLSIGN',q.mycall)+af('OPERATOR',q.op)+af('MY_GRIDSQUARE',q.mygrid)+af('TX_PWR',q.pwr);
+    if(q.mypark)out+=af('MY_SIG','POTA')+af('MY_SIG_INFO',q.mypark)+af('MY_POTA_REF',q.mypark);
+    if(q.park)out+=af('SIG','POTA')+af('SIG_INFO',q.park)+af('POTA_REF',q.park);
+    if(q.logmode==='fd')out+=af('CONTEST_ID','ARRL-FD')+af('CLASS',q.cls)+af('ARRL_SECT',q.sect)+af('SRX_STRING',`${q.cls} ${q.sect}`)+af('STX_STRING',q.stx);
+    out+='<EOR>\n';}
+  return out;
+}
+function parseADIF(txt){
+  const h=txt.search(/<eoh>/i);if(h>=0)txt=txt.slice(h+5);
+  const recs=[];let cur={},i=0;const re=/<([A-Za-z0-9_]+)(?::(\d+)(?::[A-Za-z])?)?>/g;let m;
+  while((m=re.exec(txt))){const tag=m[1].toUpperCase();
+    if(tag==='EOR'){recs.push(cur);cur={};continue}
+    const len=+m[2]||0;cur[tag]=txt.substr(re.lastIndex,len);re.lastIndex+=len;}
+  return recs.map(r=>{const d=(r.QSO_DATE||'').replace(/(\d{4})(\d\d)(\d\d)/,'$1-$2-$3');let mode=(r.SUBMODE&&MODES.includes(r.SUBMODE.toUpperCase()))?r.SUBMODE.toUpperCase():(r.MODE||'').toUpperCase();
+    if(['USB','LSB'].includes(mode))mode='SSB';
+    const fd=(r.CONTEST_ID||'').toUpperCase().includes('FD'),mp=r.MY_POTA_REF||(/POTA/i.test(r.MY_SIG||'')?r.MY_SIG_INFO:'')||'';
+    const freq=r.FREQ?String(+parseFloat(r.FREQ).toFixed(4)):'';
+    return{id:Date.now().toString(36)+Math.random().toString(36).slice(2,8),call:(r.CALL||'').toUpperCase(),date:d,time:(r.TIME_ON||'').padEnd(4,'0').slice(0,6),
+      freq,band:(r.BAND||bandOf(freq)).toLowerCase().replace('cm','cm'),mode,rsts:r.RST_SENT||'',rstr:r.RST_RCVD||'',name:r.NAME||'',qth:r.QTH||r.STATE||'',grid:r.GRIDSQUARE||'',
+      comment:r.COMMENT||'',park:r.POTA_REF||(/POTA/i.test(r.SIG||'')?r.SIG_INFO:'')||'',mypark:mp,cls:r.CLASS||'',sect:r.ARRL_SECT||'',stx:r.STX_STRING||'',
+      mycall:(r.STATION_CALLSIGN||S.call).toUpperCase(),op:(r.OPERATOR||'').toUpperCase(),mygrid:r.MY_GRIDSQUARE||'',pwr:r.TX_PWR||'',logmode:fd?'fd':mp?'pota':'log'}}).filter(q=>q.call&&q.date);
+}
+function exportFile(name,text,type){
+  let ok=false;try{const u=URL.createObjectURL(new Blob([text],{type}));const a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),2000);ok=true}catch(e){}
+  $('expMsg').textContent=`${name} — ${ok?'download started. If nothing downloaded, copy the text below and save it as':'copy the text below and save it as'} ${name}.`;
+  $('expText').value=text;$('exportBox').className='show';
+}
+const stamp=()=>nowUTC().date.replace(/-/g,'');
+$('expAll').onclick=()=>{if(!Q.length)return flash('Log is empty');exportFile(`${(S.call||'log').replace(/\//g,'-')}-log-${stamp()}.adi`,toADIF([...Q].sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time))),'text/plain')};
+$('expAct').onclick=()=>{const t=nowUTC().date,list=Q.filter(q=>q.logmode==='pota'&&q.mypark===S.mypark&&q.date===t);
+  if(!list.length)return flash('No QSOs in today\'s activation');exportFile(`${S.call.replace(/\//g,'-')}@${S.mypark.split(',')[0]}-${stamp()}.adi`,toADIF(list),'text/plain')};
+$('expCsv').onclick=()=>{if(!Q.length)return flash('Log is empty');const k=['date','time','call','band','freq','mode','rsts','rstr','name','qth','grid','mypark','park','cls','sect','comment'];
+  exportFile(`${S.call}-log-${stamp()}.csv`,[k.join(','),...Q.map(q=>k.map(x=>`"${String(q[x]??'').replace(/"/g,'""')}"`).join(','))].join('\n'),'text/csv')};
+$('copyBtn').onclick=async()=>{try{await navigator.clipboard.writeText($('expText').value);flash('Copied')}catch(e){$('expText').select();flash('Press Ctrl+C to copy')}};
+$('closeExp').onclick=()=>$('exportBox').className='';
+$('imp').onchange=async e=>{const f=e.target.files[0];if(!f)return;const recs=parseADIF(await f.text());
+  const key=q=>[q.call,q.date,q.time.slice(0,4),q.band,q.mode].join('|');const have=new Set(Q.map(key));let n=0;
+  for(const r of recs)if(!have.has(key(r))){Q.push(r);have.add(key(r));n++}
+  save();renderRows();renderSide();flash(`Imported ${n} of ${recs.length} QSOs${recs.length-n?` (${recs.length-n} already in log)`:''}`);e.target.value=''};
+
+/* ---------- boot ---------- */
+(async()=>{
+  await DB.open();
+  const q=await DB.get('qsos'),s=await DB.get('settings');
+  if(Array.isArray(q))Q=q;if(s)S={...S,...s,last:{...S.last,...(s.last||{})}};
+  $('store').textContent=DB.db?'Saved on this device':'Not saving here — export ADIF before closing';$('store').className='store '+(DB.db?'on':'off');
+  ['call','op','grid','pwr','fdclass','fdsect'].forEach(k=>$('s_'+k).value=S[k]||'');$('meCall').textContent=S.call||'MY CALL';$('mypark').value=S.mypark||'';
+  if(!S.call)$('settingsBox').open=true;
+  setMode(S.mode||'log');clearForm();
+  try{if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}
+})();
+}
+</script>
+</body>
+</html>
