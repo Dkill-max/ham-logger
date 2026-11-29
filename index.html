@@ -149,6 +149,16 @@ input.fromrig{border-color:var(--ok)}.lk{margin:0 0 10px;padding:8px 10px;border
 #map .cmp{fill:var(--mute);font:600 4px "IBM Plex Sans Condensed",sans-serif;text-anchor:middle;dominant-baseline:middle}
 #map .spot{stroke:light-dark(#fff,#0f1215);stroke-width:1;vector-effect:non-scaling-stroke;fill:var(--mute);cursor:pointer}#map .spot.nw,#map .spot.new{fill:var(--red)}#map .spot.nb{fill:var(--warn)}
 .legend i.lg-nw{background:var(--red);border-radius:2px}.legend i.lg-nb{background:var(--warn);border-radius:2px}
+.foldbtn{margin-left:auto;min-height:36px;padding:4px 12px;font-size:14px}
+.fdsec.folded>:not(.fdhead){display:none!important}.fdsec.folded{padding-bottom:0}.fdsec.folded .fdhead{margin-bottom:0}.fdsec.folded .fdhead>.hint{display:none}
+#pTabs{--paneH:600px;--mapH:516px}
+#pTabs .pane{height:var(--paneH);overflow:auto;border:1px solid var(--rule);border-radius:10px;padding:10px 12px;background:var(--bg)}
+#pane-log{display:flex;flex-direction:column}#pane-log>*{flex:none}#pane-log>.scroll{flex:1 1 auto;min-height:160px;overflow:auto}
+#pTabs thead th{position:sticky;top:0;z-index:1;background:var(--bg);box-shadow:inset 0 -1px var(--rule)}
+#pane-dx .dxgrid{height:100%}.dxmain{display:flex;flex-direction:column;min-height:0;overflow:auto}.dxmain>*{flex:none}.dxmain>.scroll{flex:1 1 auto;min-height:150px;overflow:auto}
+.dxcon pre{max-height:150px}.bstrip{display:flex;flex-direction:column;min-height:0}.bsbody{flex:1 1 auto;height:auto!important;min-height:200px}
+#mapSec .mapwrap{aspect-ratio:auto;max-height:none;height:var(--mapH)}
+@media(max-width:760px){#pane-dx .dxgrid{height:auto}.bsbody{height:320px!important;flex:none}}
 @media(prefers-reduced-motion:reduce){.meter i{transition:none}}
 @media(max-width:600px){table{font-size:13px}.logbar input{width:100%}.clock{margin-left:0;text-align:left}}
 </style>
@@ -233,6 +243,7 @@ input.fromrig{border-color:var(--ok)}.lk{margin:0 0 10px;padding:8px 10px;border
   <div class="fdhead">
     <h2>ARRL Field Day <span class="mono" id="fdExch"></span></h2>
     <span class="hint" id="fdRules">Loading Field Day rules…</span>
+    <button type="button" class="b foldbtn" data-fold="fd" aria-controls="fdSec">Hide setup ▴</button>
   </div>
   <div class="grid fdgrid">
     <label>Station callsign<input id="fd_call" class="mono" autocapitalize="characters" placeholder="W4URG"></label>
@@ -269,6 +280,7 @@ input.fromrig{border-color:var(--ok)}.lk{margin:0 0 10px;padding:8px 10px;border
   <div class="fdhead">
     <h2>Contest <span class="mono" id="ctExch"></span></h2>
     <span class="hint" id="ctRules">Loading the contest list…</span>
+    <button type="button" class="b foldbtn" data-fold="ct" aria-controls="ctSec">Hide setup ▴</button>
   </div>
   <div class="grid fdgrid">
     <label class="ctwide">Contest<input id="ct_pick" list="ctList" autocomplete="off" placeholder="Type to search — CQ WW, Sweepstakes, Florida…"></label>
@@ -453,7 +465,7 @@ function setAuto(on){autoDT=on;fillNow();
 ['date','time'].forEach(id=>$(id).addEventListener('input',()=>{if(autoDT)setAuto(false)}));
 
 /* ---------- mode tabs ---------- */
-const setMode=m=>{const was=S.mode;S.mode=m;document.body.dataset.mode=m;if(m==='fd'&&S.fd)queueFD();shPlace();if(m==='ct'&&S.ct){ctBuildRcvd();queueCt()}if((was==='fd'||was==='ct'||m==='fd'||m==='ct')&&was!==m&&S.share&&S.share.role!=='off')shConfig();document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===m));$('expAct').style.display=m==='pota'?'':'none';save();check();renderSide()};
+const setMode=m=>{const was=S.mode;S.mode=m;document.body.dataset.mode=m;if(typeof applyFold==='function'&&S.fd)applyFold();if(m==='fd'&&S.fd)queueFD();shPlace();if(m==='ct'&&S.ct){ctBuildRcvd();queueCt()}if((was==='fd'||was==='ct'||m==='fd'||m==='ct')&&was!==m&&S.share&&S.share.role!=='off')shConfig();document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===m));$('expAct').style.display=m==='pota'?'':'none';save();check();renderSide()};
 document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>setMode(b.dataset.m));
 
 /* ---------- settings ---------- */
@@ -1055,7 +1067,7 @@ async function fdLoadRules(){
   $('fd_letter').innerHTML=FDR.classes.map(c=>`<option value="${esc(c.id)}" title="${esc(c.name)}">${esc(c.id)} — ${esc(c.short||c.name)}</option>`).join('');
   $('fd_power').innerHTML=FDR.power.map(p=>`<option value="${esc(p.id)}" title="${esc(p.label)}">${esc(p.short||('×'+p.mult+' '+p.label))}</option>`).join('');
   $('sectList').innerHTML=[...fdSects(),['DX','Outside the US and Canada']].map(x=>`<option value="${esc(x[0])}">${esc(x[1])}</option>`).join('');
-  fdFill();fdRulesLine();queueFD();
+  fdFill();fdRulesLine();queueFD();applyFold();
   if(DESKTOP){try{const r=await fetch('rules-check?pack=arrl-fd.json',{cache:'no-store'});fdCheck=await r.json()}catch(e){fdCheck=null}fdRulesLine()}
 }
 function fdRulesLine(){
@@ -1330,7 +1342,7 @@ async function ctLoad(){
   ctLists();
   $('ctList').innerHTML=CTR.contests.map(c=>`<option value="${esc(c.name)} · ${esc(c.id)}">${CTR.packs[c.id]?'★ full rules':''}</option>`).join('');
   $('ct_tpl').innerHTML=Object.entries(TPL).map(([k,t])=>`<option value="${k}">${esc(t.label)}</option>`).join('');
-  ctFill();if(S.mode==='ct')ctBuildRcvd();renderCt();
+  ctFill();if(S.mode==='ct')ctBuildRcvd();renderCt();applyFold();
 }
 function ctFill(){
   if(document.activeElement!==$('ct_pick'))$('ct_pick').value=S.ct.id?`${ctName(S.ct.id)} · ${S.ct.id}`:'';
@@ -1348,7 +1360,7 @@ $('ct_pick').addEventListener('change',()=>{
   if(id===CTR.fieldDay){setMode('fd');flash('ARRL Field Day has its own tab');return}
   if(!CTR.contests.some(c=>c.id===id)){flash('Pick a contest from the list');ctFill();return}
   if(id===S.ct.id){ctFill();return}
-  S.ct.id=id;S.ct.side='';S.ct.tpl='';
+  S.ct.id=id;S.ct.side='';S.ct.tpl='';S.ui=S.ui||{};S.ui.ctOpen=true;
   const ev=Q.filter(q=>q.contest===id&&q.event).map(q=>q.event).sort().pop();
   const recent=ev&&(Date.now()-Date.parse(ev.split(':')[1]))<4*864e5;S.ct.event=recent?ev:`${id}:${nowUTC().date}`;
   save();renderCt();ctBuildRcvd();check();if(S.share.role!=='off')shConfig();
@@ -1386,7 +1398,7 @@ function renderCt(){
   $('ct_tpl').closest('label').style.display=S.ct.id&&!raw?'':'none';if(!raw&&S.ct.id)$('ct_tpl').value=S.ct.tpl||tplGuess(S.ct.id);
   const setup=P.setup||[];
   const skeys=S.ct.id+'|'+setup.map(f=>f.key).join(',');if(!$('ctSetup').contains(document.activeElement)||$('ctSetup').dataset.keys!==skeys){$('ctSetup').dataset.keys=skeys;$('ctSetup').innerHTML=setup.map(f=>`<label>${esc(f.label)}<input class="mono" data-sk="${esc(f.key)}" value="${esc(S.ct.setup[f.key]||'')}" placeholder="${esc(setupAuto(f))}" ${f.type==='sect'||f.type==='sectdx'?'list="sectList"':''}></label>`).join('');}
-  $('ctExch').textContent=S.ct.id?`${ctMyCall()||'CALL?'} · sends ${(P.sent||[]).map(k=>k==='rst'?'RST':k==='serial'?'#'+ctNextSerial():sentVal(k)||k.toUpperCase()+'?').join(' ')}`:'';
+  $('ctExch').textContent=S.ct.id?`${S.ct.id} · ${ctMyCall()||'CALL?'} · sends ${(P.sent||[]).map(k=>k==='rst'?'RST':k==='serial'?'#'+ctNextSerial():sentVal(k)||k.toUpperCase()+'?').join(' ')}`:'';
   $('ctRules').innerHTML=S.ct.id?`${esc(ctName(S.ct.id))} · <span class="mono">${esc(S.ct.id)}</span> · `+(raw?`★ full rules${raw.rulesYear?' ('+raw.rulesYear+')':''}: exchange checks, dupes and live score · <a href="${esc(raw.rulesUrl)}" target="_blank" rel="noopener">official rules</a>${raw.notes?' · '+esc(raw.notes):''}`:'logging and Cabrillo/ADIF export; the score is calculated by the sponsor')
     :`Pick a contest — ${CTR.contests.length} available, ${Object.keys(CTR.packs).length} with full rules (★). ARRL Field Day has its own tab.`;
   const w=[];if(!S.ct.id)w.push('Choose a contest.');
@@ -1701,6 +1713,25 @@ function propRender(){
 }
 $('propRefresh').onclick=()=>propLoad(true);
 
+/* ---------- fold the Field Day / Contest setup to one line once it is filled in ---------- */
+const fdReady=()=>!!fdMyCall()&&fdSectOk(S.fd.sect);
+const ctReady=()=>{if(!S.ct.id||!ctMyCall()||!CTR)return false;return(ctPack().setup||[]).every(f=>{const v=S.ct.setup[f.key]||setupAuto(f);return v&&!fieldErr(f,v)})};
+function applyFold(){
+  S.ui=S.ui||{};
+  for(const[k,id,ready]of[['fd','fdSec',fdReady],['ct','ctSec',ctReady]]){
+    let open=S.ui[k+'Open'];if(open==null)open=!ready();
+    $(id).classList.toggle('folded',!open);const b=document.querySelector(`[data-fold=${k}]`);b.textContent=open?'Hide setup ▴':'Edit setup ▾';b.setAttribute('aria-expanded',String(open));
+  }
+}
+document.querySelectorAll('[data-fold]').forEach(b=>b.onclick=()=>{const k=b.dataset.fold;S.ui=S.ui||{};S.ui[k+'Open']=$(k==='fd'?'fdSec':'ctSec').classList.contains('folded');save();applyFold();sizePanes()});
+/* the Log / DX cluster / Map / Propagation window: as tall as the map, with its own scroll */
+function sizePanes(){
+  const el=$('pTabs'),w=Math.max(200,el.clientWidth-26),narrow=innerWidth<700;
+  const mapH=Math.min(560,Math.max(220,Math.round(w/2))),h=narrow?Math.max(mapH+90,Math.min(520,Math.round(innerHeight*.62))):mapH+84;
+  el.style.setProperty('--paneH',h+'px');el.style.setProperty('--mapH',(h-84)+'px');if(curPane==='dx')bsRender();
+}
+window.addEventListener('resize',sizePanes);
+
 /* ---------- contact map (offline: Natural Earth 1:50m land and borders, US states) ---------- */
 const BANDCOL={'160m':'#7b3f9e','80m':'#8e44ad','60m':'#5b2c6f','40m':'#2e86de','30m':'#17a2b8','20m':'#e03131','17m':'#e8590c','15m':'#f59f00','12m':'#94b800','10m':'#2b8a3e','6m':'#c2255c','2m':'#495057','1.25m':'#868e96','70cm':'#343a40'};
 const bandColor=b=>BANDCOL[b]||'#666';
@@ -1876,7 +1907,7 @@ try{const lc=await DB.get('lookups');if(lc&&typeof lc==='object')lkCache=lc}catc
   if(S.rig==='on')setRig('','Connecting to rig helper…');else if(S.rig==='serial')serConnect(false);
   applyTheme();wxResume();cfgLoad();fdLoadRules();ctLoad();shConfig();
   if(DESKTOP){dxLoadList();if(S.dx.auto&&S.dx.host)dxConnect(true)}
-  showPane('log');
+  showPane('log');applyFold();sizePanes();
   if(!S.call)$('settingsBox').open=true;
   setMode(S.mode||'log');clearForm();
   try{if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}
