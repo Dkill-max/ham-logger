@@ -36,6 +36,7 @@ const plainNotes = (n) => {
 };
 
 async function onAvailable(info) {
+  log(`update: ${info.version} is available (have ${app.getVersion()})`);
   const p = prefs();
   if (!manual && p.skip === info.version) { log(`update ${info.version} skipped by user`); return; }
   const installable = canInstall();
@@ -49,6 +50,7 @@ async function onAvailable(info) {
   if (response === 2) { savePrefs({ ...p, skip: info.version }); return; }
   if (response !== 0) return;
   if (!installable) { shell.openExternal(RELEASES); return; }
+  if (!autoUpdater) return;
   win() && win().setProgressBar(0.01);
   autoUpdater.downloadUpdate().catch((e) => failed(e));
 }
@@ -76,6 +78,9 @@ function failed(e) {
 
 function setup({ logger } = {}) {
   if (logger) log = logger;
+  if (!canInstall() && (app.isPackaged || process.env.NEM_UPDATE_API)) {   // portable / zip copies
+    setTimeout(() => check(false), 8000); setInterval(() => check(false), 6 * 3600e3); return;
+  }
   if (!app.isPackaged && !process.env.NEM_UPDATE_TEST) return;
   try { ({ autoUpdater } = require('electron-updater')); } catch (e) { log('updater unavailable: ' + e.message); return; }
   autoUpdater.autoDownload = false;
@@ -95,7 +100,26 @@ function setup({ logger } = {}) {
   setInterval(() => check(false), 6 * 3600e3);
 }
 
+// Copies that can't update themselves (portable, zip) just ask GitHub for the latest release.
+const newer = (a, b) => { const x = a.split('.').map(Number), y = b.split('.').map(Number); for (let i = 0; i < 3; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); } return false; };
+async function simpleCheck() {
+  try {
+    const r = await fetch(process.env.NEM_UPDATE_API || 'https://api.github.com/repos/Dkill-max/ham-logger/releases/latest',
+      { headers: { 'User-Agent': `NEMLogger/${app.getVersion()}`, Accept: 'application/vnd.github+json' }, signal: AbortSignal.timeout(15000) });
+    if (!r.ok) throw new Error(`GitHub answered ${r.status}`);
+    const rel = await r.json(), v = String(rel.tag_name || '').replace(/^v/, '');
+    busy = false;
+    if (v && newer(v, app.getVersion())) return onAvailable({ version: v, releaseNotes: rel.body || '' });
+    log(`update: ${app.getVersion()} is the latest (${v})`);
+    if (manual) dialog.showMessageBox(win(), { type: 'info', message: 'NEM Logger is up to date', detail: `You have the latest version, ${app.getVersion()}.`, buttons: ['OK'] });
+  } catch (e) { failed(e); }
+}
+
 function check(isManual) {
+  if (!canInstall() && (app.isPackaged || process.env.NEM_UPDATE_API)) {
+    if (busy) return;
+    busy = true; manual = isManual; return simpleCheck();
+  }
   if (!autoUpdater) {
     if (isManual) dialog.showMessageBox(win(), { type: 'info', message: 'Updates are checked in the installed program', detail: `This is a development copy (${app.getVersion()}).`, buttons: ['OK'] });
     return;
