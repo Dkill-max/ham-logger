@@ -85,6 +85,71 @@ body:not(.desktop) #settingsBox .dk,body:not(.desktop) .dk{display:none!importan
 .upbox{background:var(--panel);border-radius:12px;padding:14px 16px;margin:0 0 14px;border-left:4px solid var(--red)}.upbox h3{margin:0 0 8px;font-size:17px}
 .uprow{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1.6fr) auto auto;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--rule)}
 .hint.err{color:var(--red)}
+/* ===== 1.8 layouts: lay-a = compact, lay-b = side by side (classic = neither class) ===== */
+.chiprow,.statusbar[hidden]{display:none}
+.expmenu{position:relative}.expmenu>summary{list-style:none;cursor:pointer}.expmenu>summary::-webkit-details-marker{display:none}
+.expmenu[open]>summary{border-color:var(--red)}
+.expmenu .expitems{position:absolute;right:0;top:calc(100% + 4px);z-index:30;display:flex;flex-direction:column;gap:6px;background:var(--bg);border:1px solid var(--rule);border-radius:10px;padding:8px;box-shadow:0 8px 24px rgba(0,0,0,.25);min-width:200px}
+.expmenu .expitems .b{width:100%;justify-content:flex-start}
+:is(.lay-a,.lay-b) header{padding-top:6px;padding-bottom:6px;gap:8px 18px}
+:is(.lay-a,.lay-b) header .me{font-size:24px}
+:is(.lay-a,.lay-b) header .clock b{font-size:22px}
+:is(.lay-a,.lay-b) .statusbar{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:25;height:24px;align-items:center;gap:22px;padding:0 max(2vw,12px);background:var(--panel);border-top:1px solid var(--rule);font-size:13px;color:var(--mute);white-space:nowrap;overflow:hidden}
+:is(.lay-a,.lay-b) .statusbar .rig{display:inline}
+:is(.lay-a,.lay-b) .statusbar #sbUp{margin-left:auto}
+:is(.lay-a,.lay-b) #pTabs{padding-bottom:28px}
+:is(.lay-a,.lay-b) .ptabs{align-items:center;margin-bottom:8px;overflow:visible}
+:is(.lay-a,.lay-b) .ptabs button{min-height:36px;padding:6px 14px;font-size:16px}
+:is(.lay-a,.lay-b) .ptabs .logbar{margin:0 0 0 auto;flex-wrap:nowrap;gap:6px}
+:is(.lay-a,.lay-b) .ptabs .logbar input{width:180px}
+body:is(.lay-a,.lay-b):not([data-pane=log]) .ptabs .logbar{display:none}
+:is(.lay-a,.lay-b) #rows td{padding:3px 8px}
+:is(.lay-a,.lay-b) #rows td button{padding:2px 9px;min-height:0;font-size:13px}
+@media (hover:hover){:is(.lay-a,.lay-b) #rows tr:not(:hover):not(.editing) td:last-child button{visibility:hidden}}
+/* compact */
+.lay-a main{display:block;position:relative}
+.lay-a #entry{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:12px;align-items:center;padding:10px 14px}
+.lay-a #entry>*{grid-column:1/-1}
+.lay-a #entry .ftitle{display:none}
+.lay-a #entry .frow{display:flex;flex-wrap:wrap;gap:6px 8px;align-items:flex-end}
+.lay-a #entry .callrow,.lay-a #entry .grid,.lay-a #entry .ctrcvd{display:contents}
+.lay-a #entry .frow label{flex:1 1 92px;margin:0;min-width:0}
+.lay-a #entry .frow label.f-call{flex:0 0 180px}
+.lay-a #entry .frow label.f-call input{font-size:24px;height:42px;padding:2px 10px}
+.lay-a #entry .frow label:has(#rsts),.lay-a #entry .frow label:has(#rstr){flex:0 0 64px}
+.lay-a #entry .frow label:has(#freq){flex:0 0 100px}.lay-a #entry .frow label:has(#band){flex:0 0 78px}.lay-a #entry .frow label:has(#mode){flex:0 0 86px}
+.lay-a #entry .frow label:has(#grid){flex:0 0 76px}.lay-a #entry .frow label:has(#date){flex:0 0 140px}.lay-a #entry .frow label:has(#time){flex:0 0 70px}
+.lay-a #entry .frow label:has(#name),.lay-a #entry .frow label:has(#qth){flex:2 1 130px}
+.lay-a #entry .frow label:has(#park){flex:0 0 170px}
+.lay-a #entry{grid-template-columns:minmax(0,1fr) 150px 74px auto}
+.lay-a #entry>label:has(#comment){grid-column:1;margin-top:6px!important}
+.lay-a #entry>label:has(#date){grid-column:2;margin-top:6px}.lay-a #entry>label:has(#time){grid-column:3;margin-top:6px}
+.lay-a #entry>.actions{grid-column:4;margin-top:6px;flex-wrap:nowrap;align-self:end}
+.lay-a #entry>.actions>.hint.auto{display:none}
+.lay-a #entry>.alert{order:9;margin-top:6px}
+.lay-a .chiprow{display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center;margin-top:8px;order:8}
+.chip{display:inline-flex;align-items:center;gap:6px;max-width:100%;border:1px solid var(--rule);background:var(--panel);color:var(--ink);border-radius:8px;padding:3px 10px;font:600 14px "IBM Plex Sans Condensed",system-ui,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer;min-height:28px}
+.chip:hover{border-color:var(--red)}.chip[aria-expanded=true]{border-color:var(--red);color:var(--red)}
+.chip.ok{color:var(--ok)}.chip.info{cursor:default}.chip.info:hover{border-color:var(--rule)}
+.chiprow .beam{margin-left:auto;font-size:14px}
+.chiprow .potalast{display:inline-flex;align-items:center;gap:8px;margin:0;padding:2px 4px 2px 10px;border-radius:8px;background:var(--panel);font-size:14px}
+.chiprow .potalast .b{min-height:28px;padding:2px 10px}
+.lay-a main .side{position:absolute;right:max(4vw,14px);z-index:22;width:min(440px,90vw);display:block;margin-top:6px}
+.lay-a main .side>*{box-shadow:0 10px 30px rgba(0,0,0,.35)}
+.lay-a main .side>:not(.pop){display:none!important}
+.lay-a main .side>#progress>.sum{display:none}
+/* side by side */
+.lay-b{display:grid;grid-template-columns:minmax(360px,440px) minmax(0,1fr);column-gap:18px;align-content:start}
+.lay-b>*{grid-column:1/-1}
+.lay-b>main{grid-column:1;display:flex;flex-direction:column;gap:12px;padding:8px 0 0 max(1.5vw,12px);max-width:none;overflow:auto;align-self:start}
+.lay-b>#pTabs{grid-column:2;padding:8px max(1.5vw,12px) 28px 0;max-width:none;margin:0;min-width:0}
+.lay-b main .ftitle{flex-wrap:nowrap}.lay-b main .beam{flex-direction:column;align-items:flex-end;gap:0}
+.lay-b>#parkFinder{grid-column:1/-1}
+.lay-b main .side{display:flex;flex-direction:column;gap:12px}
+.lay-b #entry .callrow{display:flex;gap:10px}.lay-b #entry .callrow>label{flex:0 0 72px;min-width:0}.lay-b #entry .callrow>label.f-call{flex:1 1 auto}.lay-b #entry .callrow>label:has(#fd_op){flex:0 0 120px}
+.lay-b #entry .grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+.lay-b #entry .grid>.f-wide{grid-column:1/-1}
+.lay-b #entry .actions{flex-wrap:wrap}
 .ftitle{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 18px;margin-bottom:10px}.ftitle h2{margin:0}
 .beam{display:flex;flex-wrap:wrap;gap:2px 16px;font-size:14px;color:var(--mute);margin-left:auto}.beam b{color:var(--ink);font-family:"IBM Plex Mono",monospace;font-weight:600}.beam .bp{white-space:nowrap}
 #progress>.sum{display:none}
@@ -326,6 +391,7 @@ body.setopen main,body.setopen .fdsec,body.setopen .ctsec,body.setopen #pTabs,bo
   <div class="stab" data-st="look" hidden>
     <h2>Appearance</h2>
     <div class="stack">
+      <label>Layout<select id="s_layout"><option value="">Automatic (compact, or side by side on a wide window)</option><option value="compact">Compact</option><option value="wide">Side by side</option><option value="classic">Classic (1.7 and earlier)</option></select></label>
       <label>Theme<select id="s_theme"><option value="">Follow my computer</option><option value="light">Light</option><option value="dark">Dark</option></select></label>
       <label>Display size<select id="s_scale"><option value="fit:1">Fit to window width</option><option value="fit:0.9">Fit, a little smaller</option><option value="fit:1.1">Fit, a little larger</option><option value="fit:1.2">Fit, larger</option><option value="fit:1.45">Fit, much larger</option><option value="fixed:1">Don't scale</option></select></label>
     </div>
@@ -414,8 +480,9 @@ body.setopen main,body.setopen .fdsec,body.setopen .ctsec,body.setopen #pTabs,bo
 <main>
   <form class="card" id="entry" autocomplete="off">
     <div class="ftitle"><h2 id="formTitle">New QSO</h2><div class="beam" id="beam" hidden></div></div>
+    <div class="frow">
     <div class="callrow">
-      <label>Callsign<input id="call" autocapitalize="characters" spellcheck="false" placeholder="K1ABC" required></label>
+      <label class="f-call">Callsign<input id="call" autocapitalize="characters" spellcheck="false" placeholder="K1ABC" required></label>
       <label class="f-nofd">RST sent<input id="rsts" class="mono"></label>
       <label class="f-nofd">RST rcvd<input id="rstr" class="mono"></label>
       <label class="f-fd f-ct">Operator<input id="fd_op" class="mono" autocapitalize="characters" placeholder="your call"></label>
@@ -435,6 +502,7 @@ body.setopen main,body.setopen .fdsec,body.setopen .ctsec,body.setopen #pTabs,bo
       <label>Date UTC<input id="date" type="date"></label>
       <label>Time UTC<input id="time" class="mono" placeholder="now" inputmode="numeric"></label>
     </div>
+    </div>
     <label style="margin-top:10px">Comment<input id="comment"></label>
     <div class="alert" id="alert"></div>
     <div class="actions">
@@ -442,6 +510,7 @@ body.setopen main,body.setopen .fdsec,body.setopen .ctsec,body.setopen #pTabs,bo
       <button class="b" type="button" id="clearBtn">Clear (Esc)</button>
       <span class="hint" id="dtHint"></span>
     </div>
+    <div class="chiprow" id="chipRow" aria-label="QSO info"></div>
   </form>
 
   <div class="side">
@@ -537,11 +606,13 @@ body.setopen main,body.setopen .fdsec,body.setopen .ctsec,body.setopen #pTabs,bo
   <div class="logbar">
     <h2 class="sr-only">Log</h2>
     <input id="search" type="search" placeholder="Search call, park, name…">
-    <button class="b" id="expAll">Export ADIF</button>
-    <button class="b" id="expAct">Export activation</button>
-    <button class="b" id="expCsv">Export CSV</button>
+    <details class="expmenu" id="expMenu"><summary class="b">Export ▾</summary><div class="expitems">
+      <button class="b" id="expAll">Export ADIF</button>
+      <button class="b" id="expAct">Export activation</button>
+      <button class="b" id="expCsv">Export CSV</button>
+      <label class="b" style="flex-direction:row;align-items:center;color:var(--ink);font-size:15px;font-weight:600;cursor:pointer">Import ADIF…<input type="file" id="imp" accept=".adi,.adif,.txt" hidden></label>
+    </div></details>
     <button class="b" id="upOpen">Upload…</button>
-    <label class="b" style="flex-direction:row;align-items:center;color:var(--ink);font-size:15px;font-weight:600;cursor:pointer">Import ADIF<input type="file" id="imp" accept=".adi,.adif,.txt" hidden></label>
   </div>
   <div id="upBox" class="upbox" hidden>
     <h3>Upload to online logbooks</h3>
@@ -553,6 +624,7 @@ body.setopen main,body.setopen .fdsec,body.setopen .ctsec,body.setopen #pTabs,bo
   <div id="more"></div>
 </section>
 </section>
+<div class="statusbar" id="statusBar" hidden aria-label="Status"><span id="sbHome"></span><span id="sbWx"></span><span id="sbUp"></span></div>
 <div class="toast" id="toast"><span id="toastMsg"></span><button id="undo">Undo</button></div>
 
 <script src="world.js"></script>
@@ -738,6 +810,7 @@ async function pollRig(){
     }
     if(r.ok&&j.wsjtx)await pullWsjtx(j.wsjtx);
     if(r.ok&&DESKTOP&&j.wsjtx_info&&!$('settingsBox').hidden)wxLive(j.wsjtx_info);
+    if(r.ok)sbUpdate(j);
   }catch(e){helperLookup=null;helperUploads={};if(S.rig==='on')setRig('err',DESKTOP?'Logger engine is restarting…':'Rig helper not running')}
   finally{rigBusy=false}
 }
@@ -1758,7 +1831,7 @@ $('ctImp').onchange=async e=>{
 /* ---------- tabs under the entry area: Log, DX cluster (desktop), Map, Propagation ---------- */
 let curPane='log';
 function showPane(p){
-  if(p==='dx'&&!DESKTOP)p='log';if(p==='pota'&&S.mode!=='pota')p='log';curPane=p;
+  if(p==='dx'&&!DESKTOP)p='log';if(p==='pota'&&S.mode!=='pota')p='log';curPane=p;document.body.dataset.pane=p;
   document.querySelectorAll('.ptabs [data-p]').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.p===p)));
   document.querySelectorAll('#pTabs .pane').forEach(x=>x.hidden=x.id!==(p==='map'?'mapSec':'pane-'+p));
   if(p==='map'&&mapDirty)queueMap();if(p==='prop')propLoad(false);if(p==='dx'){dxRender();dxPrefill()}if(p==='pota'){potaRender();if(Date.now()-POTA.at>50e3)potaFetch(false)}
@@ -1769,7 +1842,7 @@ document.querySelector('.ptabs').addEventListener('keydown',e=>{if(!['ArrowLeft'
   const n=bs[(i+(e.key==='ArrowRight'?1:bs.length-1))%bs.length];showPane(n.dataset.p);n.focus()});
 
 /* ---------- appearance ---------- */
-function applyTheme(){const t=S.theme||'';if(t)document.documentElement.dataset.theme=t;else delete document.documentElement.dataset.theme;$('s_theme').value=t}
+function applyTheme(){$('s_layout').value=S.layout||'';const t=S.theme||'';if(t)document.documentElement.dataset.theme=t;else delete document.documentElement.dataset.theme;$('s_theme').value=t}
 $('s_theme').onchange=()=>{S.theme=$('s_theme').value;save();applyTheme()};
 
 /* ---------- DX cluster (desktop program: the engine keeps the telnet connection) ---------- */
@@ -2160,6 +2233,61 @@ $('fdNewEv').onclick=()=>{const y=nowUTC().date.slice(0,4),have=new Set(fdEvents
   S.fd.event=`ARRL-FD-${y}-${n}`;save();queueFD();renderRows();renderSide();if(S.share.role!=='off')shConfig();
   flash(`New Field Day event started (${y} · event ${n}). Switch back any time in the Event list.`)};
 
+/* ---------- 1.8 layouts: compact (A) and side by side (B); classic keeps 1.7 ---------- */
+let curLay='';
+function pickLayout(){
+  const html=document.documentElement;if(!html.classList.contains('scaled'))return '';   // phones and narrow windows: the normal stacked page
+  const want=S.layout||'';if(want==='classic')return '';if(want==='compact')return 'a';if(want==='wide')return 'b';
+  const cssW=html.clientWidth/(webZoom||1);return cssW>=1700?'b':'a';
+}
+function applyLayout(){
+  const L=pickLayout();if(L===curLay)return false;curLay=L;const b=document.body;
+  b.classList.toggle('lay-a',L==='a');b.classList.toggle('lay-b',L==='b');b.classList.remove('sidefold');
+  $('statusBar').hidden=!L;
+  const home=document.querySelector('header>div:first-child'),bar=document.querySelector('#pane-log .logbar')||document.querySelector('.ptabs .logbar');
+  if(L){$('sbHome').append($('store'),$('rigStat'));document.querySelector('.ptabs').append(bar)}
+  else{home.append($('store'),$('rigStat'));$('pane-log').prepend(bar)}
+  if(L==='a')$('chipRow').append($('beam'));else document.querySelector('#entry .ftitle').append($('beam'));
+  const dl=$('date').closest('label'),tl=$('time').closest('label'),cm=$('comment').closest('label');
+  if(L==='a')cm.after(dl,tl);else document.querySelector('#entry .grid').append(dl,tl);
+  document.querySelectorAll('main .side>.pop').forEach(x=>x.classList.remove('pop'));
+  renderChips();return true;
+}
+/* the chip row under New QSO (compact layout): one chip per side box, plus lookup, last POTA contact and beam */
+let chipBusy=0;
+function renderChips(){
+  if(curLay!=='a')return;cancelAnimationFrame(chipBusy);chipBusy=requestAnimationFrame(()=>{
+    const row=$('chipRow'),beam=$('beam'),P=$('progress'),H=document.querySelector('main .hist');
+    const sum=P.querySelector('.sum .sumt'),hs=$('histTitle').textContent.trim(),lki=$('lkInfo');
+    const open=k=>k==='p'?P.classList.contains('pop'):H.classList.contains('pop');
+    let h=`<button type="button" class="chip" data-chip="h" aria-expanded="${open('h')}" title="Call history">${open('h')?'▴':'▾'} ${esc(hs)}</button>`;
+    if(sum)h+=`<button type="button" class="chip" data-chip="p" aria-expanded="${open('p')}" title="${esc(sum.textContent)}">${open('p')?'▴':'▾'} ${esc(sum.textContent)}</button>`;
+    if(lki&&!lki.hidden&&lki.textContent.trim())h+=`<span class="chip info ok" title="Callsign lookup">${esc(lki.textContent.trim())}</span>`;
+    const last=P.querySelector('.potalast');
+    row.innerHTML=h;
+    if(last){const c=last.cloneNode(true);c.querySelectorAll('button').forEach((b,i)=>{b.dataset.proxy=i;b.removeAttribute('id')});row.append(c)}
+    row.append(beam);
+  });
+}
+$('chipRow').addEventListener('click',e=>{
+  const px=e.target.closest('[data-proxy]');if(px){const o=$('progress').querySelectorAll('.potalast button')[+px.dataset.proxy];if(o)o.click();return}
+  const c=e.target.closest('[data-chip]');if(!c)return;
+  const el=c.dataset.chip==='p'?$('progress'):document.querySelector('main .hist'),was=el.classList.contains('pop');
+  document.querySelectorAll('main .side>.pop').forEach(x=>x.classList.remove('pop'));if(!was)el.classList.add('pop');renderChips();
+});
+document.addEventListener('click',e=>{if(curLay!=='a'||e.target.closest('main .side')||e.target.closest('#chipRow'))return;
+  const o=document.querySelectorAll('main .side>.pop');if(o.length){o.forEach(x=>x.classList.remove('pop'));renderChips()}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&curLay==='a'){const o=document.querySelectorAll('main .side>.pop');if(o.length){o.forEach(x=>x.classList.remove('pop'));renderChips();e.stopPropagation()}}},true);
+new MutationObserver(()=>renderChips()).observe(document.querySelector('main .side'),{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['hidden']});
+$('s_layout').onchange=()=>{S.layout=$('s_layout').value;save();applyScale();applyLayout();sizeSoon()};
+/* the status bar (compact and side by side): WSJT-X and uploads next to "Saved" and the radio */
+function sbUpdate(j){
+  if(!curLay)return;const w=j&&j.wsjtx_info;
+  $('sbWx').textContent=!w?'':!w.listening?`WSJT-X: UDP ${w.port} busy`:w.heard_ago==null?`WSJT-X: listening on ${w.port}`:`WSJT-X heard ${w.heard_ago<60?w.heard_ago+' s':Math.round(w.heard_ago/60)+' min'} ago`;
+  const u=helperUploads||{},on=['qrz','clublog','lotw'].filter(k=>u[k]),names={qrz:'QRZ',clublog:'Club Log',lotw:'LoTW'};
+  const pend=k=>Q.filter(q=>!(q.up&&q.up[k])).length;
+  $('sbUp').textContent=on.map(k=>`${names[k]} ${pend(k)?pend(k)+' to send':'✓'}`).join(' · ');
+}
 /* ---------- Settings page: the gear at the top right ---------- */
 async function tqslLocs(){
   if(!DESKTOP)return;const h=$('tqslHint');
@@ -2197,7 +2325,7 @@ $('settingsBox').addEventListener('input',e=>{if(/^cfg_/.test(e.target.id||''))c
 $('settingsBox').addEventListener('change',e=>{if(/^cfg_/.test(e.target.id||''))cfgDirty=true});
 
 /* ---------- version and the feedback form (a GitHub issue form, filled in with what we already know) ---------- */
-const APP_VER='1.7.2';
+const APP_VER='1.8.0';
 let appVersion=APP_VER;
 (async()=>{if(DESKTOP)try{appVersion=await window.desktop.version()}catch(e){}$('appVer').textContent=`NEM Logger ${appVersion}${DESKTOP?'':' (web app)'}`})();
 function feedbackUrl(){
@@ -2234,7 +2362,9 @@ function zoomStep(d){const u=uiScale();if(d===0)S.uiScale='fit:1';else{let i=SCA
    in a very short window, switching to a taller mode (Contest) may shrink the text once. */
 let webZoom=1;const needH=1050,FOLD_NEED={log:852,pota:928,fd:928,ct:1004};
 const MIN_PANE=290,MIN_READ=0.85,FIT_FLOOR=0.7;
-const needFold=()=>FOLD_NEED[S.mode]||1004;
+const FOLD_NEED_NEW={log:704,pota:776,fd:780,ct:780};   // compact layout, measured; side by side needs less
+// the zoom never depends on compact vs side by side (that choice follows the zoom), only on classic vs new
+const needFold=()=>S.layout==='classic'?(FOLD_NEED[S.mode]||1004):(FOLD_NEED_NEW[S.mode]||780);
 const fitZoom=(w,h,mult)=>Math.min(w/DESIGN_W,Math.max(h/needH,Math.min(MIN_READ,Math.max(h/needFold(),FIT_FLOOR))))*mult;
 function applyScale(){
   const u=uiScale();
@@ -2255,13 +2385,16 @@ function sizePanes(){
   const viewH=document.documentElement.clientHeight/(DESKTOP?1:webZoom);  // CSS pixels: Electron zooms the viewport itself, the browser uses CSS zoom
   const tabsH=(document.querySelector('.ptabs')||{offsetHeight:50}).offsetHeight+14;
   let h;
-  if(narrow){document.body.classList.remove('sidefold');h=Math.max(380,Math.min(520,Math.round(viewH*.62)))}
+  if(narrow){document.body.classList.remove('sidefold');if(curLay){curLay='x';S.layout=S.layout;applyLayout()}h=Math.max(380,Math.min(520,Math.round(viewH*.62)))}
   else{
-    // would the tab window keep MIN_PANE with every box open? If not, fold the boxes beside New QSO.
+    applyLayout();
+    const fit=document.documentElement.classList.contains('scaled'),b=document.body,sb=curLay?28:0;
+    if(curLay==='b'){const m=document.querySelector('main');m.style.maxHeight=Math.max(300,Math.round(viewH-cssTop(m)-sb-8))+'px'}
+    else document.querySelector('main').style.maxHeight='';
+    // classic: would the tab window keep MIN_PANE with every box open? If not, fold the boxes beside New QSO.
     // (both measurements happen before the screen is drawn, so nothing flickers)
-    const fit=document.documentElement.classList.contains('scaled'),b=document.body;
-    if(fit){b.classList.remove('sidefold');b.classList.toggle('sidefold',viewH-cssTop(el)-tabsH-16<MIN_PANE)}else b.classList.remove('sidefold');
-    h=Math.round(viewH-cssTop(el)-tabsH-16);
+    if(fit&&!curLay){b.classList.remove('sidefold');b.classList.toggle('sidefold',viewH-cssTop(el)-tabsH-16<MIN_PANE)}else b.classList.remove('sidefold');
+    h=Math.round(viewH-cssTop(el)-tabsH-16-sb);
   }
   h=Math.max(narrow?380:(document.documentElement.classList.contains('scaled')?150:360),h);  // a tiny window: the log list gives up lines before the page scrolls
   el.style.setProperty('--paneH',h+'px');el.style.setProperty('--mapH',Math.max(200,h-84)+'px');
@@ -2329,7 +2462,18 @@ function azLines(P,ls,close){
 function subSolar(){const d=new Date(),y0=Date.UTC(d.getUTCFullYear(),0,0),day=(d-y0)/864e5,dec=-23.44*Math.cos(2*Math.PI*(day+10)/365);
   const h=d.getUTCHours()+d.getUTCMinutes()/60;return[dec,((12-h)*15+540)%360-180]}
 const MAPW=360,MAPH=180;let vb={x:0,y:0,w:MAPW,h:MAPH},mapPts=[],mapQueued=false,mapDirty=true,mapProj=null;
-function setVB(){vb.w=Math.min(MAPW,Math.max(4,vb.w));vb.h=vb.w/2;vb.x=Math.min(MAPW-vb.w,Math.max(0,vb.x));vb.y=Math.min(MAPH-vb.h,Math.max(0,vb.y));
+/* the world map fills the whole tab area: its view takes the area's shape (wide = poles trimmed,
+   tall = centred on your longitude). The azimuthal view is a circle and just grows. */
+let MR=2;
+const mapR=()=>S.mapView==='az'?2:MR;
+function homeVB(){const r=mapR();let w=Math.min(MAPW,MAPH*r),h=w/r;
+  const hm=gridLL(S.grid),cx=hm?hm[1]+180:180;let x=Math.min(MAPW-w,Math.max(0,cx-w/2));
+  if(w<MAPW-1){  // narrower than the world: aim at your contacts (and your station), nearest to centred on you
+    const xs=mapPts.map(g=>g.ll[1]+180);if(hm)xs.push(hm[1]+180);let best=-1;
+    for(let x0=0;x0<=MAPW-w+0.01;x0+=5){const n=xs.filter(v=>v>=x0+4&&v<=x0+w-4).length,d=Math.abs(x0-x);if(n>best||(n===best&&d<Math.abs(bx-x))){best=n;var bx=x0}}
+    if(best>=0)x=bx}
+  vb={x,y:Math.max(0,Math.min(MAPH-h,(MAPH-h)/2-12)),w,h}}
+function setVB(){const ar=mapR();vb.w=Math.min(MAPW,MAPH*ar,Math.max(4,vb.w));vb.h=vb.w/ar;vb.x=Math.min(MAPW-vb.w,Math.max(0,vb.x));vb.y=Math.min(MAPH-vb.h,Math.max(0,vb.y));
   $('map').setAttribute('viewBox',`${vb.x} ${vb.y} ${vb.w} ${vb.h}`);const r=(3.2*vb.w/MAPW).toFixed(3);document.querySelectorAll('#map .pt,#map .spot').forEach(c=>c.setAttribute('r',r));gridLayer()}
 const mapVisible=()=>!$('mapSec').hidden;
 function queueMap(){if(!mapVisible()){mapDirty=true;return}if(mapQueued)return;mapQueued=true;requestAnimationFrame(()=>{mapQueued=false;drawMap()})}
@@ -2341,8 +2485,10 @@ function fillSel(id,vals,label){const el=$(id),cur=el.value;el.innerHTML=`<optio
 function fitMapBox(){
   const w=$('mapWrap'),box=$('mapSec');if(!w||!box)return;
   const bar=box.querySelector('.mapbar'),cs=getComputedStyle(box),avail=box.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight),maxH=box.clientHeight-parseFloat(cs.paddingTop)-parseFloat(cs.paddingBottom)-(bar?bar.offsetHeight:50)-6;
-  const ratio=2,h=Math.max(160,Math.min(maxH,avail/ratio));
-  w.style.height=Math.round(h)+'px';w.style.width=Math.round(h*ratio)+'px';
+  const H=Math.max(160,maxH),W=Math.max(200,avail);
+  w.style.height=Math.round(H)+'px';w.style.width=Math.round(W)+'px';
+  const r=Math.min(4,Math.max(1.1,W/H));
+  if(Math.abs(r-MR)>0.01){const fresh=vb.w>=Math.min(MAPW,MAPH*MR)-0.01;MR=r;if(fresh)homeVB();setVB()}
 }
 function gridLayer(){  // Maidenhead fields and squares when zoomed in (world view)
   const g=$('mapGrid');if(!g)return;if(S.mapView==='az'||!$('mapGridOn').checked||vb.w>150){g.innerHTML='';return}
@@ -2363,6 +2509,7 @@ function drawMap(){
   for(const q of list){const ll=qLL(q);if(!ll){noLoc++;continue}
     const k=ll[0].toFixed(2)+','+ll[1].toFixed(2);if(!groups.has(k))groups.set(k,{ll,qs:[]});groups.get(k).qs.push(q)}
   mapPts=[...groups.values()];
+  if(!az&&vb.w>=Math.min(MAPW,MAPH*mapR())-0.01)homeVB();   // fully zoomed out: keep it aimed at your contacts
   let base,P;
   if(az&&home){
     P=azProj(home);const key='az'+home.join();
@@ -2427,7 +2574,7 @@ $('map').addEventListener('click',e=>{if(mapDrag.moved)return;const sc=e.target.
   showPane('log');$('pTabs').scrollIntoView({behavior:'smooth'})});
 const zoomAt=(f,cx=vb.x+vb.w/2,cy=vb.y+vb.h/2)=>{const nw=Math.min(MAPW,Math.max(6,vb.w*f));vb.x=cx-(cx-vb.x)*nw/vb.w;vb.y=cy-(cy-vb.y)*nw/vb.w;vb.w=nw;setVB()};
 const toMap=(e)=>{const b=$('map').getBoundingClientRect(),s=Math.min(b.width/vb.w,b.height/vb.h),ox=(b.width-vb.w*s)/2,oy=(b.height-vb.h*s)/2;return[vb.x+(e.clientX-b.left-ox)/s,vb.y+(e.clientY-b.top-oy)/s,s]};
-$('zIn').onclick=()=>zoomAt(.5);$('zOut').onclick=()=>zoomAt(2);$('zHome').onclick=()=>{vb={x:0,y:0,w:MAPW,h:MAPH};setVB()};
+$('zIn').onclick=()=>zoomAt(.5);$('zOut').onclick=()=>zoomAt(2);$('zHome').onclick=()=>{homeVB();setVB()};
 $('mapWrap').addEventListener('wheel',e=>{e.preventDefault();const[x,y]=toMap(e);zoomAt(e.deltaY<0?.8:1.25,x,y)},{passive:false});
 $('map').addEventListener('dblclick',e=>{const[x,y]=toMap(e);zoomAt(.5,x,y)});
 const mapDrag={on:false,moved:false,x:0,y:0};
@@ -2437,7 +2584,7 @@ window.addEventListener('pointermove',e=>{if(!mapDrag.on)return;const dx=e.clien
 window.addEventListener('pointerup',()=>{mapDrag.on=false;$('mapWrap').classList.remove('drag');setTimeout(()=>mapDrag.moved=false,0)});
 ['mapScope','mapBand','mapMode','mapLines','mapNight','mapSpots'].forEach(id=>$(id).onchange=drawMap);
 $('mapGridOn').checked=!!S.mapGrid;$('mapGridOn').onchange=()=>{S.mapGrid=$('mapGridOn').checked;save();gridLayer()};
-$('mapView').onchange=()=>{S.mapView=$('mapView').value;save();vb={x:0,y:0,w:MAPW,h:MAPH};drawMap()};
+$('mapView').onchange=()=>{S.mapView=$('mapView').value;save();homeVB();drawMap()};
 $('s_grid').addEventListener('input',queueMap);
 
 /* ---------- boot ---------- */
