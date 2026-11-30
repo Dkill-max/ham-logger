@@ -534,7 +534,9 @@ class Engine {
     this.lookup = ['qrz', 'hamqth'].includes(svc) && lk.username && lk.password ? new CallsignLookup(svc, lk.username, lk.password) : null;
     this.uploader = new Uploader(cfg);
     this.uploader.log = this.log;
-    this.wsjtx = { items: [], seq: 0, session: crypto.randomBytes(4).toString('hex'), port: parseInt((cfg.wsjtx || {}).port, 10) || 2237, multicast: (cfg.wsjtx || {}).multicast || null };
+    const wp = parseInt((cfg.wsjtx || {}).port, 10), mc = String((cfg.wsjtx || {}).multicast || '').trim();
+    this.wsjtx = { items: [], seq: 0, session: crypto.randomBytes(4).toString('hex'), port: wp >= 1024 && wp <= 65535 ? wp : 2237,
+      multicast: /^2(2[4-9]|3\d)\.\d+\.\d+\.\d+$/.test(mc) ? mc : null, heard: 0, error: '' };
     await this.startUdp();
     this.poll(); this.timer = setInterval(() => this.poll(), 500);
     await new Promise((resolve, reject) => {
@@ -547,15 +549,16 @@ class Engine {
   }
   startUdp() {
     return new Promise((resolve) => {
-      const w = this.wsjtx, sock = dgram.createSocket({ type: 'udp4', reuseAddr: true });
+      const w = this.wsjtx, sock = dgram.createSocket({ type: 'udp4', reuseAddr: !!w.multicast });
       sock.on('message', (msg) => {
         try {
+          if (msg.length >= 4 && msg.readUInt32BE(0) === 0xadbccbda) w.heard = Date.now();   // any WSJT-X / JTDX packet (heartbeats too)
           const adif = decodeWsjtx(msg); if (!adif) return;
           w.seq++; w.items.push({ seq: w.seq, adif, received: Date.now() / 1000 }); if (w.items.length > 500) w.items.shift();
           const m = adif.match(/<call:\d+>([^<\s]+)/i); this.log(`WSJT-X logged ${m ? m[1] : 'a QSO'}`);
         } catch (_) {}
       });
-      sock.once('error', (e) => { this.log(`WSJT-X listener not started - UDP ${w.port} busy (${e.code})`); w.off = true; try { sock.close(); } catch (_) {} resolve(); });
+      sock.once('error', (e) => { this.log(`WSJT-X listener not started - UDP ${w.port} busy (${e.code})`); w.off = true; w.error = e.code === 'EADDRINUSE' ? 'busy' : String(e.code || e.message); try { sock.close(); } catch (_) {} resolve(); });
       sock.bind(w.port, w.multicast ? undefined : '127.0.0.1', () => {
         if (w.multicast) try { sock.addMembership(w.multicast); } catch (e) { this.log('multicast join failed: ' + e.message); }
         this.udp = sock; resolve();
@@ -673,6 +676,7 @@ class Engine {
         const w = this.wsjtx;
         return this.json(res, 200, { ...this.state, engine: VERSION, rig: this.backend.name !== 'none',
           wsjtx: w.off ? null : { port: w.port, multicast: w.multicast, session: w.session, last_seq: w.seq, count: w.items.length },
+          wsjtx_info: { port: w.port, multicast: w.multicast, listening: !w.off, error: w.error, heard_ago: w.heard ? Math.round((Date.now() - w.heard) / 1000) : null },
           lookup: this.lookup ? this.lookup.service : null, uploads: this.uploader.available() });
       }
       if (p.startsWith('/rules/')) {

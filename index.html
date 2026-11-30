@@ -85,6 +85,8 @@ body:not(.desktop) #settingsBox .dk,body:not(.desktop) .dk{display:none!importan
 .upbox{background:var(--panel);border-radius:12px;padding:14px 16px;margin:0 0 14px;border-left:4px solid var(--red)}.upbox h3{margin:0 0 8px;font-size:17px}
 .uprow{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1.6fr) auto auto;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--rule)}
 .hint.err{color:var(--red)}
+.ftitle{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 18px;margin-bottom:10px}.ftitle h2{margin:0}
+.beam{display:flex;flex-wrap:wrap;gap:2px 16px;font-size:14px;color:var(--mute);margin-left:auto}.beam b{color:var(--ink);font-family:"IBM Plex Mono",monospace;font-weight:600}.beam .bp{white-space:nowrap}
 #progress>.sum{display:none}
 body.sidefold #progress>.sum{display:flex;align-items:center;gap:10px;width:100%;min-width:0;border:0;background:none;color:var(--ink);font:600 16px "IBM Plex Sans Condensed",system-ui,sans-serif;text-align:left;padding:0;cursor:pointer}
 body.sidefold #progress>.sum .sumt{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
@@ -274,7 +276,13 @@ body.setopen main,body.setopen .fdsec,body.setopen .ctsec,body.setopen #pTabs,bo
   </div>
   <div class="stab" data-st="wsjt" hidden>
     <h2>WSJT-X / JTDX</h2>
-    <p class="hint dk">Contacts logged in WSJT-X or JTDX are added automatically. In WSJT-X open <b>File → Settings → Reporting</b> and set <b>UDP Server</b> to <span class="mono">127.0.0.1</span>, port <span class="mono">2237</span>. If Log4OM or GridTracker already uses that port, turn on WSJT-X's <b>Secondary UDP Server</b> instead, or watch the log file below.</p>
+    <p class="hint dk">Contacts logged in WSJT-X or JTDX are added automatically. In WSJT-X open <b>File → Settings → Reporting</b> and set <b>UDP Server</b> to <span class="mono">127.0.0.1</span> and the port below (2237 unless you change it).</p>
+    <div class="grid dk">
+      <label>Listen on UDP port<input id="cfg_wsjtx_port" class="mono" inputmode="numeric" placeholder="2237"></label>
+      <label>Multicast address (optional)<input id="cfg_wsjtx_multicast" class="mono" placeholder="224.0.0.1"></label>
+    </div>
+    <p class="hint dk" id="wxLive"></p>
+    <p class="hint dk"><b>Using GridTracker too?</b> Keep WSJT-X sending to GridTracker on 2237, turn on <b>UDP forwarding</b> in GridTracker's settings to <span class="mono">127.0.0.1</span> port <span class="mono">2238</span>, and put <span class="mono">2238</span> in Listen on UDP port above. Or set WSJT-X's UDP Server to a multicast address like <span class="mono">224.0.0.1</span>, turn on multicast in GridTracker, and put the same address here — then both hear WSJT-X directly. Click <b>Save settings</b> after a change.</p>
     <div class="actions"><button class="b" type="button" id="wxPick">Watch WSJT-X log file…</button><button class="b" type="button" id="wxStop" hidden>Stop watching</button><span class="hint" id="wxMsg">Pick wsjtx_log.adi — new contacts are added as WSJT-X logs them. Linux: ~/.local/share/WSJT-X · Windows: %LOCALAPPDATA%\WSJT-X</span></div>
   </div>
   <div class="stab" data-st="lookup" hidden>
@@ -405,7 +413,7 @@ body.setopen main,body.setopen .fdsec,body.setopen .ctsec,body.setopen #pTabs,bo
 
 <main>
   <form class="card" id="entry" autocomplete="off">
-    <h2 id="formTitle">New QSO</h2>
+    <div class="ftitle"><h2 id="formTitle">New QSO</h2><div class="beam" id="beam" hidden></div></div>
     <div class="callrow">
       <label>Callsign<input id="call" autocapitalize="characters" spellcheck="false" placeholder="K1ABC" required></label>
       <label class="f-nofd">RST sent<input id="rsts" class="mono"></label>
@@ -706,6 +714,14 @@ async function serTune(hz){
 }
 if('serial' in navigator)navigator.serial.addEventListener('disconnect',e=>{if(e.target===ser.port){serClose();setRig('err','Radio USB cable unplugged')}});
 
+function wxLive(w){  // the live WSJT-X line in Settings
+  const el=$('wxLive');if(!el)return;
+  const at=`UDP ${w.port}${w.multicast?' ('+w.multicast+')':''}`;
+  if(!w.listening){el.className='hint dk err';el.innerHTML=w.error==='busy'?`<b>${at} is busy</b> — another program (GridTracker, Log4OM, JTAlert…) is already listening there. Use another port such as 2238 and forward to it, or a multicast address, then Save settings.`:`<b>Not listening on ${at}</b> (${esc(w.error||'error')}).`;return}
+  el.className='hint dk';
+  el.innerHTML=w.heard_ago==null?`Listening on <b>${at}</b> · waiting for WSJT-X / JTDX (start it, or check its UDP Server setting).`
+    :`Listening on <b>${at}</b> · <span style="color:var(--ok)">WSJT-X heard ${w.heard_ago<60?w.heard_ago+' s':Math.round(w.heard_ago/60)+' min'} ago</span>`;
+}
 /* --- rig helper program (optional) --- */
 async function pollRig(){
   if(S.rig!=='on'&&!DESKTOP)return;   // the desktop program always has its engine running
@@ -721,6 +737,7 @@ async function pollRig(){
       else{setRig('ok',`${j.freq_mhz.toFixed(3)} MHz ${j.mode_raw} · ${j.backend}${wx}`);applyRig(j)}
     }
     if(r.ok&&j.wsjtx)await pullWsjtx(j.wsjtx);
+    if(r.ok&&DESKTOP&&j.wsjtx_info&&!$('settingsBox').hidden)wxLive(j.wsjtx_info);
   }catch(e){helperLookup=null;helperUploads={};if(S.rig==='on')setRig('err',DESKTOP?'Logger engine is restarting…':'Rig helper not running')}
   finally{rigBusy=false}
 }
@@ -745,8 +762,19 @@ function addExternal(recs,src){
     q.op=q.op||S.op;q.mygrid=q.mygrid||S.grid;q.pwr=q.pwr||S.pwr;
     if(!have.has(key(q))){Q.push(q);have.add(key(q));added.push(q.call);markShare(q)}
   }
-  save();autoUpload(Q.slice(Q.length-added.length));
+  const newQ=Q.slice(Q.length-added.length);save();
   if(added.length){renderRows();renderSide();flash(added.length===1?`Logged ${added[0]} from ${src}`:`Logged ${added.length} QSOs from ${src}`)}
+  // WSJT-X only sends call, grid, band, mode, RST and time: fill the rest from the callsign lookup before uploading
+  (async()=>{let n=0;for(const q of newQ){try{if(await enrichQ(q))n++}catch(e){}}if(n){save();renderRows();renderSide()}autoUpload(newQ)})();
+}
+async function enrichQ(q){  // fills only empty fields; returns true if anything changed
+  const c=String(q.call||'').toUpperCase();if(!c)return false;
+  let d=lkCache[c];if(!d&&lkReady())d=await fetchLk(c);
+  const before=JSON.stringify(q),put=(k,v)=>{v=String(v==null?'':v).trim();if(v&&!String(q[k]||'').trim())q[k]=v};
+  if(d&&d.found){put('name',d.fullname||d.name);put('qth',lkQth(d));put('grid',String(d.grid||'').toUpperCase());
+    for(const k of ['state','county','country','dxcc','cq','itu','lat','lon'])put(k,d[k])}
+  const e=typeof ctyOf==='function'&&ctyOf(c);if(e){put('country',e.name);put('dxcc',e.dxcc);put('cq',e.cq);put('itu',e.itu)}
+  const ch=JSON.stringify(q)!==before;if(ch){q.mod=Date.now();markShare(q)}return ch;
 }
 async function pullWsjtx(w){
   if(!S.wsjt||S.wsjt.session!==w.session)S.wsjt={session:w.session,seq:0};
@@ -984,9 +1012,27 @@ function current(){
     mycall:S.mode==='fd'?fdMyCall():S.call,op:S.mode==='fd'?(S.fd.op||S.op):S.op,mygrid:S.grid,pwr:S.pwr,stx:S.mode==='fd'?fdExch():'',
     ...(S.mode==='fd'?{event:fdEvent(),fdst:S.fd.role,nat:S.fd.nat?1:0}:{}),...(S.mode==='ct'?{...ctCurrent(),mycall:ctMyCall(),op:S.fd.op||S.op}:{}),...lkFields(val('call'))};
 }
+/* Beam heading from your QTH (Station grid, or the park you're activating) to the station you're working */
+function myLL(){
+  if(S.mode==='pota'&&potaRole&&potaRole()!=='hunt'&&typeof PARKS!=='undefined'){const p=PARKS.items&&PARKS.items[firstRef(val('mypark')||S.mypark||'')];if(p&&isFinite(p.lat)&&isFinite(p.lon))return[p.lat,p.lon]}
+  return gridLL(S.grid);
+}
+function updateBeam(){
+  const el=$('beam'),c=val('call'),home=myLL();
+  if(!c||!home){el.hidden=true;return}
+  let ll=null,src='';const g=val('grid');
+  if(/^[A-R]{2}\d{2}([A-X]{2})?$/i.test(g)){ll=gridLL(g);src='grid '+g.toUpperCase()}
+  else if(lk&&lk.found&&lk.call===c&&isFinite(parseFloat(lk.lat))&&isFinite(parseFloat(lk.lon))&&(+lk.lat||+lk.lon)){ll=[+lk.lat,+lk.lon];src='lookup'}
+  else{const e=typeof ctyOf==='function'&&ctyOf(c);if(e&&e.lat!=null){ll=[e.lat,e.lon];src=e.name+' (center)'}}
+  if(!ll){el.hidden=true;return}
+  const km=distKm(home,ll);if(km<1){el.hidden=true;return}
+  const sp=bearing(home,ll),lp=(sp+180)%360,lkm=40075-km,mi=k=>Math.round(k*0.621371).toLocaleString();
+  el.hidden=false;el.title=`From your QTH to ${src}. Short path ${Math.round(km).toLocaleString()} km, long path ${Math.round(lkm).toLocaleString()} km.`;
+  el.innerHTML=`<span class="bp">Short path <b>${sp}°</b> · ${mi(km)} mi</span><span class="bp">Long path <b>${lp}°</b> · ${mi(lkm)} mi</span>`;
+}
 function check(){
   const c=current(),a=$('alert');a.className='alert';
-  renderHist(c.call);
+  renderHist(c.call);try{updateBeam()}catch(e){}
   if(c.logmode==='ct')ctPrefill();
   if(!c.call)return;
   const d=findDupe(c);
@@ -2151,7 +2197,7 @@ $('settingsBox').addEventListener('input',e=>{if(/^cfg_/.test(e.target.id||''))c
 $('settingsBox').addEventListener('change',e=>{if(/^cfg_/.test(e.target.id||''))cfgDirty=true});
 
 /* ---------- version and the feedback form (a GitHub issue form, filled in with what we already know) ---------- */
-const APP_VER='1.7.1';
+const APP_VER='1.7.2';
 let appVersion=APP_VER;
 (async()=>{if(DESKTOP)try{appVersion=await window.desktop.version()}catch(e){}$('appVer').textContent=`NEM Logger ${appVersion}${DESKTOP?'':' (web app)'}`})();
 function feedbackUrl(){

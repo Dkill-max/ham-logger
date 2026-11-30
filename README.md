@@ -57,6 +57,8 @@ The area under New QSO has tabs. It always opens on **Log**.
 
 - **Radio over USB:** plug the radio's USB cable in, pick it in *Station settings → Radio*, and frequency, band and mode follow the radio. Typing a frequency tunes it. Supports Icom CI-V (IC-7300, IC-9700, IC-705, IC-7610…), Yaesu (FTDX101, FT-891, FTX-1, FT-710, FT-991A) and Kenwood-protocol radios (Lab599 TX-500, Kenwood, Elecraft).
 - **WSJT-X / JTDX:** *Watch WSJT-X log file* and pick `wsjtx_log.adi`. Every contact WSJT-X logs from then on is added, tagged with your park in POTA mode.
+- **WSJT-X / JTDX in the desktop program:** contacts arrive over UDP (port 2237, or any port you set in Settings → WSJT-X / JTDX; multicast works too). Running GridTracker? Let it forward to 2238 and set 2238 here. Each contact is looked up (full name, City/ST, state, county, country) before it's uploaded.
+- **Beam heading:** New QSO shows the short-path and long-path bearing and distance from your QTH (your Station grid, or the park you're activating).
 - **Callsign lookup:** HamQTH or QRZ.com fills the full name, QTH ("City, ST"), grid, state, country, DXCC and zones. Fix a typo in the call and those fields refill for the right station; anything you typed yourself is kept. Results are saved for offline use. **Settings → Callsign lookup → Fill in city and full name for past QSOs** updates older contacts.
 
 ### Uploads to QRZ Logbook, Club Log and LoTW
