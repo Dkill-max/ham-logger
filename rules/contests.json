@@ -1,7 +1,7 @@
 {
  "packVersion": 1,
  "updated": "2026-11-29",
- "source": "Contest list: ADIF 3.1 Contest_ID enumeration (via tcadif, MIT). Rule packs written from each sponsor's published rules.",
+ "source": "Contest list: ADIF 3.1 Contest_ID enumeration (via tcadif, ISC, (c) 2023-2026 Thomas Cort). Rule packs written from each sponsor's published rules.",
  "contests": [
   {
    "id": "070-160M-SPRINT",

@@ -94,6 +94,12 @@ useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTA
 FOR A PARTICULAR PURPOSE. See the full text in [LICENSE](LICENSE).
 
 Parts made by others (Electron, the map data, the AD1C country files, fonts) keep their own
-licenses, all GPL-compatible: see [THIRD_PARTY.md](THIRD_PARTY.md).
+licenses, all GPL-compatible: see [THIRD_PARTY.md](THIRD_PARTY.md) and the full notices in
+[THIRD_PARTY_LICENSES.txt](THIRD_PARTY_LICENSES.txt).
+
+**Source code:** the complete source of every release is the git tag with the same name (for
+example `v1.8.2`); the installers are built from it by `.github/workflows/release.yml`. See
+"Corresponding source" in THIRD_PARTY.md. A licensing review is in
+[LICENSING_AUDIT.md](LICENSING_AUDIT.md).
 
 73 de W4NEM
