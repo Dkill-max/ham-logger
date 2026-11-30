@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# NEM Logger - Copyright (C) 2026 Nemury Valladares, W4NEM
+# Free software under the GNU GPL v3 or later; see LICENSE. No warranty.
 """
 NEM Logger - rig control helper.
 
