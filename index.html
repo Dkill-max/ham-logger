@@ -334,6 +334,7 @@ body.setopen main,body.setopen .fdsec,body.setopen .ctsec,body.setopen #pTabs,bo
       <label class="r-help dk">Program<select id="cfg_radio_backend"><option value="rigctld">Hamlib rigctld</option><option value="flrig">flrig</option></select></label>
       <label class="r-help dk">Host<input id="cfg_radio_rig_host" class="mono" placeholder="127.0.0.1"></label>
       <label class="r-help dk">Port<input id="cfg_radio_rig_port" class="mono" inputmode="numeric" placeholder="4532 / 12345"></label>
+      <label>Set mode when tuning to a spot<select id="s_tunemode"><option value="">On — LSB/USB, CW, DATA-U</option><option value="off">Off — I pick the mode</option></select></label>
     </div>
     <datalist id="civList"><option value="94">IC-7300</option><option value="A2">IC-9700</option><option value="A4">IC-705</option><option value="98">IC-7610</option><option value="88">IC-7100</option><option value="AC">IC-905</option></datalist>
     <div class="actions r-ser"><button class="b" type="button" id="serPick">Choose USB port and connect</button><span class="hint">Baud rate and CI-V address must match the radio's own menu settings. Works in Chrome or Edge.</span></div>
@@ -681,6 +682,7 @@ $('s_rig').onchange=async()=>{S.rig=$('s_rig').value;save();showRigFields();rigL
   if(S.rig==='serial')serConnect(false);else if(S.rig==='on'){setRig('','Connecting to rig helper…');pollRig()}else setRig('','')};
 $('s_cat').onchange=()=>{S.cat=$('s_cat').value;S.baud=BAUD[S.cat];$('s_baud').value=S.baud;save();showRigFields();if(ser.port)serConnect(false)};
 ['civ','baud','stop'].forEach(k=>$('s_'+k).onchange=()=>{S[k]=$('s_'+k).value.trim().toUpperCase();save();if(ser.port)serConnect(false)});
+$('s_tunemode').onchange=()=>{S.tunemode=$('s_tunemode').value;save()};
 $('s_righost').onchange=()=>{S.righost=$('s_righost').value.trim();save();rigLast='';pollRig()};
 $('serPick').onclick=()=>serConnect(true);
 ['lksvc','lkuser','lkpass'].forEach(k=>$('s_'+k).onchange=()=>{S[k]=k==='lkuser'?$('s_'+k).value.trim().toUpperCase():$('s_'+k).value;lkSess=null;save()});
@@ -780,8 +782,25 @@ function serPoll(){
   else if(c==='yaesu')txt(ser.step===1?'MD0;':'FA;');
   else txt(ser.step===1?'MD;':'FA;');
 }
-async function serTune(hz){
+/* rig mode for a spot: LSB below 10 MHz (60 m is USB), USB above; CW-U; digital modes in DATA-U */
+function rigModeFor(mode,mhz){
+  const m=String(mode||'').toUpperCase(),f=+mhz;
+  if(m==='SSB'||m==='LSB'||m==='USB')return f&&f<10&&!(f>=5.3&&f<=5.41)?'LSB':'USB';
+  if(m==='CW')return'CW';if(m==='RTTY')return'RTTY';if(m==='FM')return'FM';if(m==='AM')return'AM';
+  if(['FT8','FT4','JS8','PSK31','DATA','MFSK','OLIVIA'].includes(m))return'DATA-U';
+  return null;   // D-STAR, DMR… leave the radio alone
+}
+async function serMode(md){
+  const c=S.cat||'icom',dat=md==='DATA-U';
+  if(c==='icom'){const m={LSB:0,USB:1,AM:2,CW:3,RTTY:4,FM:5,'DATA-U':1}[md];if(m==null)return;
+    await civ(0x06,m);if(m<=1)await civ(0x1A,0x06,dat?1:0,dat?1:0)}   // data mode on/off (USB-D)
+  else if(c==='yaesu'){const m={LSB:'1',USB:'2',CW:'3',FM:'4',AM:'5',RTTY:'6','DATA-U':'C'}[md];if(m)await txt(`MD0${m};`)}
+  else{const m={LSB:'1',USB:'2',CW:'3',FM:'4',AM:'5',RTTY:'6','DATA-U':'2'}[md];if(!m)return;
+    await txt(`MD${m};`);if(m<='2')await txt(`DA${dat?1:0};`)}   // DA = data mode on Kenwood/TX-500
+}
+async function serTune(hz,md){
   const c=S.cat||'icom';hz=Math.round(hz);
+  if(md)await serMode(md);   // mode first, so the frequency lands exactly where the spot is
   if(c==='icom'){const d=[];let n=hz;for(let i=0;i<5;i++){const v=n%100;d.push(((Math.floor(v/10))<<4)|(v%10));n=Math.floor(n/100)}await civ(0x05,...d)}
   else if(c==='yaesu')await txt(`FA${String(hz).padStart(9,'0')};`);
   else await txt(`FA${String(hz).padStart(11,'0')};`);
@@ -817,13 +836,17 @@ async function pollRig(){
   finally{rigBusy=false}
 }
 setInterval(pollRig,1000);
+let tuneMode=null;   // rig mode to send with the next tune (spot clicks)
+const spotTune=(mode,mhz)=>{tuneMode=S.tunemode==='off'?null:rigModeFor(mode,mhz)};
 /* typing a new frequency tunes the radio */
 $('freq').addEventListener('change',async()=>{
   $('freq').classList.remove('fromrig');
+  const md=tuneMode;tuneMode=null;   // set only when a spot was clicked
   const mhz=parseFloat(val('freq'));if(!S.rig||!mhz||editId)return;
-  if(S.rig==='serial'){if(!ser.port)return flash('Radio not connected');await serTune(mhz*1e6);rigLast='';flash(`Rig tuned to ${mhz} MHz`);return}
-  try{const r=await fetch(rigURL()+'/freq',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({freq_mhz:mhz})});
-    if(r.ok){rigLast='';flash(`Rig tuned to ${mhz} MHz`)}else{const j=await r.json();flash('Rig: '+(j.error||'tune failed'))}}catch(e){flash('Rig helper not running')}
+  const msg=`Rig tuned to ${mhz} MHz${md?' '+md:''}`;
+  if(S.rig==='serial'){if(!ser.port)return flash('Radio not connected');await serTune(mhz*1e6,md);rigLast='';flash(msg);return}
+  try{const r=await fetch(rigURL()+'/freq',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(md?{freq_mhz:mhz,mode:md}:{freq_mhz:mhz})});
+    if(r.ok){rigLast='';flash(msg)}else{const j=await r.json();flash('Rig: '+(j.error||'tune failed'))}}catch(e){flash('Rig helper not running')}
 });
 
 /* ---------- contacts from WSJT-X / JTDX (log file or helper) ---------- */
@@ -1938,7 +1961,7 @@ function dxUse(sp){  // fill New QSO from a spot and tune the radio
   if(editId)clearForm();
   $('call').value=sp.call;$('freq').value=String(mhz);$('band').value=bandOf(mhz);
   if([...$('mode').options].some(o=>o.value===mode)){$('mode').value=mode;$('mode').dispatchEvent(new Event('change'))}
-  $('freq').dispatchEvent(new Event('change'));$('call').dispatchEvent(new Event('input'));
+  spotTune(mode,mhz);$('freq').dispatchEvent(new Event('change'));$('call').dispatchEvent(new Event('input'));
   $('dxHint').textContent=`${sp.call} on ${mhz} MHz ${mode} — ${S.rig?'radio tuned, ':''}fill in the rest and log it.`;
   const first=S.mode==='ct'?$('ctRcvd').querySelector('input'):null;(first||$('call')).focus({preventScroll:true});
   dxPrefill(true);
@@ -2065,7 +2088,7 @@ function potaUse(s){  // fill New QSO from a POTA spot and tune the radio
   const mhz=+(s.khz/1000).toFixed(4);if(editId)clearForm();
   $('call').value=s.call;$('park').value=s.ref;$('freq').value=String(mhz);$('band').value=bandOf(mhz);
   if([...$('mode').options].some(o=>o.value===s.mode)){$('mode').value=s.mode;$('mode').dispatchEvent(new Event('change'))}
-  $('freq').dispatchEvent(new Event('change'));$('call').dispatchEvent(new Event('input'));$('call').focus({preventScroll:true});
+  spotTune(s.mode,mhz);$('freq').dispatchEvent(new Event('change'));$('call').dispatchEvent(new Event('input'));$('call').focus({preventScroll:true});
   const st=(s.where.split(/[,\s]+/)[0]||'').split('-')[1]||'';lkPut('qth',st,'spot');lkPut('grid',String(s.grid||'').toUpperCase(),'spot');if(lk&&lk.found&&lk.call===s.call)applyLk(lk);
   if(potaRole()==='hunt'){$('ps_call').value=s.call;$('ps_ref').value=s.ref;$('ps_freq').value=s.khz.toFixed(1);$('ps_mode').value=s.mode}
   flash(`${s.call} at ${s.ref}${s.park?' — '+s.park:''}`);
@@ -2327,7 +2350,7 @@ $('settingsBox').addEventListener('input',e=>{if(/^cfg_/.test(e.target.id||''))c
 $('settingsBox').addEventListener('change',e=>{if(/^cfg_/.test(e.target.id||''))cfgDirty=true});
 
 /* ---------- version and the feedback form (a GitHub issue form, filled in with what we already know) ---------- */
-const APP_VER='1.8.2';
+const APP_VER='1.8.3';
 let appVersion=APP_VER;
 (async()=>{if(DESKTOP)try{appVersion=await window.desktop.version()}catch(e){}$('appVer').textContent=`NEM Logger ${appVersion}${DESKTOP?'':' (web app)'}`})();
 function feedbackUrl(){
@@ -2600,7 +2623,7 @@ try{const lc=await DB.get('lookups');if(lc&&typeof lc==='object')lkCache=lc}catc
   $('store').textContent=DB.db?'Saved on this device':'Not saving here — export ADIF before closing';$('store').className='store '+(DB.db?'on':'off');
   ['call','op','grid','pwr'].forEach(k=>$('s_'+k).value=S[k]||'');$('mypark').value=S.mypark||'';
   $('s_rig').value=S.rig||'';$('s_righost').value=S.righost||'';$('s_cat').value=S.cat||'icom';$('s_civ').value=S.civ||'';
-  $('s_baud').value=S.baud||BAUD[S.cat||'icom'];$('s_stop').value=S.stop||'1';showRigFields();
+  $('s_baud').value=S.baud||BAUD[S.cat||'icom'];$('s_stop').value=S.stop||'1';$('s_tunemode').value=S.tunemode||'';showRigFields();
   $('s_lksvc').value=S.lksvc||'';$('s_lkuser').value=S.lkuser||'';$('s_lkpass').value=S.lkpass||'';
   if(S.rig==='on')setRig('','Connecting to rig helper…');else if(S.rig==='serial')serConnect(false);
   applyTheme();wxResume();cfgLoad();fdLoadRules();ctLoad();shConfig();

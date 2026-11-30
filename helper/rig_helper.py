@@ -116,6 +116,11 @@ class RigctldBackend:
     def set_freq(self, hz):
         self._cmd(f"F {int(hz)}", 1)
 
+    def set_mode(self, mode):
+        hamlib = {"LSB": "LSB", "USB": "USB", "CW": "CW", "RTTY": "RTTY", "AM": "AM", "FM": "FM", "DATA-U": "PKTUSB"}.get(mode)
+        if hamlib:
+            self._cmd(f"M {hamlib} 0", 1)  # passband 0 = the radio's normal filter
+
 
 class FlrigBackend:
     """flrig XML-RPC (default http://127.0.0.1:12345)."""
@@ -134,8 +139,27 @@ class FlrigBackend:
     def set_freq(self, hz):
         self.proxy.rig.set_frequency(float(hz))
 
+    # flrig mode names differ per radio (CW-U on Yaesu, USB-D on Icom...): use the first one it offers
+    MODES = {
+        "LSB": ["LSB"], "USB": ["USB"], "AM": ["AM"], "FM": ["FM"],
+        "CW": ["CW-U", "CW", "CW-USB", "CWU"],
+        "RTTY": ["RTTY-L", "RTTY", "FSK", "RTTY-LSB"],
+        "DATA-U": ["DATA-U", "USB-D", "USB-D1", "D-USB", "DATA-USB", "PKT-U", "PKTUSB", "DIGU", "DATA"],
+    }
+
+    def set_mode(self, mode):
+        if not getattr(self, "modes", None):
+            try:
+                self.modes = [str(m).upper() for m in self.proxy.rig.get_modes()]
+            except Exception:
+                self.modes = []
+        want = self.MODES.get(mode, [])
+        pick = next((m for m in want if m in self.modes), None if self.modes else (want[0] if want else None))
+        if pick:
+            self.proxy.rig.set_mode(pick)
+
     def close(self):
-        pass
+        self.modes = None
 
 
 class NoRigBackend:
@@ -174,8 +198,14 @@ class DemoBackend:
 
     def set_freq(self, hz):
         self.freq = int(hz)
-        self.mode = "CW" if (self.freq % 1_000_000) < 70_000 else "USB"
+        if not getattr(self, "mode_set", False):
+            self.mode = "CW" if (self.freq % 1_000_000) < 70_000 else "USB"
+        self.mode_set = False
         self.t = time.time()
+
+    def set_mode(self, mode):
+        self.mode = {"DATA-U": "PKTUSB"}.get(mode, mode)
+        self.mode_set = True
 
     def close(self):
         pass
@@ -214,8 +244,10 @@ class Rig:
             self._poll_once()
             time.sleep(self.interval)
 
-    def set_freq(self, hz):
+    def set_freq(self, hz, mode=None):
         with self.lock:
+            if mode and hasattr(self.backend, "set_mode"):
+                self.backend.set_mode(mode)  # spot clicks send the mode too
             self.backend.set_freq(hz)
         self._poll_once()
 
@@ -830,7 +862,7 @@ def make_handler(rig, origins, wsjtx=None, lookup=None, uploader=None, app_dir=N
                 mhz = float(body["freq_mhz"])
                 if not 0.1 <= mhz <= 1300:
                     raise ValueError("frequency out of range")
-                rig.set_freq(round(mhz * 1e6))
+                rig.set_freq(round(mhz * 1e6), str(body.get("mode") or "").upper() or None)
                 with rig.lock:
                     return self._json(200, dict(rig.state))
             except Exception as e:

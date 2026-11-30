@@ -62,16 +62,30 @@ class RigctldBackend {
   }
   async read() { const f = await this.cmd('f', 1); const m = await this.cmd('m', 2); return [Math.round(parseFloat(f[0])), m[0]]; }
   async setFreq(hz) { await this.cmd(`F ${Math.round(hz)}`, 1); }
+  async setMode(m) {   // Hamlib names; passband 0 = the radio's normal filter
+    const h = { LSB: 'LSB', USB: 'USB', CW: 'CW', RTTY: 'RTTY', AM: 'AM', FM: 'FM', 'DATA-U': 'PKTUSB' }[m];
+    if (h) await this.cmd(`M ${h} 0`, 1);
+  }
 }
+
+/* flrig mode names differ per radio (CW-U on Yaesu, USB-D on Icom…): pick the first one this radio offers */
+const FLRIG_MODES = {
+  LSB: ['LSB'], USB: ['USB'], AM: ['AM'], FM: ['FM'],
+  CW: ['CW-U', 'CW', 'CW-USB', 'CWU'],
+  RTTY: ['RTTY-L', 'RTTY', 'FSK', 'RTTY-LSB'],
+  'DATA-U': ['DATA-U', 'USB-D', 'USB-D1', 'D-USB', 'DATA-USB', 'PKT-U', 'PKTUSB', 'DIGU', 'DATA'],
+};
 
 class FlrigBackend {
   constructor(host, port) { this.name = 'flrig'; this.host = host; this.port = port; }
-  rpc(method, params = []) {
-    const body = `<?xml version="1.0"?><methodCall><methodName>${method}</methodName><params>${params.map((p) => `<param><value><double>${p}</double></value></param>`).join('')}</params></methodCall>`;
+  rpc(method, params = [], all = false) {
+    const val = (p) => (typeof p === 'string' ? `<string>${p.replace(/&/g, '&amp;').replace(/</g, '&lt;')}</string>` : `<double>${p}</double>`);
+    const body = `<?xml version="1.0"?><methodCall><methodName>${method}</methodName><params>${params.map((p) => `<param><value>${val(p)}</value></param>`).join('')}</params></methodCall>`;
     return new Promise((resolve, reject) => {
       const req = http.request({ host: this.host, port: this.port, path: '/RPC2', method: 'POST', headers: { 'Content-Type': 'text/xml', 'Content-Length': Buffer.byteLength(body) }, timeout: 3000 }, (r) => {
         let d = ''; r.on('data', (c) => (d += c)); r.on('end', () => {
           if (/<fault>/i.test(d)) return reject(new Error('flrig error'));
+          if (all) return resolve([...d.matchAll(/<value>\s*(?:<string>)?([^<]*)/gi)].map((x) => x[1].trim()).filter(Boolean));
           const m = d.match(/<value>\s*(?:<(?:string|double|int|i4)>)?([^<]*)/i); resolve(m ? m[1].trim() : '');
         });
       });
@@ -79,8 +93,13 @@ class FlrigBackend {
     });
   }
   async read() { return [Math.round(parseFloat(await this.rpc('rig.get_vfo'))), await this.rpc('rig.get_mode')]; }
-  async setFreq(hz) { await this.rpc('rig.set_frequency', [Number(hz).toFixed(1)]); }
-  close() {}
+  async setFreq(hz) { await this.rpc('rig.set_frequency', [Math.round(Number(hz))]); }
+  async setMode(m) {
+    if (!this.modes || !this.modes.length) { try { this.modes = (await this.rpc('rig.get_modes', [], true)).map((x) => x.toUpperCase()); } catch (e) { this.modes = []; } }
+    const want = FLRIG_MODES[m] || [], pick = want.find((x) => this.modes.includes(x)) || (this.modes.length ? null : want[0]);
+    if (pick) await this.rpc('rig.set_mode', [pick]);
+  }
+  close() { this.modes = null; }
 }
 
 class NoRigBackend { constructor() { this.name = 'none'; } async read() { throw new Error('no rig backend'); } async setFreq() { throw new Error('rig control is off'); } close() {} }
@@ -88,7 +107,8 @@ class NoRigBackend { constructor() { this.name = 'none'; } async read() { throw 
 class DemoBackend {
   constructor() { this.name = 'demo'; this.hz = 14074000; this.mode = 'PKTUSB'; }
   async read() { return [this.hz, this.mode]; }
-  async setFreq(hz) { this.hz = Math.round(hz); this.mode = this.hz % 1e6 < 70000 ? 'CW' : 'USB'; }
+  async setFreq(hz) { this.hz = Math.round(hz); if (!this.set) this.mode = this.hz % 1e6 < 70000 ? 'CW' : 'USB'; this.set = false; }
+  async setMode(m) { this.mode = { 'DATA-U': 'PKTUSB' }[m] || m; this.set = true; }
   close() {}
 }
 
@@ -717,6 +737,8 @@ class Engine {
       try {
         const b = await this.readBody(req, 1000), mhz = parseFloat(b.freq_mhz);
         if (!(mhz >= 0.1 && mhz <= 1300)) throw new Error('frequency out of range');
+        const md = String(b.mode || '').toUpperCase();
+        if (md && this.backend.setMode) await this.backend.setMode(md);   // spot clicks send the mode too
         await this.backend.setFreq(Math.round(mhz * 1e6)); await this.poll(); return this.json(res, 200, this.state);
       } catch (e) { return this.json(res, 400, { error: e.message }); }
     }
