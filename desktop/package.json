@@ -1,11 +1,11 @@
 {
   "name": "nem-logger",
   "productName": "NEM Logger",
-  "version": "1.8.0",
+  "version": "1.8.1",
   "description": "Ham radio logger with POTA, Field Day, rig control, WSJT-X, lookups, map and QRZ/Club Log/LoTW uploads",
   "author": "Nemury Valladares W4NEM <w4nem@users.noreply.github.com>",
   "homepage": "https://github.com/Dkill-max/ham-logger",
-  "license": "MIT",
+  "license": "GPL-3.0-or-later",
   "main": "main.js",
   "scripts": {
     "start": "electron .",
@@ -42,7 +42,9 @@
           "manifest.json",
           "icon.svg",
           "sw.js",
-          "rules/*.json"
+          "rules/*.json",
+          "LICENSE",
+          "THIRD_PARTY.md"
         ]
       }
     ],

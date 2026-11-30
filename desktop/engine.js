@@ -1,3 +1,5 @@
+// NEM Logger - Copyright (C) 2026 Nemury Valladares, W4NEM
+// Free software under the GNU GPL v3 or later; see LICENSE. No warranty.
 // NEM Logger engine - runs inside the desktop program (Windows, Linux, Mac).
 // Same jobs and the same local web API as helper/rig_helper.py, so no Python is needed:
 //   GET  /status  /qsos?since=N  /lookup?call=X     POST /freq  /upload

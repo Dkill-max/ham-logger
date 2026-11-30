@@ -1,3 +1,5 @@
+// NEM Logger - Copyright (C) 2026 Nemury Valladares, W4NEM
+// Free software under the GNU GPL v3 or later; see LICENSE. No warranty.
 // Gives the logger page a small, safe bridge to the desktop program.
 const { contextBridge, ipcRenderer } = require('electron');
 contextBridge.exposeInMainWorld('desktop', {

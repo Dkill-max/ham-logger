@@ -1,3 +1,5 @@
+// NEM Logger - Copyright (C) 2026 Nemury Valladares, W4NEM
+// Free software under the GNU GPL v3 or later; see LICENSE. No warranty.
 // NEM Logger desktop program.
 // Runs the built-in engine (engine.js) on 127.0.0.1, opens the logger in a window,
 // and stops it when the window closes. Nothing for the user to install or run by hand.

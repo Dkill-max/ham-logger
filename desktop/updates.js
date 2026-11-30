@@ -1,3 +1,5 @@
+// NEM Logger - Copyright (C) 2026 Nemury Valladares, W4NEM
+// Free software under the GNU GPL v3 or later; see LICENSE. No warranty.
 // Update prompts for NEM Logger: checks GitHub Releases at start-up, every 6 hours and from Help → Check for updates.
 // Installer (Windows), AppImage and .deb copies download and install the update; portable copies open the download page.
 'use strict';
