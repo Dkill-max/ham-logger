@@ -1,4 +1,5 @@
 <!DOCTYPE html>
+<!-- NEM Logger - Copyright (C) 2026 Nemury Valladares, W4NEM. Free software under the GNU GPL v3 or later; see LICENSE. No warranty. -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -401,6 +402,7 @@ body.setopen main,body.setopen .fdsec,body.setopen .ctsec,body.setopen #pTabs,bo
     <h2>Updates &amp; about</h2>
     <p class="hint verline"><span id="appVer">NEM Logger</span> · <a href="#" id="fbLink">Send feedback</a> · <a href="https://github.com/Dkill-max/ham-logger/issues" target="_blank" rel="noopener">See reports</a></p>
     <p class="hint dk">To check for a new version now, use Help → Check for updates… in the menu. The program also checks by itself when it starts.</p>
+    <p class="hint">NEM Logger · Copyright © 2026 Nemury Valladares, W4NEM. Free software under the <a href="https://github.com/Dkill-max/ham-logger/blob/main/LICENSE" target="_blank" rel="noopener">GNU General Public License v3 or later</a>: you may use, share and change it under those terms. It comes with no warranty. <a href="https://github.com/Dkill-max/ham-logger/blob/main/THIRD_PARTY.md" target="_blank" rel="noopener">Third-party notices</a> · <a href="https://github.com/Dkill-max/ham-logger" target="_blank" rel="noopener">Source code</a></p>
   </div>
     <div class="actions dk"><button class="b p" type="button" id="cfgSave">Save settings</button><span class="hint" id="cfgMsg"></span></div>
   </div>
@@ -2325,7 +2327,7 @@ $('settingsBox').addEventListener('input',e=>{if(/^cfg_/.test(e.target.id||''))c
 $('settingsBox').addEventListener('change',e=>{if(/^cfg_/.test(e.target.id||''))cfgDirty=true});
 
 /* ---------- version and the feedback form (a GitHub issue form, filled in with what we already know) ---------- */
-const APP_VER='1.8.0';
+const APP_VER='1.8.1';
 let appVersion=APP_VER;
 (async()=>{if(DESKTOP)try{appVersion=await window.desktop.version()}catch(e){}$('appVer').textContent=`NEM Logger ${appVersion}${DESKTOP?'':' (web app)'}`})();
 function feedbackUrl(){

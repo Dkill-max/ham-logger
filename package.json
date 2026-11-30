@@ -1,0 +1,137 @@
+{
+  "name": "nem-logger",
+  "productName": "NEM Logger",
+  "version": "1.8.1",
+  "description": "Ham radio logger with POTA, Field Day, rig control, WSJT-X, lookups, map and QRZ/Club Log/LoTW uploads",
+  "author": "Nemury Valladares W4NEM <w4nem@users.noreply.github.com>",
+  "homepage": "https://github.com/Dkill-max/ham-logger",
+  "license": "GPL-3.0-or-later",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --linux deb AppImage --x64 --publish never",
+    "dist:win": "electron-builder --win --x64 --publish never"
+  },
+  "devDependencies": {
+    "electron": "45.5.0",
+    "electron-builder": "26.18.0"
+  },
+  "build": {
+    "appId": "io.github.dkill-max.nem-logger",
+    "productName": "NEM Logger",
+    "artifactName": "NEM-Logger-${version}-${arch}.${ext}",
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "engine.js",
+      "updates.js",
+      "package.json",
+      "build/icon.png"
+    ],
+    "extraResources": [
+      {
+        "from": "../",
+        "to": "web",
+        "filter": [
+          "index.html",
+          "world.js",
+          "manifest.json",
+          "icon.svg",
+          "sw.js",
+          "rules/*.json",
+          "LICENSE",
+          "THIRD_PARTY.md"
+        ]
+      }
+    ],
+    "linux": {
+      "target": [
+        "deb",
+        "AppImage"
+      ],
+      "category": "HamRadio",
+      "icon": "build/icon.png",
+      "synopsis": "Ham radio logger for POTA, Field Day and everyday logging",
+      "desktop": {
+        "entry": {
+          "Name": "NEM Logger",
+          "Comment": "Ham radio logger",
+          "Categories": "HamRadio;Network;"
+        }
+      },
+      "executableName": "nem-logger"
+    },
+    "deb": {
+      "depends": [
+        "libgtk-3-0",
+        "libnotify4",
+        "libnss3",
+        "libxss1",
+        "libxtst6",
+        "xdg-utils",
+        "libatspi2.0-0",
+        "libuuid1",
+        "libsecret-1-0"
+      ],
+      "recommends": [
+        "trustedqsl"
+      ]
+    },
+    "publish": {
+      "provider": "github",
+      "owner": "Dkill-max",
+      "repo": "ham-logger",
+      "releaseType": "release"
+    },
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "zip",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icon.ico",
+      "signAndEditExecutable": true,
+      "artifactName": "NEM-Logger-${version}-win-x64.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "NEM Logger",
+      "artifactName": "NEM-Logger-Setup-${version}.${ext}",
+      "installerIcon": "build/icon.ico",
+      "uninstallerIcon": "build/icon.ico"
+    },
+    "portable": {
+      "artifactName": "NEM-Logger-${version}-portable.${ext}"
+    }
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Dkill-max/ham-logger.git"
+  },
+  "dependencies": {
+    "electron-updater": "^6.8.11"
+  }
+}

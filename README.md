@@ -83,6 +83,17 @@ Open the live app, then use your browser's **Install** button (desktop Chrome/Ed
 
 - Desktop program for Mac
 
-Map outlines: Natural Earth 1:110m (public domain), via the world-atlas package.
+## License
+
+NEM Logger — Copyright (C) 2026 Nemury Valladares, W4NEM.
+
+This program is free software: you can redistribute it and/or modify it under the terms of the
+GNU General Public License as published by the Free Software Foundation, either version 3 of the
+License, or (at your option) any later version. It is distributed in the hope that it will be
+useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS
+FOR A PARTICULAR PURPOSE. See the full text in [LICENSE](LICENSE).
+
+Parts made by others (Electron, the map data, the AD1C country files, fonts) keep their own
+licenses, all GPL-compatible: see [THIRD_PARTY.md](THIRD_PARTY.md).
 
 73 de W4NEM
