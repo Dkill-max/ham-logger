@@ -113,6 +113,8 @@ Portable .exe is built from the same unpacked directory as the zip. Optional: th
 | HamQTH | User's own login | Free with registration | OK |
 | Club Log REST API | User's personal token | Per-user tokens, created by the user | OK |
 | LoTW / TQSL | User's own TQSL and certificate | ARRL; signing is done by the user's TQSL | OK |
+| ARRL LoTW user activity list (added in 1.9.0) | Member badge: date of each station's last LoTW upload | Public file published by ARRL for logging programs (callsign and date only — facts); downloaded at most once a day and cached on the user's computer | OK |
+| Club Log `watch.php` (added in 1.9.0) | Member badge: Club Log member / OQRS | Needs the user's own Club Log API key; Club Log asks programs to avoid excessive requests and to stop at the first HTTP 403 | Results cached for a day per callsign; checks stop at the first 403. OK |
 | POTA (api.pota.app) | Spots, spotting, park search | POTA rules allow self-spotting and spotting by anyone; no published developer terms found; many third-party apps use the same API | OK — **Courtesy item:** consider telling POTA about the app |
 | DX clusters (telnet) | User-chosen public nodes | Public; login with own callsign | OK |
 | hamqsl.com (N0NBH) | Solar data | "Must leave the credit" | Credit shown: "From N0NBH (hamqsl.com)". OK |
@@ -155,6 +157,10 @@ None of these change features, behaviour, appearance or user data.
 The notices file is generated from the installed packages' own LICENSE files. When dependencies change, it should be regenerated and checked against `npm ls --omit=dev --all`.
 
 Optional, not done (not required for compliance): a Debian `copyright` file in the .deb; registering the QRZ agent name; telling POTA about the app; self-hosting the IBM Plex fonts.
+
+### Later versions
+
+- **1.9.0** (member badges, split from spots): no new libraries or bundled files; two new data sources added to Item 7 above. Notices files unchanged except for that mention in THIRD_PARTY.md.
 
 ## 4. Unresolved items
 

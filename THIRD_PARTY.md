@@ -31,7 +31,8 @@ because it is part of the js-yaml package.
 | electron-builder 26.18.0 (and its build-time dependencies) | Building the installers | MIT |
 | NSIS (Windows installer) and the AppImage runtime (Linux), added by electron-builder | Installer wrappers | zlib/libpng (NSIS), MIT (AppImage runtime) |
 
-Online services the program talks to (QRZ.com, HamQTH, Club Log, LoTW / TQSL, POTA, DX clusters,
+Online services the program talks to (QRZ.com, HamQTH, Club Log, LoTW / TQSL, ARRL's public LoTW user
+activity list, POTA, DX clusters,
 N0NBH / hamqsl.com and NOAA SWPC propagation data, GitHub) are used through their public interfaces
 under their own terms with each user's own account where one is needed; none of their code is included.
 

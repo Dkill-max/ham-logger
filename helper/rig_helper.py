@@ -46,7 +46,7 @@ import xmlrpc.client
 import xml.etree.ElementTree as ET
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-VERSION = "1.4"
+VERSION = "1.5"
 DEFAULT_ORIGINS = ["https://dkill-max.github.io"]
 
 # Hamlib / flrig mode names -> logger mode names
@@ -117,9 +117,37 @@ class RigctldBackend:
         self._cmd(f"F {int(hz)}", 1)
 
     def set_mode(self, mode):
-        hamlib = {"LSB": "LSB", "USB": "USB", "CW": "CW", "RTTY": "RTTY", "AM": "AM", "FM": "FM", "DATA-U": "PKTUSB"}.get(mode)
+        hamlib = HAMLIB_MODE.get(mode)
         if hamlib:
             self._cmd(f"M {hamlib} 0", 1)  # passband 0 = the radio's normal filter
+
+    def set_split(self, tx_hz, mode=None):
+        """tx_hz = transmit frequency (split on), 0 = split off."""
+        if not tx_hz:
+            self._cmd("S 0 VFOA", 1)
+            return
+        self._cmd("S 1 VFOB", 1)
+        self._cmd(f"I {int(tx_hz)}", 1)
+        hamlib = HAMLIB_MODE.get(mode or "")
+        if hamlib:
+            try:
+                self._cmd(f"X {hamlib} 0", 1)
+            except RuntimeError:  # some radios can't set the TX mode separately
+                pass
+
+    def read_split(self):
+        if getattr(self, "no_split", False):
+            return None
+        try:
+            if self._cmd("s", 2)[0] != "1":
+                return False, 0
+            return True, int(float(self._cmd("i", 1)[0]))
+        except RuntimeError:
+            self.no_split = True
+            return None
+
+
+HAMLIB_MODE = {"LSB": "LSB", "USB": "USB", "CW": "CW", "RTTY": "RTTY", "AM": "AM", "FM": "FM", "DATA-U": "PKTUSB"}
 
 
 class FlrigBackend:
@@ -158,8 +186,33 @@ class FlrigBackend:
         if pick:
             self.proxy.rig.set_mode(pick)
 
+    def set_split(self, tx_hz, mode=None):
+        if not tx_hz:
+            self.proxy.rig.set_split(0)
+            return
+        self.proxy.rig.set_vfoB(float(tx_hz))
+        pick = next((m for m in self.MODES.get(mode or "", []) if m in (getattr(self, "modes", None) or [])), None)
+        if pick:
+            try:
+                self.proxy.rig.set_modeB(pick)
+            except Exception:  # older flrig
+                pass
+        self.proxy.rig.set_split(1)
+
+    def read_split(self):
+        if getattr(self, "no_split", False):
+            return None
+        try:
+            if int(self.proxy.rig.get_split()) != 1:
+                return False, 0
+            return True, int(float(self.proxy.rig.get_vfoB()))
+        except xmlrpc.client.Fault:
+            self.no_split = True
+            return None
+
     def close(self):
         self.modes = None
+        self.no_split = False
 
 
 class NoRigBackend:
@@ -207,6 +260,12 @@ class DemoBackend:
         self.mode = {"DATA-U": "PKTUSB"}.get(mode, mode)
         self.mode_set = True
 
+    def set_split(self, tx_hz, mode=None):
+        self.split, self.tx = bool(tx_hz), int(tx_hz or 0)
+
+    def read_split(self):
+        return getattr(self, "split", False), getattr(self, "tx", 0)
+
     def close(self):
         pass
 
@@ -226,7 +285,10 @@ class Rig:
         with self.lock:
             try:
                 hz, raw = self.backend.read()
+                sp = self.backend.read_split() if hasattr(self.backend, "read_split") else None
                 self.state = {
+                    "split": bool(sp and sp[0]),
+                    "tx_freq_mhz": round(sp[1] / 1e6, 6) if sp and sp[0] and sp[1] else 0,
                     "connected": True,
                     "freq_hz": hz,
                     "freq_mhz": round(hz / 1e6, 6),
@@ -244,11 +306,16 @@ class Rig:
             self._poll_once()
             time.sleep(self.interval)
 
-    def set_freq(self, hz, mode=None):
+    def set_freq(self, hz, mode=None, split_tx=None):
         with self.lock:
             if mode and hasattr(self.backend, "set_mode"):
                 self.backend.set_mode(mode)  # spot clicks send the mode too
             self.backend.set_freq(hz)
+            if split_tx is not None and hasattr(self.backend, "set_split"):
+                try:  # "UP 2" spots: VFO B + split on; other spots: split off
+                    self.backend.set_split(split_tx, mode)
+                except Exception as e:
+                    print(f"split not set: {e}")
         self._poll_once()
 
 
@@ -414,6 +481,8 @@ class CallsignLookup:
                 "itu": rec.get("ituzone", ""),
                 "lat": rec.get("lat", ""),
                 "lon": rec.get("lon", ""),
+                "lotw": rec.get("lotw", "").upper(),
+                "eqsl": rec.get("eqsl", "").upper(),
             }, None
         root = self._get({"id": self.key, "callsign": call, "prg": self.AGENT})
         err = _xml_fields(_find(root, "session")).get("error", "")
@@ -436,6 +505,8 @@ class CallsignLookup:
             "itu": rec.get("itu", ""),
             "lat": rec.get("latitude", ""),
             "lon": rec.get("longitude", ""),
+            "lotw": rec.get("lotw", "").upper(),
+            "eqsl": rec.get("eqsl", "").upper(),
         }, None
 
     def lookup(self, call):
@@ -752,7 +823,92 @@ class Uploader:
 
 # ---------------------------------------------------------------- HTTP API
 
-def make_handler(rig, origins, wsjtx=None, lookup=None, uploader=None, app_dir=None):
+class Members:
+    """Member badges. LoTW: ARRL's public user list (call, last upload date), downloaded once a day.
+    Club Log: watch.php with the Club Log API key from config.ini; cached a day; stops at the first 403."""
+
+    def __init__(self, folder, clublog_key=""):
+        self.file = os.path.join(folder, "lotw-user-activity.csv")
+        self.url = os.environ.get("W4NEM_LOTW_URL", "https://lotw.arrl.org/lotw-user-activity.csv")
+        self.cl_base = os.environ.get("W4NEM_CLUBLOG_BASE", "https://clublog.org/").rstrip("/") + "/"
+        self.cl_key = (clublog_key or "").strip()
+        self.lotw, self.lotw_at, self.tried, self.cl, self.cl_stop = None, 0, 0, {}, False
+        self.lock = threading.Lock()
+
+    @staticmethod
+    def _parse(text):
+        out = {}
+        for line in text.splitlines():
+            parts = line.split(",")
+            if len(parts) >= 2 and re.fullmatch(r"\d{4}-\d\d-\d\d", parts[1].strip()):
+                out[parts[0].strip().upper()] = parts[1].strip()
+        return out
+
+    def _load_lotw(self):
+        day = 24 * 3600
+        with self.lock:
+            if self.lotw is not None and time.time() - self.lotw_at < day:
+                return
+            mtime = os.path.getmtime(self.file) if os.path.exists(self.file) else 0
+            if mtime and time.time() - mtime < day:
+                with open(self.file, encoding="utf-8", errors="replace") as f:
+                    self.lotw, self.lotw_at = self._parse(f.read()), mtime
+                return
+            if time.time() - self.tried < 3600:
+                return
+            self.tried = time.time()
+            try:
+                req = urllib.request.Request(self.url, headers={"User-Agent": f"NEMLogger/{VERSION}"})
+                with urllib.request.urlopen(req, timeout=90) as r:
+                    text = r.read().decode("utf-8", "replace")
+                found = self._parse(text)
+                if len(found) < 10:
+                    raise ValueError("list looks empty")
+                with open(self.file + ".tmp", "w", encoding="utf-8") as f:
+                    f.write(text)
+                os.replace(self.file + ".tmp", self.file)
+                self.lotw, self.lotw_at = found, time.time()
+            except Exception as e:
+                print(f"LoTW user list not downloaded: {e}")
+                if self.lotw is None and mtime:
+                    with open(self.file, encoding="utf-8", errors="replace") as f:
+                        self.lotw, self.lotw_at = self._parse(f.read()), time.time() - day + 3600
+
+    def _clublog(self, call):
+        if not self.cl_key or self.cl_stop:
+            return None
+        hit = self.cl.get(call)
+        if hit and time.time() - hit[0] < 24 * 3600:
+            return hit[1]
+        url = self.cl_base + "watch.php?" + urllib.parse.urlencode({"callsign": call, "api": self.cl_key})
+        try:
+            req = urllib.request.Request(url, headers={"User-Agent": f"NEMLogger/{VERSION}"})
+            with urllib.request.urlopen(req, timeout=8) as r:
+                j = json.loads(r.read().decode("utf-8", "replace"))
+        except urllib.error.HTTPError as e:
+            if e.code == 403:
+                self.cl_stop = True
+                print("Club Log refused the member check (403) - stopped until restart; check the API key")
+            return None
+        except Exception:
+            return None
+        info = j.get("clublog_info") or {}
+        v = {"user": bool(j.get("clublog_user")), "oqrs": bool(j.get("has_oqrs")),
+             "last_upload": str(info.get("last_clublog_upload") or "")[:10]}
+        self.cl[call] = (time.time(), v)
+        return v
+
+    def get(self, call):
+        base = max(call.split("/"), key=len) if "/" in call else call
+        try:
+            self._load_lotw()
+        except Exception:
+            pass
+        lotw = (self.lotw.get(call) or self.lotw.get(base)) if self.lotw is not None else None
+        return {"call": call, "lotw_ready": self.lotw is not None, "lotw": lotw, "clublog": self._clublog(base)}
+
+
+def make_handler(rig, origins, wsjtx=None, lookup=None, uploader=None, app_dir=None, members=None):
     class Handler(BaseHTTPRequestHandler):
         server_version = f"NEMRigHelper/{VERSION}"
 
@@ -812,7 +968,7 @@ def make_handler(rig, origins, wsjtx=None, lookup=None, uploader=None, app_dir=N
             if not self._origin_ok():
                 return self._json(403, {"error": "origin not allowed"})
             path, _, query = self.path.partition("?")
-            if app_dir and path not in ("/status", "/qsos", "/lookup"):
+            if app_dir and path not in ("/status", "/qsos", "/lookup", "/members"):
                 return self._static(path)
             if path in ("/", "/status"):
                 with rig.lock:
@@ -823,6 +979,11 @@ def make_handler(rig, origins, wsjtx=None, lookup=None, uploader=None, app_dir=N
                 state["lookup"] = lookup.service if lookup else None
                 state["uploads"] = uploader.available() if uploader else {}
                 return self._json(200, state)
+            if path == "/members":
+                call = urllib.parse.parse_qs(query).get("call", [""])[0].strip().upper()
+                if not members or not re.fullmatch(r"[A-Z0-9/]{3,15}", call):
+                    return self._json(400, {"error": "not a callsign"})
+                return self._json(200, members.get(call))
             if path == "/lookup":
                 if not lookup:
                     return self._json(404, {"found": False, "error": "lookup is not set up"})
@@ -862,7 +1023,9 @@ def make_handler(rig, origins, wsjtx=None, lookup=None, uploader=None, app_dir=N
                 mhz = float(body["freq_mhz"])
                 if not 0.1 <= mhz <= 1300:
                     raise ValueError("frequency out of range")
-                rig.set_freq(round(mhz * 1e6), str(body.get("mode") or "").upper() or None)
+                tx = body.get("split_tx_mhz")
+                tx = None if tx is None else (round(float(tx) * 1e6) if 0.1 < float(tx or 0) < 1300 else 0)
+                rig.set_freq(round(mhz * 1e6), str(body.get("mode") or "").upper() or None, tx)
                 with rig.lock:
                     return self._json(200, dict(rig.state))
             except Exception as e:
@@ -917,9 +1080,10 @@ def main():
 
     lookup = load_lookup(cfg)
     uploader = Uploader(cfg)
+    members = Members(os.path.dirname(os.path.abspath(a.config)), uploader.clublog.get("api_key", ""))
 
     origins = DEFAULT_ORIGINS + a.allow_origin + [f"http://127.0.0.1:{a.port}", f"http://localhost:{a.port}"]
-    server = ThreadingHTTPServer(("127.0.0.1", a.port), make_handler(rig, origins, wsjtx, lookup, uploader, a.app_dir))
+    server = ThreadingHTTPServer(("127.0.0.1", a.port), make_handler(rig, origins, wsjtx, lookup, uploader, a.app_dir, members))
     where = {"demo": "simulated radio", "none": "no radio (WSJT-X only)"}.get(
         a.backend, f"{a.backend} at {a.rig_host}:{port}")
     print(f"NEM Logger helper {VERSION} - {where}")

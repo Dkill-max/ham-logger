@@ -63,10 +63,21 @@ class RigctldBackend {
   async read() { const f = await this.cmd('f', 1); const m = await this.cmd('m', 2); return [Math.round(parseFloat(f[0])), m[0]]; }
   async setFreq(hz) { await this.cmd(`F ${Math.round(hz)}`, 1); }
   async setMode(m) {   // Hamlib names; passband 0 = the radio's normal filter
-    const h = { LSB: 'LSB', USB: 'USB', CW: 'CW', RTTY: 'RTTY', AM: 'AM', FM: 'FM', 'DATA-U': 'PKTUSB' }[m];
+    const h = HAMLIB_MODE[m];
     if (h) await this.cmd(`M ${h} 0`, 1);
   }
+  async setSplit(txHz, m) {   // txHz = transmit frequency (split on), 0 = split off
+    if (!txHz) return this.cmd('S 0 VFOA', 1);
+    await this.cmd('S 1 VFOB', 1); await this.cmd(`I ${Math.round(txHz)}`, 1);
+    const h = HAMLIB_MODE[m]; if (h) { try { await this.cmd(`X ${h} 0`, 1); } catch (e) { /* some radios can't set the TX mode separately */ } }
+  }
+  async readSplit() {
+    if (this.noSplit) return null;
+    try { const s = await this.cmd('s', 2); if (s[0] !== '1') return { split: false, tx: 0 }; const t = await this.cmd('i', 1); return { split: true, tx: Math.round(parseFloat(t[0])) || 0 }; }
+    catch (e) { if (/rigctld error/.test(e.message)) this.noSplit = true; else throw e; return null; }
+  }
 }
+const HAMLIB_MODE = { LSB: 'LSB', USB: 'USB', CW: 'CW', RTTY: 'RTTY', AM: 'AM', FM: 'FM', 'DATA-U': 'PKTUSB' };
 
 /* flrig mode names differ per radio (CW-U on Yaesu, USB-D on Icom…): pick the first one this radio offers */
 const FLRIG_MODES = {
@@ -79,7 +90,7 @@ const FLRIG_MODES = {
 class FlrigBackend {
   constructor(host, port) { this.name = 'flrig'; this.host = host; this.port = port; }
   rpc(method, params = [], all = false) {
-    const val = (p) => (typeof p === 'string' ? `<string>${p.replace(/&/g, '&amp;').replace(/</g, '&lt;')}</string>` : `<double>${p}</double>`);
+    const val = (p) => (typeof p === 'object' && p ? `<int>${p.int}</int>` : typeof p === 'string' ? `<string>${p.replace(/&/g, '&amp;').replace(/</g, '&lt;')}</string>` : `<double>${p}</double>`);
     const body = `<?xml version="1.0"?><methodCall><methodName>${method}</methodName><params>${params.map((p) => `<param><value>${val(p)}</value></param>`).join('')}</params></methodCall>`;
     return new Promise((resolve, reject) => {
       const req = http.request({ host: this.host, port: this.port, path: '/RPC2', method: 'POST', headers: { 'Content-Type': 'text/xml', 'Content-Length': Buffer.byteLength(body) }, timeout: 3000 }, (r) => {
@@ -99,7 +110,18 @@ class FlrigBackend {
     const want = FLRIG_MODES[m] || [], pick = want.find((x) => this.modes.includes(x)) || (this.modes.length ? null : want[0]);
     if (pick) await this.rpc('rig.set_mode', [pick]);
   }
-  close() { this.modes = null; }
+  async setSplit(txHz, m) {
+    if (!txHz) return this.rpc('rig.set_split', [{ int: 0 }]);
+    await this.rpc('rig.set_vfoB', [Math.round(txHz)]);
+    if (this.modes && this.modes.length) { const pick = (FLRIG_MODES[m] || []).find((x) => this.modes.includes(x)); if (pick) { try { await this.rpc('rig.set_modeB', [pick]); } catch (e) { /* older flrig */ } } }
+    await this.rpc('rig.set_split', [{ int: 1 }]);
+  }
+  async readSplit() {
+    if (this.noSplit) return null;
+    try { const sp = parseInt(await this.rpc('rig.get_split'), 10); if (sp !== 1) return { split: false, tx: 0 }; return { split: true, tx: Math.round(parseFloat(await this.rpc('rig.get_vfoB'))) || 0 }; }
+    catch (e) { if (/flrig error/.test(e.message)) this.noSplit = true; else throw e; return null; }
+  }
+  close() { this.modes = null; this.noSplit = false; }
 }
 
 class NoRigBackend { constructor() { this.name = 'none'; } async read() { throw new Error('no rig backend'); } async setFreq() { throw new Error('rig control is off'); } close() {} }
@@ -109,6 +131,8 @@ class DemoBackend {
   async read() { return [this.hz, this.mode]; }
   async setFreq(hz) { this.hz = Math.round(hz); if (!this.set) this.mode = this.hz % 1e6 < 70000 ? 'CW' : 'USB'; this.set = false; }
   async setMode(m) { this.mode = { 'DATA-U': 'PKTUSB' }[m] || m; this.set = true; }
+  async setSplit(txHz) { this.split = !!txHz; this.tx = Math.round(txHz || 0); }
+  async readSplit() { return { split: !!this.split, tx: this.tx || 0 }; }
   close() {}
 }
 
@@ -167,14 +191,14 @@ class CallsignLookup {
       const note = /subscri/i.test(s.message || '') ? 'QRZ sent limited data (needs an XML subscription)' : '';
       return [null, { note, call: r.call.toUpperCase(), name: nice(r.nickname || (r.fname || '').split(' ')[0]), fullname: nice([r.fname, r.name].filter(Boolean).join(' ')),
         city: nice(r.addr2), state: (r.state || '').toUpperCase(), county: nice(r.county), country: r.country || '', grid: r.grid || '', dxcc: r.dxcc || '',
-        cq: r.cqzone || '', itu: r.ituzone || '', lat: r.lat || '', lon: r.lon || '' }];
+        cq: r.cqzone || '', itu: r.ituzone || '', lat: r.lat || '', lon: r.lon || '', lotw: (r.lotw || '').toUpperCase(), eqsl: (r.eqsl || '').toUpperCase() }];
     }
     const x = await this.get({ id: this.key, callsign: c, prg: 'NEMLogger' }); const err = xmlFields(xmlBlock(x, 'session')).error || ''; const r = xmlFields(xmlBlock(x, 'search'));
     if (/session|expired/i.test(err)) return ['session'];
     if (!r.callsign) return [err || 'not found'];
     return [null, { call: r.callsign.toUpperCase(), name: nice(r.nick || (r.adr_name || '').split(' ')[0]), fullname: nice(r.adr_name), city: nice(r.qth || r.adr_city),
       state: (r.us_state || '').toUpperCase(), county: nice(r.us_county), country: r.country || '', grid: r.grid || '', dxcc: r.adif || '', cq: r.cq || '', itu: r.itu || '',
-      lat: r.latitude || '', lon: r.longitude || '' }];
+      lat: r.latitude || '', lon: r.longitude || '', lotw: (r.lotw || '').toUpperCase(), eqsl: (r.eqsl || '').toUpperCase() }];
   }
   lookup(call) {
     const run = async () => {
@@ -537,12 +561,72 @@ class Pota {
   }
 }
 
+/* ---------------------------------------------------------------- member badges
+   LoTW: ARRL's public user list (call, date of last upload), downloaded once a day.
+   Club Log: watch.php, needs the user's Club Log API key; cached for a day; stops at the first 403 as Club Log asks. */
+class Members {
+  constructor(dataDir, log = () => {}) {
+    this.file = path.join(dataDir, 'lotw-user-activity.csv'); this.log = log;
+    this.url = process.env.NEM_LOTW_URL || 'https://lotw.arrl.org/lotw-user-activity.csv';
+    this.clBase = (process.env.NEM_CLUBLOG_BASE || 'https://clublog.org/').replace(/\/?$/, '/');
+    this.lotw = null; this.lotwAt = 0; this.loading = null; this.tried = 0; this.cl = new Map(); this.clStop = false;
+  }
+  parse(text) {
+    const m = new Map();
+    for (const line of text.split('\n')) { const [c, d] = line.split(','); if (c && /^\d{4}-\d\d-\d\d$/.test((d || '').trim())) m.set(c.trim().toUpperCase(), d.trim()); }
+    return m;
+  }
+  async loadLotw() {
+    const day = 24 * 3600e3;
+    if (this.lotw && Date.now() - this.lotwAt < day) return;
+    if (this.loading) return this.loading;
+    this.loading = (async () => {
+      let st = null; try { st = fs.statSync(this.file); } catch (e) { /* none yet */ }
+      if (st && Date.now() - st.mtimeMs < day) { if (!this.lotw) { this.lotw = this.parse(fs.readFileSync(this.file, 'utf8')); this.lotwAt = st.mtimeMs; } return; }
+      if (Date.now() - this.tried < 3600e3) return;   // download failed lately: keep the old list
+      this.tried = Date.now();
+      try {
+        const r = await fetch(this.url, { headers: { 'User-Agent': UA }, signal: AbortSignal.timeout(90000) });
+        if (!r.ok) throw new Error(`HTTP ${r.status}`);
+        const text = await r.text(), m = this.parse(text);
+        if (m.size < 10) throw new Error('list looks empty');
+        fs.mkdirSync(path.dirname(this.file), { recursive: true }); fs.writeFileSync(this.file + '.tmp', text); fs.renameSync(this.file + '.tmp', this.file);
+        this.lotw = m; this.lotwAt = Date.now(); this.log(`LoTW user list: ${m.size} calls`);
+      } catch (e) {
+        this.log(`LoTW user list not downloaded: ${e.message}`);
+        if (!this.lotw && st) { this.lotw = this.parse(fs.readFileSync(this.file, 'utf8')); this.lotwAt = Date.now() - day + 3600e3; }
+      }
+    })().finally(() => { this.loading = null; });
+    return this.loading;
+  }
+  async clublog(call, key) {
+    key = String(key || '').trim(); if (!key || this.clStop) return null;
+    const hit = this.cl.get(call); if (hit && Date.now() - hit.t < 24 * 3600e3) return hit.v;
+    try {
+      const r = await fetch(`${this.clBase}watch.php?${new URLSearchParams({ callsign: call, api: key })}`, { headers: { 'User-Agent': UA }, signal: AbortSignal.timeout(8000) });
+      if (r.status === 403) { this.clStop = true; this.log('Club Log refused the member check (403) - stopped until restart; check the API key'); return null; }
+      if (!r.ok) return null;
+      const j = await r.json(), info = j.clublog_info || {};
+      const v = { user: !!j.clublog_user, oqrs: !!j.has_oqrs, last_upload: String(info.last_clublog_upload || '').slice(0, 10) };
+      this.cl.set(call, { t: Date.now(), v }); if (this.cl.size > 3000) this.cl.delete(this.cl.keys().next().value);
+      return v;
+    } catch (e) { return null; }
+  }
+  async get(call, clKey) {
+    const base = call.includes('/') ? call.split('/').reduce((a, b) => (b.length > a.length ? b : a), '') : call;
+    const [, cl] = await Promise.all([this.loadLotw().catch(() => {}), this.clublog(base, clKey)]);
+    const lotw = this.lotw ? this.lotw.get(call) || this.lotw.get(base) || null : null;
+    return { call, lotw_ready: !!this.lotw, lotw, clublog: cl };
+  }
+}
+
 class Engine {
   constructor({ port, webDir, dataDir, log = () => {} }) {
     this.port = port; this.webDir = webDir; this.dataDir = dataDir || os.tmpdir(); this.log = log; this.server = null; this.udp = null; this.timer = null;
     this.share = { role: 'off', key: '', host: '', event: '', lanPort: 52074, server: null, error: '' };
     this.hubs = new ShareHub(this.dataDir, log);
     this.cluster = new Cluster(log); this.pota = new Pota(log); this.prop = null; this.propAt = 0;
+    this.members = new Members(this.dataDir, log);
     this.origins = [`http://127.0.0.1:${port}`, `http://localhost:${port}`];
   }
   async start(cfg = {}) {
@@ -591,7 +675,9 @@ class Engine {
     if (this.polling) return; this.polling = true;
     try {
       const [hz, raw] = await this.backend.read();
-      this.state = { connected: true, freq_hz: hz, freq_mhz: Math.round(hz) / 1e6, mode_raw: raw, mode: mapMode(raw), backend: this.backend.name, updated: Date.now() / 1000 };
+      const sp = this.backend.readSplit ? await this.backend.readSplit() : null;
+      this.state = { connected: true, freq_hz: hz, freq_mhz: Math.round(hz) / 1e6, mode_raw: raw, mode: mapMode(raw), backend: this.backend.name, updated: Date.now() / 1000,
+        split: !!(sp && sp.split), tx_freq_mhz: sp && sp.split && sp.tx ? sp.tx / 1e6 : 0 };
     } catch (e) {
       if (this.backend.close) this.backend.close();
       this.state = { connected: false, backend: this.backend.name, error: e.code === 'ECONNREFUSED' ? `can't connect to ${this.backend.name} (is it running?)` : e.message };
@@ -726,6 +812,11 @@ class Engine {
         return this.json(res, 200, this.prop);
       }
       if (p === '/qsos') { const since = parseInt(u.searchParams.get('since'), 10) || 0; return this.json(res, 200, { session: this.wsjtx.session, items: this.wsjtx.items.filter((i) => i.seq > since) }); }
+      if (p === '/members') {
+        const call = String(u.searchParams.get('call') || '').trim().toUpperCase();
+        if (!/^[A-Z0-9/]{3,15}$/.test(call)) return this.json(res, 400, { error: 'not a callsign' });
+        return this.json(res, 200, await this.members.get(call, (this.uploader.clublog || {}).api_key));
+      }
       if (p === '/lookup') {
         if (!this.lookup) return this.json(res, 404, { found: false, error: 'lookup is not set up' });
         try { return this.json(res, 200, await this.lookup.lookup(u.searchParams.get('call') || '')); }
@@ -739,7 +830,12 @@ class Engine {
         if (!(mhz >= 0.1 && mhz <= 1300)) throw new Error('frequency out of range');
         const md = String(b.mode || '').toUpperCase();
         if (md && this.backend.setMode) await this.backend.setMode(md);   // spot clicks send the mode too
-        await this.backend.setFreq(Math.round(mhz * 1e6)); await this.poll(); return this.json(res, 200, this.state);
+        await this.backend.setFreq(Math.round(mhz * 1e6));
+        if (b.split_tx_mhz != null && this.backend.setSplit) {   // spot clicks: "UP 2" -> VFO B + split on; other spots -> split off
+          const tx = parseFloat(b.split_tx_mhz) || 0;
+          try { await this.backend.setSplit(tx > 0.1 && tx < 1300 ? Math.round(tx * 1e6) : 0, md); } catch (e) { this.log(`split not set: ${e.message}`); }
+        }
+        await this.poll(); return this.json(res, 200, this.state);
       } catch (e) { return this.json(res, 400, { error: e.message }); }
     }
     if (req.method === 'POST' && p === '/share/config') {
@@ -778,4 +874,4 @@ class Engine {
   }
 }
 
-module.exports = { Engine, Cluster, Uploader, decodeWsjtx, mapMode };
+module.exports = { Engine, Cluster, Uploader, Members, decodeWsjtx, mapMode };

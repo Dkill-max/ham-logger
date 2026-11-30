@@ -133,6 +133,9 @@ body:is(.lay-a,.lay-b):not([data-pane=log]) .ptabs .logbar{display:none}
 .chip:hover{border-color:var(--red)}.chip[aria-expanded=true]{border-color:var(--red);color:var(--red)}
 .chip.ok{color:var(--ok)}.chip.info{cursor:default}.chip.info:hover{border-color:var(--rule)}
 .chiprow .beam{margin-left:auto;font-size:14px}
+.ftitle h2{white-space:nowrap}.lay-b #entry>.mbr{margin:-4px 0 10px}
+.mbr{display:flex;flex-wrap:wrap;gap:5px;align-items:center}.mbr span{font-size:12px;line-height:1.5;padding:1px 8px;border-radius:6px;white-space:nowrap;cursor:default;background:color-mix(in srgb,var(--mute) 13%,transparent);color:var(--mute)}
+.mbr .ok{background:color-mix(in srgb,var(--ok) 15%,transparent);color:var(--ok)}.mbr .old{background:color-mix(in srgb,var(--warn) 15%,transparent);color:var(--warn)}
 .chiprow .potalast{display:inline-flex;align-items:center;gap:8px;margin:0;padding:2px 4px 2px 10px;border-radius:8px;background:var(--panel);font-size:14px}
 .chiprow .potalast .b{min-height:28px;padding:2px 10px}
 .lay-a main .side{position:absolute;right:max(4vw,14px);z-index:22;width:min(440px,90vw);display:block;margin-top:6px}
@@ -335,6 +338,7 @@ body.setopen main,body.setopen .fdsec,body.setopen .ctsec,body.setopen #pTabs,bo
       <label class="r-help dk">Host<input id="cfg_radio_rig_host" class="mono" placeholder="127.0.0.1"></label>
       <label class="r-help dk">Port<input id="cfg_radio_rig_port" class="mono" inputmode="numeric" placeholder="4532 / 12345"></label>
       <label>Set mode when tuning to a spot<select id="s_tunemode"><option value="">On — LSB/USB, CW, DATA-U</option><option value="off">Off — I pick the mode</option></select></label>
+      <label>Turn on split from spots<select id="s_tunesplit"><option value="">On — "UP 2", "QSX" spots set VFO B and split</option><option value="off">Off — I set split myself</option></select></label>
     </div>
     <datalist id="civList"><option value="94">IC-7300</option><option value="A2">IC-9700</option><option value="A4">IC-705</option><option value="98">IC-7610</option><option value="88">IC-7100</option><option value="AC">IC-905</option></datalist>
     <div class="actions r-ser"><button class="b" type="button" id="serPick">Choose USB port and connect</button><span class="hint">Baud rate and CI-V address must match the radio's own menu settings. Works in Chrome or Edge.</span></div>
@@ -358,7 +362,9 @@ body.setopen main,body.setopen .fdsec,body.setopen .ctsec,body.setopen #pTabs,bo
       <label>Service<select id="s_lksvc"><option value="">Off</option><option value="hamqth">HamQTH</option><option value="qrz">QRZ.com</option></select></label>
       <label>Username<input id="s_lkuser" class="mono" autocapitalize="characters"></label>
       <label>Password<input id="s_lkpass" type="password" autocomplete="off"></label>
+      <label>Member badges<select id="s_badges"><option value="">Show QRZ / LoTW / Club Log</option><option value="off">Hide</option></select></label>
     </div>
+    <p class="hint">Badges beside the name show if the station has a QRZ page, when they last uploaded to LoTW (ARRL's user list, refreshed daily<span class="web"> — needs the desktop program or rig helper; otherwise their QRZ page says if they use LoTW</span>), and if they're a Club Log member <span class="dk">(needs a Club Log API key in Uploads)</span>.</p>
     <div class="actions"><button type="button" class="b" id="fixQthBtn">Fill in city and full name for past QSOs</button><span class="hint" id="fixQthMsg"></span></div>
     <p class="hint">Looks up past QSOs and fills in "City, ST" where the QTH is empty or only a state, and the full name where only a first name was saved. Changed QSOs are marked to send again to QRZ and Club Log.</p>
     <p class="hint">HamQTH is free; QRZ.com needs an XML Logbook Data subscription for full details. <span class="web">Your password is kept only in this browser on this device. If the rig helper is running with lookup set up, it is used instead.</span><span class="dk">Your password is kept only on this computer.</span></p>
@@ -371,7 +377,7 @@ body.setopen main,body.setopen .fdsec,body.setopen .ctsec,body.setopen #pTabs,bo
         <label>Club Log callsign<input id="cfg_clublog_callsign" class="mono" autocapitalize="characters" placeholder="W4NEM"></label>
         <label>Club Log email (older method)<input id="cfg_clublog_email" type="email" autocomplete="off" placeholder="only without a token"></label>
         <label>Club Log app password (older method)<input id="cfg_clublog_app_password" type="password" autocomplete="off"></label>
-        <label>Club Log API key (older method)<input id="cfg_clublog_api_key" class="mono" autocomplete="off"></label>
+        <label>Club Log API key (older method; also member badges)<input id="cfg_clublog_api_key" class="mono" autocomplete="off"></label>
         <label>TQSL station location<input id="cfg_lotw_station_location" list="tqslLocs" autocomplete="off" placeholder="pick from the list"><datalist id="tqslLocs"></datalist></label>
         <label>TQSL program (optional)<input id="cfg_lotw_tqsl" class="mono" placeholder="found automatically"></label>
         <label>Certificate password (optional)<input id="cfg_lotw_certificate_password" type="password" autocomplete="off"></label>
@@ -482,7 +488,7 @@ body.setopen main,body.setopen .fdsec,body.setopen .ctsec,body.setopen #pTabs,bo
 
 <main>
   <form class="card" id="entry" autocomplete="off">
-    <div class="ftitle"><h2 id="formTitle">New QSO</h2><div class="beam" id="beam" hidden></div></div>
+    <div class="ftitle"><h2 id="formTitle">New QSO</h2><div class="mbr" id="mbr" hidden></div><div class="beam" id="beam" hidden></div></div>
     <div class="frow">
     <div class="callrow">
       <label class="f-call">Callsign<input id="call" autocapitalize="characters" spellcheck="false" placeholder="K1ABC" required></label>
@@ -683,12 +689,16 @@ $('s_rig').onchange=async()=>{S.rig=$('s_rig').value;save();showRigFields();rigL
 $('s_cat').onchange=()=>{S.cat=$('s_cat').value;S.baud=BAUD[S.cat];$('s_baud').value=S.baud;save();showRigFields();if(ser.port)serConnect(false)};
 ['civ','baud','stop'].forEach(k=>$('s_'+k).onchange=()=>{S[k]=$('s_'+k).value.trim().toUpperCase();save();if(ser.port)serConnect(false)});
 $('s_tunemode').onchange=()=>{S.tunemode=$('s_tunemode').value;save()};
+$('s_badges').onchange=()=>{S.badges=$('s_badges').value;save();renderMbr()};
+$('s_tunesplit').onchange=()=>{S.tunesplit=$('s_tunesplit').value;save()};
 $('s_righost').onchange=()=>{S.righost=$('s_righost').value.trim();save();rigLast='';pollRig()};
 $('serPick').onclick=()=>serConnect(true);
 ['lksvc','lkuser','lkpass'].forEach(k=>$('s_'+k).onchange=()=>{S[k]=k==='lkuser'?$('s_'+k).value.trim().toUpperCase():$('s_'+k).value;lkSess=null;save()});
 $('freq').addEventListener('focus',()=>freqTouched=true);
 $('freq').addEventListener('blur',()=>freqTouched=false);
+let rigSplit={on:false,tx:0,at:0};   // split state read from the radio
 function applyRig(j){
+  rigSplit={on:!!j.split&&+j.tx_freq_mhz>0,tx:+j.tx_freq_mhz||0,at:Date.now()};
   if(editId||freqTouched)return;
   const f=String(+j.freq_mhz.toFixed(4)),key=f+'|'+j.mode;
   if(key===rigLast)return;rigLast=key;
@@ -705,7 +715,7 @@ const RMODE=r=>{r=String(r||'').toUpperCase();
   if(r.startsWith('DATA')||r==='PSK'||r.endsWith('-D'))return'DATA';return r};
 
 /* --- Web Serial CAT: Icom CI-V, Yaesu and Kenwood text protocols --- */
-const ser={port:null,writer:null,reader:null,closing:false,timer:null,txt:'',bin:[],hz:0,raw:'',data:false,lastRx:0,step:0};
+const ser={port:null,writer:null,reader:null,closing:false,timer:null,txt:'',bin:[],hz:0,raw:'',data:false,lastRx:0,step:0,split:false,txhz:0,sq:0};
 const YMODE={'1':'LSB','2':'USB','3':'CW-U','4':'FM','5':'AM','6':'RTTY-L','7':'CW-L','8':'DATA-L','9':'RTTY-U','A':'DATA-FM','B':'FM-N','C':'DATA-U','D':'AM-N','E':'PSK','F':'DATA-FM-N'};
 const KMODE={'1':'LSB','2':'USB','3':'CW','4':'FM','5':'AM','6':'FSK','7':'CW-R','9':'FSK-R'};
 const IMODE={0:'LSB',1:'USB',2:'AM',3:'CW',4:'RTTY',5:'FM',6:'WFM',7:'CW-R',8:'RTTY-R',0x17:'DV'};
@@ -719,7 +729,7 @@ async function serClose(){
   try{if(ser.reader)await ser.reader.cancel()}catch(e){}
   try{if(ser.writer){ser.writer.releaseLock()}}catch(e){}
   try{if(ser.port)await ser.port.close()}catch(e){}
-  Object.assign(ser,{port:null,writer:null,reader:null,txt:'',bin:[],hz:0,raw:'',lastRx:0});
+  Object.assign(ser,{port:null,writer:null,reader:null,txt:'',bin:[],hz:0,raw:'',lastRx:0,split:false,txhz:0});
 }
 async function serConnect(pick){
   if(!('serial' in navigator)){setRig('err','This browser has no USB serial support — use Chrome or Edge, or the rig helper');return}
@@ -752,6 +762,8 @@ function onBytes(u8){
       if((cmd===0x03||cmd===0x00)&&d.length>=5){let hz=0,m=1;for(let i=0;i<5;i++){hz+=bcd(d[i])*m;m*=100}ser.hz=hz;ser.lastRx=Date.now()}
       else if((cmd===0x04||cmd===0x01)&&d.length){ser.raw=IMODE[d[0]]||('MODE'+d[0]);ser.lastRx=Date.now()}
       else if(cmd===0x1A&&d[0]===0x06&&d.length>1){ser.data=d[1]>0}
+      else if(cmd===0x0F&&d.length===1&&d[0]<=1){ser.split=d[0]===1}
+      else if(cmd===0x25&&d[0]===0x01&&d.length>=6){let hz=0,m=1;for(let i=1;i<6;i++){hz+=bcd(d[i])*m;m*=100}ser.txhz=hz}
       else if(cmd===0xFB||cmd===0xFA)ser.lastRx=Date.now();
     }
     serUpdate();return;
@@ -763,6 +775,9 @@ function onBytes(u8){
     else if(S.cat==='yaesu'&&/^MD0[0-9A-F]$/.test(r)){ser.raw=YMODE[r[3]]||r;ser.lastRx=Date.now()}
     else if(S.cat==='kenwood'&&/^MD\d$/.test(r)){ser.raw=KMODE[r[2]]||r;ser.lastRx=Date.now()}
     else if(/^IF\d{11}/.test(r)){ser.hz=parseInt(r.slice(2,13),10);ser.lastRx=Date.now()}
+    else if(/^FB\d{8,11}$/.test(r))ser.txhz=parseInt(r.slice(2),10);
+    else if(S.cat==='yaesu'&&/^ST[0-2]$/.test(r))ser.split=r[2]!=='0';
+    else if(S.cat==='kenwood'&&/^FT[01]$/.test(r))ser.split=r[2]==='1';
   }
   if(ser.txt.length>500)ser.txt='';
   serUpdate();
@@ -772,12 +787,14 @@ function serUpdate(){
   const raw=ser.raw+(ser.data&&/^(USB|LSB|FM)$/.test(ser.raw)?'-D':'');
   const mode=RMODE(raw);
   setRig('ok',`${(ser.hz/1e6).toFixed(3)} MHz ${raw||''} · USB`);
-  applyRig({freq_mhz:ser.hz/1e6,mode,mode_raw:raw});
+  applyRig({freq_mhz:ser.hz/1e6,mode,mode_raw:raw,split:ser.split,tx_freq_mhz:ser.txhz?ser.txhz/1e6:0});
 }
 function serPoll(){
   if(!ser.port)return;
   if(Date.now()-ser.lastRx>4000)setRig('err','Radio not answering — check baud rate'+((S.cat||'icom')==='icom'?', CI-V address':'')+' and that no other program is using the port');
-  const c=S.cat||'icom';ser.step=(ser.step+1)%3;
+  const c=S.cat||'icom';ser.step=(ser.step+1)%4;
+  if(ser.step===3){ser.sq^=1;   // every 4th poll: split on/off, then the transmit (VFO B) frequency
+    if(c==='icom'){if(ser.sq)civ(0x0F);else civ(0x25,0x01)}else if(c==='yaesu')txt(ser.sq?'ST;':'FB;');else txt(ser.sq?'FT;':'FB;');return}
   if(c==='icom'){if(ser.step===0)civ(0x03);else if(ser.step===1)civ(0x04);else civ(0x1A,0x06)}
   else if(c==='yaesu')txt(ser.step===1?'MD0;':'FA;');
   else txt(ser.step===1?'MD;':'FA;');
@@ -798,12 +815,32 @@ async function serMode(md){
   else{const m={LSB:'1',USB:'2',CW:'3',FM:'4',AM:'5',RTTY:'6','DATA-U':'2'}[md];if(!m)return;
     await txt(`MD${m};`);if(m<='2')await txt(`DA${dat?1:0};`)}   // DA = data mode on Kenwood/TX-500
 }
-async function serTune(hz,md){
+const icomBCD=hz=>{const d=[];let n=Math.round(hz);for(let i=0;i<5;i++){const v=n%100;d.push(((Math.floor(v/10))<<4)|(v%10));n=Math.floor(n/100)}return d};
+async function serSplit(tx,md){   // tx = transmit Hz (split on), 0 = split off
+  const c=S.cat||'icom';tx=Math.round(tx||0);
+  if(c==='icom'){
+    if(!tx){await civ(0x0F,0x00);ser.split=false;return}
+    await civ(0x25,0x01,...icomBCD(tx));   // the other VFO's frequency
+    const m={LSB:0,USB:1,AM:2,CW:3,RTTY:4,FM:5,'DATA-U':1}[md];if(m!=null)await civ(0x26,0x01,m,md==='DATA-U'?1:0,0x01);
+    await civ(0x0F,0x01);
+  }else if(c==='yaesu'){
+    if(!tx){await txt('ST0;');ser.split=false;return}
+    await txt(`FB${String(tx).padStart(9,'0')};`);
+    const m={LSB:'1',USB:'2',CW:'3',FM:'4',AM:'5',RTTY:'6','DATA-U':'C'}[md];if(m)await txt(`MD1${m};`);   // sub band mode
+    await txt('ST1;');
+  }else{
+    if(!tx){await txt('FT0;');ser.split=false;return}
+    await txt(`FB${String(tx).padStart(11,'0')};`);await txt('FR0;');await txt('FT1;');
+  }
+  ser.split=true;ser.txhz=tx;
+}
+async function serTune(hz,md,tx){
   const c=S.cat||'icom';hz=Math.round(hz);
   if(md)await serMode(md);   // mode first, so the frequency lands exactly where the spot is
   if(c==='icom'){const d=[];let n=hz;for(let i=0;i<5;i++){const v=n%100;d.push(((Math.floor(v/10))<<4)|(v%10));n=Math.floor(n/100)}await civ(0x05,...d)}
   else if(c==='yaesu')await txt(`FA${String(hz).padStart(9,'0')};`);
   else await txt(`FA${String(hz).padStart(11,'0')};`);
+  if(tx!=null)await serSplit(tx,md);
 }
 if('serial' in navigator)navigator.serial.addEventListener('disconnect',e=>{if(e.target===ser.port){serClose();setRig('err','Radio USB cable unplugged')}});
 
@@ -836,16 +873,29 @@ async function pollRig(){
   finally{rigBusy=false}
 }
 setInterval(pollRig,1000);
-let tuneMode=null;   // rig mode to send with the next tune (spot clicks)
-const spotTune=(mode,mhz)=>{tuneMode=S.tunemode==='off'?null:rigModeFor(mode,mhz)};
+let tuneMode=null,tuneSplit=null;   // rig mode / split (transmit Hz, 0 = off) to send with the next tune (spot clicks)
+const spotTune=(mode,mhz,txKhz)=>{tuneMode=S.tunemode==='off'?null:rigModeFor(mode,mhz);tuneSplit=S.tunesplit==='off'?null:(txKhz?Math.round(txKhz*1000):0)};
+/* where a DX station listens, from the spot comment: "UP 2", "up5", "U2", "DN 1", "QSX 14.200", "QSX 14200" -> transmit kHz, or 0 */
+function spotSplit(comment,khz,mode){
+  if(['FT8','FT4','JS8'].includes(mode))return 0;   // digital: the program handles split itself
+  const c=' '+String(comment||'').toUpperCase()+' ';let m=c.match(/\bQSX\s*:?\s*(\d+(?:\.\d+)?)/);
+  if(m){const v=+m[1];let t=0;
+    if(v>=1000)t=v;else if(m[1].includes('.')&&v<500)t=v*1000;else{const b=Math.floor(khz/1000)*1000;t=b+v}   // QSX 200 on 14195 -> 14200
+    return t&&Math.abs(t-khz)<=100&&Math.abs(t-khz)>=0.05?+t.toFixed(3):0}
+  m=c.match(/\b(UP|DN|DWN|DOWN|U|D)\s*(\d+(?:\.\d+)?)(?:\s*-\s*\d+(?:\.\d+)?)?(?:\s*K(?:HZ)?)?\b/);
+  if(m){const d=+m[2];if(d>0&&d<=50)return +(khz+(m[1][0]==='U'?d:-d)).toFixed(3)}
+  if(/\bUP\b/.test(c)&&!/\bUP\s+(TO|IN|AT|ON|FOR|THE)\b/.test(c))return +(khz+(mode==='CW'?1:5)).toFixed(3);   // bare "UP"
+  return 0;
+}
 /* typing a new frequency tunes the radio */
 $('freq').addEventListener('change',async()=>{
   $('freq').classList.remove('fromrig');
-  const md=tuneMode;tuneMode=null;   // set only when a spot was clicked
+  const md=tuneMode,tx=tuneSplit;tuneMode=null;tuneSplit=null;   // set only when a spot was clicked
   const mhz=parseFloat(val('freq'));if(!S.rig||!mhz||editId)return;
-  const msg=`Rig tuned to ${mhz} MHz${md?' '+md:''}`;
-  if(S.rig==='serial'){if(!ser.port)return flash('Radio not connected');await serTune(mhz*1e6,md);rigLast='';flash(msg);return}
-  try{const r=await fetch(rigURL()+'/freq',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(md?{freq_mhz:mhz,mode:md}:{freq_mhz:mhz})});
+  const msg=`Rig tuned to ${mhz} MHz${md?' '+md:''}${tx?` · split, TX ${+(tx/1e6).toFixed(4)}`:''}`;
+  if(S.rig==='serial'){if(!ser.port)return flash('Radio not connected');await serTune(mhz*1e6,md,tx);rigLast='';flash(msg);return}
+  const body={freq_mhz:mhz};if(md)body.mode=md;if(tx!=null)body.split_tx_mhz=tx?tx/1e6:0;
+  try{const r=await fetch(rigURL()+'/freq',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
     if(r.ok){rigLast='';flash(msg)}else{const j=await r.json();flash('Rig: '+(j.error||'tune failed'))}}catch(e){flash('Rig helper not running')}
 });
 
@@ -928,9 +978,37 @@ function showLk(){setTimeout(()=>{try{ctPrefill()}catch(e){}},0);
   const el=$('lkInfo');if(!lk){el.hidden=true;el.textContent='';return}
   el.hidden=false;
   if(lk.pending){el.innerHTML=`<span>Looking up ${esc(lk.call)}…</span>`;return}
+  try{renderMbr()}catch(e){}
   if(!lk.found){el.innerHTML=`<span>${esc(lk.call)}: ${esc(lk.error||'not found')}</span>`;return}
   const place=[lk.city,lk.state,lk.country].filter(Boolean).join(', ');
   el.innerHTML=`<b>${esc(lk.fullname||lk.name||lk.call)}</b> · ${esc(place)}<br><span>${esc([lk.grid&&'Grid '+lk.grid,lk.cq&&'CQ '+lk.cq,lk.itu&&'ITU '+lk.itu,lk.county&&lk.county+' Co.'].filter(Boolean).join(' · '))} · ${esc((lk.source||'').toUpperCase())}${lk.cached?' (saved)':''}${lk.note?' · '+esc(lk.note):''}</span>`;
+}
+/* member badges beside the name: QRZ (lookup found), LoTW (ARRL user list: last upload), Club Log (member, OQRS), eQSL */
+const mbrCache={};let mbrTimer=0;
+const mbrAgo=d=>{const n=Math.floor((Date.now()-Date.parse(d+'T00:00:00Z'))/864e5);return n<1?'today':n<60?n+' days':n<730?Math.round(n/30.4)+' mo':Math.round(n/365)+' yr'};
+function mbrSoon(){
+  renderMbr();clearTimeout(mbrTimer);
+  const c=val('call').toUpperCase();if(S.badges==='off'||!/^[A-Z0-9/]{3,15}$/.test(c)||!/\d/.test(c)||mbrCache[c]||!(DESKTOP||S.rig==='on'))return;
+  mbrTimer=setTimeout(async()=>{
+    try{const r=await fetch(`${rigURL()}/members?call=${encodeURIComponent(c)}`,{cache:'no-store'});mbrCache[c]=r.ok?await r.json():{}}catch(e){return}
+    const k=Object.keys(mbrCache);if(k.length>2000)delete mbrCache[k[0]];
+    if(val('call').toUpperCase()===c)renderMbr();
+  },500);
+}
+function renderMbr(){
+  const el=$('mbr'),c=val('call').toUpperCase();
+  if(S.badges==='off'||c.length<3){el.hidden=true;el.innerHTML='';return}
+  const L=lk&&lk.call===c&&!lk.pending?lk:null,m=mbrCache[c]||{},b=[];
+  const svc=String((L&&L.source)||helperLookup||S.lksvc||'').toLowerCase(),sn=svc==='hamqth'?'HamQTH':'QRZ';
+  if(L&&L.found)b.push(['ok',sn,`${sn==='QRZ'?'QRZ.com':'HamQTH'} page found`]);
+  else if(L&&svc&&/not found/i.test(L.error||''))b.push(['',sn,`No ${sn} page for ${c}`]);
+  if(m.lotw_ready){
+    if(m.lotw){const n=(Date.now()-Date.parse(m.lotw+'T00:00:00Z'))/864e5;b.push([n<=90?'ok':'old',`LoTW · ${mbrAgo(m.lotw)}`,`Last LoTW upload ${m.lotw}${n>90?' — confirmations may be slow':''}`])}
+    else b.push(['','LoTW',`${c} isn't in the LoTW user list`]);
+  }else if(L&&L.found&&/^[YN]$/i.test(L.lotw||''))b.push([/^Y/i.test(L.lotw)?'ok':'',`LoTW`,/^Y/i.test(L.lotw)?`Uses LoTW (from their ${sn} page)`:`Doesn't use LoTW (from their ${sn} page)`]);
+  if(m.clublog)b.push(m.clublog.user?['ok','Club Log'+(m.clublog.oqrs?' · OQRS':''),'Club Log member'+(m.clublog.oqrs?' — accepts QSL requests by OQRS':'')+(m.clublog.last_upload?`, last upload ${m.clublog.last_upload}`:'')]:['','Club Log',`${c} isn't a Club Log member`]);
+  if(L&&L.found&&/^Y/i.test(L.eqsl||''))b.push(['ok','eQSL','Uses eQSL (from their '+sn+' page)']);
+  el.hidden=!b.length;el.innerHTML=b.map(([k,t,ti])=>`<span class="${k}" title="${esc(ti)}">${esc(t)}</span>`).join('');
 }
 const lkQth=d=>[d.city||(d.county?d.county+' County':''),d.state].filter(Boolean).join(', ')||d.country||'';
 function applyLk(d){
@@ -981,13 +1059,13 @@ async function directLookup(call){
       if(!ss.key||/session|timeout/i.test(err))return['session'];
       if(!r.call)return[err||'not found'];
       return[null,{note:/subscri/i.test(ss.message||'')?'QRZ sent limited data (needs an XML subscription)':'',call:r.call.toUpperCase(),name:nice(r.nickname||(r.fname||'').split(' ')[0]),fullname:nice([r.fname,r.name].filter(Boolean).join(' ')),
-        city:nice(r.addr2),state:(r.state||'').toUpperCase(),county:nice(r.county),country:r.country||'',grid:r.grid||'',dxcc:r.dxcc||'',cq:r.cqzone||'',itu:r.ituzone||'',lat:r.lat||'',lon:r.lon||''}];
+        city:nice(r.addr2),state:(r.state||'').toUpperCase(),county:nice(r.county),country:r.country||'',grid:r.grid||'',dxcc:r.dxcc||'',cq:r.cqzone||'',itu:r.ituzone||'',lat:r.lat||'',lon:r.lon||'',lotw:(r.lotw||'').toUpperCase(),eqsl:(r.eqsl||'').toUpperCase()}];
     }
     const d=await get({id:lkSess.key,callsign:c,prg:'NEMLogger'}),err=kids(node(d,'session')).error||'',r=kids(node(d,'search'));
     if(/session|expired/i.test(err))return['session'];
     if(!r.callsign)return[err||'not found'];
     return[null,{call:r.callsign.toUpperCase(),name:nice(r.nick||(r.adr_name||'').split(' ')[0]),fullname:nice(r.adr_name),city:nice(r.qth||r.adr_city),
-      state:(r.us_state||'').toUpperCase(),county:nice(r.us_county),country:r.country||'',grid:r.grid||'',dxcc:r.adif||'',cq:r.cq||'',itu:r.itu||'',lat:r.latitude||'',lon:r.longitude||''}];
+      state:(r.us_state||'').toUpperCase(),county:nice(r.us_county),country:r.country||'',grid:r.grid||'',dxcc:r.adif||'',cq:r.cq||'',itu:r.itu||'',lat:r.latitude||'',lon:r.longitude||'',lotw:(r.lotw||'').toUpperCase(),eqsl:(r.eqsl||'').toUpperCase()}];
   };
   try{
     const tries=[call,...(call.includes('/')?[call.split('/').reduce((a,b)=>b.length>a.length?b:a,'')]:[])];
@@ -1108,7 +1186,12 @@ function current(){
     park:val('park'),cls:val('cls'),sect:val('sect'),name:val('name'),qth:val('qth'),grid:val('grid'),comment:val('comment'),
     date:autoDT?n.date:(val('date')||n.date),time:autoDT?n.time:(t||n.time).slice(0,6),logmode:S.mode==='pota'&&S.pota&&S.pota.role==='hunt'?'log':S.mode,mypark:S.mode==='pota'&&!(S.pota&&S.pota.role==='hunt')?val('mypark'):'',
     mycall:S.mode==='fd'?fdMyCall():S.call,op:S.mode==='fd'?(S.fd.op||S.op):S.op,mygrid:S.grid,pwr:S.pwr,stx:S.mode==='fd'?fdExch():'',
-    ...(S.mode==='fd'?{event:fdEvent(),fdst:S.fd.role,nat:S.fd.nat?1:0}:{}),...(S.mode==='ct'?{...ctCurrent(),mycall:ctMyCall(),op:S.fd.op||S.op}:{}),...lkFields(val('call'))};
+    ...(S.mode==='fd'?{event:fdEvent(),fdst:S.fd.role,nat:S.fd.nat?1:0}:{}),...(S.mode==='ct'?{...ctCurrent(),mycall:ctMyCall(),op:S.fd.op||S.op}:{}),...lkFields(val('call')),...splitFields()};
+}
+function splitFields(){   // radio in split: log the transmit frequency, keep the receive one as FREQ_RX
+  const rx=val('freq');if(editId||!S.rig||!rigSplit.on||Date.now()-rigSplit.at>5000||!rx)return{};
+  const tx=String(+rigSplit.tx.toFixed(4));if(tx===rx||Math.abs(+tx-+rx)>0.2)return{};
+  return{freq:tx,band:bandOf(tx)||val('band'),freq_rx:rx,band_rx:val('band')||bandOf(rx)};
 }
 /* Beam heading from your QTH (Station grid, or the park you're activating) to the station you're working */
 function myLL(){
@@ -1130,7 +1213,7 @@ function updateBeam(){
 }
 function check(){
   const c=current(),a=$('alert');a.className='alert';
-  renderHist(c.call);try{updateBeam()}catch(e){}
+  renderHist(c.call);try{updateBeam()}catch(e){}try{mbrSoon()}catch(e){}
   if(c.logmode==='ct')ctPrefill();
   if(!c.call)return;
   const d=findDupe(c);
@@ -1239,7 +1322,7 @@ function adifMode(q){
 }
 const ymd=d=>(d||'').replace(/-/g,'');
 function recADIF(q,forUpload){const[m,sm]=adifMode(q);let out=
-    af('CALL',q.call)+af('QSO_DATE',q.date.replace(/-/g,''))+af('TIME_ON',q.time)+af('BAND',q.band)+af('FREQ',q.freq)+af('MODE',m)+af('SUBMODE',sm)
+    af('CALL',q.call)+af('QSO_DATE',q.date.replace(/-/g,''))+af('TIME_ON',q.time)+af('BAND',q.band)+af('FREQ',q.freq)+af('FREQ_RX',q.freq_rx)+af('BAND_RX',q.freq_rx?q.band_rx||bandOf(q.freq_rx):'')+af('MODE',m)+af('SUBMODE',sm)
     +af('RST_SENT',q.rsts)+af('RST_RCVD',q.rstr)+af('NAME',q.name)+af('QTH',q.qth)+af('GRIDSQUARE',q.grid)+af('STATE',q.state)+af('CNTY',q.state&&q.county?`${q.state},${q.county}`:'')+af('COUNTRY',q.country)+af('DXCC',q.dxcc)+af('CQZ',q.cq)+af('ITUZ',q.itu)+af('COMMENT',q.comment)
     +af('STATION_CALLSIGN',q.mycall||S.call)+af('OPERATOR',q.op)+af('MY_GRIDSQUARE',q.mygrid)+af('TX_PWR',q.pwr);
   if(q.mypark)out+=af('MY_SIG','POTA')+af('MY_SIG_INFO',q.mypark)+af('MY_POTA_REF',q.mypark);
@@ -1268,7 +1351,7 @@ function parseADIF(txt){
     const cid=(r.CONTEST_ID||'').toUpperCase(),fd=cid==='ARRL-FD'||cid==='ARRL-FIELD-DAY'||/^ARRL-FD/.test(cid),mp=r.MY_POTA_REF||(/POTA/i.test(r.MY_SIG||'')?r.MY_SIG_INFO:'')||'';
     const freq=r.FREQ?String(+parseFloat(r.FREQ).toFixed(4)):'';
     return{id:Date.now().toString(36)+Math.random().toString(36).slice(2,8),call:(r.CALL||'').toUpperCase(),date:d,time:(r.TIME_ON||'').padEnd(4,'0').slice(0,6),
-      freq,band:(r.BAND||bandOf(freq)).toLowerCase().replace('cm','cm'),mode,rsts:r.RST_SENT||'',rstr:r.RST_RCVD||'',name:r.NAME||'',qth:r.QTH||r.STATE||'',grid:r.GRIDSQUARE||'',
+      freq,band:(r.BAND||bandOf(freq)).toLowerCase().replace('cm','cm'),...(r.FREQ_RX?{freq_rx:String(+parseFloat(r.FREQ_RX).toFixed(4)),band_rx:(r.BAND_RX||bandOf(+parseFloat(r.FREQ_RX))).toLowerCase()}:{}),mode,rsts:r.RST_SENT||'',rstr:r.RST_RCVD||'',name:r.NAME||'',qth:r.QTH||r.STATE||'',grid:r.GRIDSQUARE||'',
       comment:r.COMMENT||'',park:r.POTA_REF||(/POTA/i.test(r.SIG||'')?r.SIG_INFO:'')||'',mypark:mp,cls:r.CLASS||(r.SRX_STRING||'').trim().split(/\s+/)[0]||'',sect:r.ARRL_SECT||(r.SRX_STRING||'').trim().split(/\s+/)[1]||'',stx:r.STX_STRING||'',stxs:r.STX_STRING||r.STX||'',srxs:r.SRX_STRING||r.SRX||'',contest:fd?'':cid,
       up:{qrz:/^Y/i.test(r.QRZCOM_QSO_UPLOAD_STATUS||'')?(x=>x?x.replace(/(\d{4})(\d\d)(\d\d)/,'$1-$2-$3'):'')(r.QRZCOM_QSO_UPLOAD_DATE)||'imported':'',clublog:/^Y/i.test(r.CLUBLOG_QSO_UPLOAD_STATUS||'')?(x=>x?x.replace(/(\d{4})(\d\d)(\d\d)/,'$1-$2-$3'):'')(r.CLUBLOG_QSO_UPLOAD_DATE)||'imported':'',lotw:/^Y/i.test(r.LOTW_QSL_SENT||'')?(x=>x?x.replace(/(\d{4})(\d\d)(\d\d)/,'$1-$2-$3'):'')(r.LOTW_QSLSDATE)||'imported':''},
       state:r.STATE||'',country:r.COUNTRY||'',dxcc:r.DXCC||'',cq:r.CQZ||'',itu:r.ITUZ||'',county:(r.CNTY||'').split(',')[1]||'',
@@ -1961,7 +2044,7 @@ function dxUse(sp){  // fill New QSO from a spot and tune the radio
   if(editId)clearForm();
   $('call').value=sp.call;$('freq').value=String(mhz);$('band').value=bandOf(mhz);
   if([...$('mode').options].some(o=>o.value===mode)){$('mode').value=mode;$('mode').dispatchEvent(new Event('change'))}
-  spotTune(mode,mhz);$('freq').dispatchEvent(new Event('change'));$('call').dispatchEvent(new Event('input'));
+  spotTune(mode,mhz,spotSplit(sp.comment,sp.freq,mode));$('freq').dispatchEvent(new Event('change'));$('call').dispatchEvent(new Event('input'));
   $('dxHint').textContent=`${sp.call} on ${mhz} MHz ${mode} — ${S.rig?'radio tuned, ':''}fill in the rest and log it.`;
   const first=S.mode==='ct'?$('ctRcvd').querySelector('input'):null;(first||$('call')).focus({preventScroll:true});
   dxPrefill(true);
@@ -2088,7 +2171,7 @@ function potaUse(s){  // fill New QSO from a POTA spot and tune the radio
   const mhz=+(s.khz/1000).toFixed(4);if(editId)clearForm();
   $('call').value=s.call;$('park').value=s.ref;$('freq').value=String(mhz);$('band').value=bandOf(mhz);
   if([...$('mode').options].some(o=>o.value===s.mode)){$('mode').value=s.mode;$('mode').dispatchEvent(new Event('change'))}
-  spotTune(s.mode,mhz);$('freq').dispatchEvent(new Event('change'));$('call').dispatchEvent(new Event('input'));$('call').focus({preventScroll:true});
+  spotTune(s.mode,mhz,spotSplit(s.comment,s.khz,s.mode));$('freq').dispatchEvent(new Event('change'));$('call').dispatchEvent(new Event('input'));$('call').focus({preventScroll:true});
   const st=(s.where.split(/[,\s]+/)[0]||'').split('-')[1]||'';lkPut('qth',st,'spot');lkPut('grid',String(s.grid||'').toUpperCase(),'spot');if(lk&&lk.found&&lk.call===s.call)applyLk(lk);
   if(potaRole()==='hunt'){$('ps_call').value=s.call;$('ps_ref').value=s.ref;$('ps_freq').value=s.khz.toFixed(1);$('ps_mode').value=s.mode}
   flash(`${s.call} at ${s.ref}${s.park?' — '+s.park:''}`);
@@ -2272,7 +2355,8 @@ function applyLayout(){
   const home=document.querySelector('header>div:first-child'),bar=document.querySelector('#pane-log .logbar')||document.querySelector('.ptabs .logbar');
   if(L){$('sbHome').append($('store'),$('rigStat'));document.querySelector('.ptabs').append(bar)}
   else{home.append($('store'),$('rigStat'));$('pane-log').prepend(bar)}
-  if(L==='a')$('chipRow').append($('beam'));else document.querySelector('#entry .ftitle').append($('beam'));
+  const ft=document.querySelector('#entry .ftitle');
+  if(L==='a')$('chipRow').append($('mbr'),$('beam'));else if(L==='b'){ft.after($('mbr'));ft.append($('beam'))}else ft.append($('mbr'),$('beam'));
   const dl=$('date').closest('label'),tl=$('time').closest('label'),cm=$('comment').closest('label');
   if(L==='a')cm.after(dl,tl);else document.querySelector('#entry .grid').append(dl,tl);
   document.querySelectorAll('main .side>.pop').forEach(x=>x.classList.remove('pop'));
@@ -2282,7 +2366,7 @@ function applyLayout(){
 let chipBusy=0;
 function renderChips(){
   if(curLay!=='a')return;cancelAnimationFrame(chipBusy);chipBusy=requestAnimationFrame(()=>{
-    const row=$('chipRow'),beam=$('beam'),P=$('progress'),H=document.querySelector('main .hist');
+    const row=$('chipRow'),beam=$('beam'),mbr=$('mbr'),P=$('progress'),H=document.querySelector('main .hist');
     const sum=P.querySelector('.sum .sumt'),hs=$('histTitle').textContent.trim(),lki=$('lkInfo');
     const open=k=>k==='p'?P.classList.contains('pop'):H.classList.contains('pop');
     let h=`<button type="button" class="chip" data-chip="h" aria-expanded="${open('h')}" title="Call history">${open('h')?'▴':'▾'} ${esc(hs)}</button>`;
@@ -2291,7 +2375,7 @@ function renderChips(){
     const last=P.querySelector('.potalast');
     row.innerHTML=h;
     if(last){const c=last.cloneNode(true);c.querySelectorAll('button').forEach((b,i)=>{b.dataset.proxy=i;b.removeAttribute('id')});row.append(c)}
-    row.append(beam);
+    row.append(mbr,beam);
   });
 }
 $('chipRow').addEventListener('click',e=>{
@@ -2350,7 +2434,7 @@ $('settingsBox').addEventListener('input',e=>{if(/^cfg_/.test(e.target.id||''))c
 $('settingsBox').addEventListener('change',e=>{if(/^cfg_/.test(e.target.id||''))cfgDirty=true});
 
 /* ---------- version and the feedback form (a GitHub issue form, filled in with what we already know) ---------- */
-const APP_VER='1.8.3';
+const APP_VER='1.9.0';
 let appVersion=APP_VER;
 (async()=>{if(DESKTOP)try{appVersion=await window.desktop.version()}catch(e){}$('appVer').textContent=`NEM Logger ${appVersion}${DESKTOP?'':' (web app)'}`})();
 function feedbackUrl(){
@@ -2623,8 +2707,8 @@ try{const lc=await DB.get('lookups');if(lc&&typeof lc==='object')lkCache=lc}catc
   $('store').textContent=DB.db?'Saved on this device':'Not saving here — export ADIF before closing';$('store').className='store '+(DB.db?'on':'off');
   ['call','op','grid','pwr'].forEach(k=>$('s_'+k).value=S[k]||'');$('mypark').value=S.mypark||'';
   $('s_rig').value=S.rig||'';$('s_righost').value=S.righost||'';$('s_cat').value=S.cat||'icom';$('s_civ').value=S.civ||'';
-  $('s_baud').value=S.baud||BAUD[S.cat||'icom'];$('s_stop').value=S.stop||'1';$('s_tunemode').value=S.tunemode||'';showRigFields();
-  $('s_lksvc').value=S.lksvc||'';$('s_lkuser').value=S.lkuser||'';$('s_lkpass').value=S.lkpass||'';
+  $('s_baud').value=S.baud||BAUD[S.cat||'icom'];$('s_stop').value=S.stop||'1';$('s_tunemode').value=S.tunemode||'';$('s_tunesplit').value=S.tunesplit||'';showRigFields();
+  $('s_lksvc').value=S.lksvc||'';$('s_badges').value=S.badges||'';$('s_lkuser').value=S.lkuser||'';$('s_lkpass').value=S.lkpass||'';
   if(S.rig==='on')setRig('','Connecting to rig helper…');else if(S.rig==='serial')serConnect(false);
   applyTheme();wxResume();cfgLoad();fdLoadRules();ctLoad();shConfig();
   if(DESKTOP){dxLoadList();if(S.dx.auto&&S.dx.host)dxConnect(true)}
