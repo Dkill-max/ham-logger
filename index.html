@@ -259,6 +259,7 @@ body[data-mode=pota][data-pota=hunt] .f-act{display:none!important}
 .ctnew{display:flex;align-items:flex-end}.ctnew .b{min-height:44px;width:100%}
 .seg{display:inline-flex;border:1px solid var(--rule);border-radius:9px;overflow:hidden;margin-bottom:10px}.seg button{border:0;background:none;color:var(--ink);font:600 15px "IBM Plex Sans Condensed",system-ui,sans-serif;padding:8px 14px;cursor:pointer;min-height:40px}
 .seg button[aria-pressed=true]{background:var(--red);color:#fff}
+#ctSec .fdkind{display:none}body[data-wfd="1"] #ctSec .fdkind{display:inline-flex}.fdhead .fdkind{margin:0 8px 0 0;flex-basis:100%;max-width:max-content}.fdhead .fdkind button{min-height:34px;padding:5px 12px}body[data-wfd="1"] #ctPickLbl{display:none}.fdhead .rulesUpd{padding:4px 10px;min-height:0;font-size:14px}
 .actbox{background:var(--bg);border-radius:10px;padding:10px 12px;margin:10px 0}.actbox h3{margin:0 0 6px;font-size:16px}.actbox .row{display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap}.actbox label{flex:1;min-width:120px}
 .pastact{width:100%;font-size:14px}.pastact td{padding:4px 6px;border-bottom:1px solid var(--rule)}.pastact button{background:none;border:0;color:var(--red);font:600 14px inherit;cursor:pointer;padding:0}
 .potalast{display:flex;gap:8px;align-items:center;flex-wrap:wrap;background:var(--bg);border-radius:10px;padding:8px 10px;margin:10px 0;font-size:14px}
@@ -409,6 +410,8 @@ body.setopen main,body.setopen .fdsec,body.setopen .ctsec,body.setopen #pTabs,bo
     <h2>Updates &amp; about</h2>
     <p class="hint verline"><span id="appVer">NEM Logger</span> · <a href="#" id="fbLink">Send feedback</a> · <a href="https://github.com/Dkill-max/ham-logger/issues" target="_blank" rel="noopener">See reports</a></p>
     <p class="hint dk">To check for a new version now, use Help → Check for updates… in the menu. The program also checks by itself when it starts.</p>
+    <div class="actions"><button type="button" class="b rulesUpd">Check for rule updates</button><span class="hint rulesMsg"></span></div>
+    <p class="hint">Field Day and contest rules download by themselves (<span class="dk">each time the program starts</span><span class="web">each time the page loads</span>). The button gets them now and checks the ARRL and Winter Field Day rules pages for changes.</p>
     <p class="hint">NEM Logger · Copyright © 2026 Nemury Valladares, W4NEM. Free software under the <a href="https://github.com/Dkill-max/ham-logger/blob/main/LICENSE" target="_blank" rel="noopener">GNU General Public License v3 or later</a>: you may use, share and change it under those terms. It comes with no warranty. <a href="https://github.com/Dkill-max/ham-logger/blob/main/THIRD_PARTY.md" target="_blank" rel="noopener">Third-party notices</a> · <a href="https://github.com/Dkill-max/ham-logger/blob/main/THIRD_PARTY_LICENSES.txt" target="_blank" rel="noopener">Their licenses</a> · <a href="https://github.com/Dkill-max/ham-logger" target="_blank" rel="noopener">Source code</a></p>
   </div>
     <div class="actions dk"><button class="b p" type="button" id="cfgSave">Save settings</button><span class="hint" id="cfgMsg"></span></div>
@@ -417,8 +420,10 @@ body.setopen main,body.setopen .fdsec,body.setopen .ctsec,body.setopen #pTabs,bo
 
 <section class="fdsec" id="fdSec">
   <div class="fdhead">
+    <div class="seg fdkind" role="group" aria-label="Which Field Day"><button type="button" data-fk="arrl" aria-pressed="true">ARRL Field Day · June</button><button type="button" data-fk="winter" aria-pressed="false">Winter Field Day · January</button></div>
     <h2>ARRL Field Day <span class="mono" id="fdExch"></span></h2>
     <span class="hint" id="fdRules">Loading Field Day rules…</span>
+    <button type="button" class="b rulesUpd">Check for rule updates</button><span class="hint rulesMsg"></span>
     <button type="button" class="b foldbtn" data-fold="fd" aria-controls="fdSec">Hide setup ▴</button>
   </div>
   <div class="grid fdgrid">
@@ -456,12 +461,14 @@ body.setopen main,body.setopen .fdsec,body.setopen .ctsec,body.setopen #pTabs,bo
 </section>
 <section class="fdsec ctsec" id="ctSec">
   <div class="fdhead">
-    <h2>Contest <span class="mono" id="ctExch"></span></h2>
+    <div class="seg fdkind" role="group" aria-label="Which Field Day"><button type="button" data-fk="arrl" aria-pressed="true">ARRL Field Day · June</button><button type="button" data-fk="winter" aria-pressed="false">Winter Field Day · January</button></div>
+    <h2><span id="ctTitle">Contest</span> <span class="mono" id="ctExch"></span></h2>
     <span class="hint" id="ctRules">Loading the contest list…</span>
+    <button type="button" class="b rulesUpd">Check for rule updates</button><span class="hint rulesMsg"></span>
     <button type="button" class="b foldbtn" data-fold="ct" aria-controls="ctSec">Hide setup ▴</button>
   </div>
   <div class="grid fdgrid">
-    <label class="ctwide">Contest<input id="ct_pick" list="ctList" autocomplete="off" placeholder="Type to search — CQ WW, Sweepstakes, Florida…"></label>
+    <label class="ctwide" id="ctPickLbl">Contest<input id="ct_pick" list="ctList" autocomplete="off" placeholder="Type to search — CQ WW, Sweepstakes, Florida…"></label>
     <label>Session<select id="ct_session"></select></label>
     <div class="ctnew"><button class="b" type="button" id="ctNewSess">New session</button></div>
     <label>Station callsign<input id="ct_call" class="mono" autocapitalize="characters" placeholder="your call"></label>
@@ -672,8 +679,24 @@ function setAuto(on){autoDT=on;fillNow();
 ['date','time'].forEach(id=>$(id).addEventListener('input',()=>{if(autoDT)setAuto(false)}));
 
 /* ---------- mode tabs ---------- */
-const setMode=m=>{const was=S.mode;S.mode=m;document.body.dataset.mode=m;if(was!==m&&typeof applyScale==='function')applyScale();document.body.dataset.pota=potaRole();if(m!=='pota'&&typeof curPane!=='undefined'&&curPane==='pota')showPane('log');if(m==='pota'&&S.pota&&Date.now()-POTA.at>50e3)potaFetch(false);if(typeof applyFold==='function'&&S.fd)applyFold();if(m==='fd'&&S.fd)queueFD();shPlace();if(m==='ct'&&S.ct){ctBuildRcvd();queueCt()}if((was==='fd'||was==='ct'||m==='fd'||m==='ct')&&was!==m&&S.share&&S.share.role!=='off')shConfig();document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===m));$('expAct').style.display=m==='pota'?'':'none';save();check();renderSide()};
-document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>setMode(b.dataset.m));
+const setMode=m=>{const was=S.mode;S.mode=m;document.body.dataset.mode=m;if(was!==m&&typeof applyScale==='function')applyScale();document.body.dataset.pota=potaRole();if(m!=='pota'&&typeof curPane!=='undefined'&&curPane==='pota')showPane('log');if(m==='pota'&&S.pota&&Date.now()-POTA.at>50e3)potaFetch(false);if(typeof applyFold==='function'&&S.fd)applyFold();if(m==='fd'&&S.fd)queueFD();shPlace();if(m==='ct'&&S.ct){ctBuildRcvd();queueCt()}if((was==='fd'||was==='ct'||m==='fd'||m==='ct')&&was!==m&&S.share&&S.share.role!=='off')shConfig();markTabs(m);$('expAct').style.display=m==='pota'?'':'none';save();check();renderSide()};
+/* Winter Field Day lives in the Field Day tab; underneath it is the contest engine with the WFD rules */
+function wfdView(){return S.mode==='ct'&&!!(S.ui&&S.ui.wfd)&&!!S.ct&&S.ct.id==='WFD'}
+function markTabs(m){
+  const w=wfdView();document.body.dataset.wfd=w?'1':'';
+  document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-pressed',w?b.dataset.m==='fd':b.dataset.m===m));
+  document.querySelectorAll('[data-fk]').forEach(b=>b.setAttribute('aria-pressed',(b.dataset.fk==='winter')===w));
+  const t=$('ctTitle');if(t)t.textContent=w?'Winter Field Day':'Contest';
+}
+function goWinter(){
+  S.ui=S.ui||{};
+  if(S.ct.id!=='WFD'){if(!CTR){flash('Winter Field Day rules are still loading — try again in a moment');return}S.ui.wfd=true;ctChoose('WFD')}
+  S.fdKind='winter';S.ui.wfd=true;setMode('ct');renderCt();
+}
+document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{S.ui=S.ui||{};
+  if(b.dataset.m==='fd'&&S.fdKind==='winter')return goWinter();
+  S.ui.wfd=false;setMode(b.dataset.m)});
+document.querySelectorAll('[data-fk]').forEach(b=>b.onclick=()=>{S.ui=S.ui||{};if(b.dataset.fk==='winter')return goWinter();S.fdKind='';S.ui.wfd=false;setMode('fd')});
 
 /* ---------- settings ---------- */
 ['call','op','grid','pwr'].forEach(k=>{const el=$('s_'+k);el.oninput=()=>{S[k]=['call','op','grid'].includes(k)?el.value.toUpperCase().trim():el.value.trim();save();renderSide()}});
@@ -1306,7 +1329,7 @@ $('rows').onclick=e=>{
     $('formTitle').textContent=`Editing ${q.call}`;$('saveBtn').textContent='Save changes';renderRows();check();$('call').focus();scrollTo({top:0,behavior:'smooth'})}
   if(dl){const i=Q.findIndex(x=>x.id===dl);lastDeleted=Q.splice(i,1)[0];markDel(lastDeleted);save();renderRows();renderSide();toast(`Deleted ${lastDeleted.call}`,true)}
 };
-const setModeQuiet=m=>{S.mode=m;document.body.dataset.mode=m;shPlace();if(m==='ct'&&S.ct)ctBuildRcvd();document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===m))};
+const setModeQuiet=m=>{S.mode=m;document.body.dataset.mode=m;shPlace();if(m==='ct'&&S.ct)ctBuildRcvd();markTabs(m)};
 
 /* ---------- toast ---------- */
 let tt;function toast(msg,undo){$('toastMsg').textContent=msg;$('undo').style.display=undo?'':'none';$('toast').className='toast show';clearTimeout(tt);tt=setTimeout(()=>$('toast').className='toast',undo?6000:2200)}
@@ -1751,7 +1774,8 @@ async function ctLoad(){
   ctLists();
   $('ctList').innerHTML=CTR.contests.map(c=>`<option value="${esc(c.name)} · ${esc(c.id)}">${CTR.packs[c.id]?'★ full rules':''}</option>`).join('');
   $('ct_tpl').innerHTML=Object.entries(TPL).map(([k,t])=>`<option value="${k}">${esc(t.label)}</option>`).join('');
-  ctFill();if(S.mode==='ct')ctBuildRcvd();renderCt();applyFold();
+  ctFill();if(S.mode==='ct')ctBuildRcvd();renderCt();applyFold();markTabs(S.mode);
+  if(S.ct&&S.ct.id&&!(S.ct.id in ctChecks))ctCheckRun(S.ct.id);
 }
 function ctFill(){
   if(document.activeElement!==$('ct_pick'))$('ct_pick').value=S.ct.id?`${ctName(S.ct.id)} · ${S.ct.id}`:'';
@@ -1769,17 +1793,22 @@ $('ct_pick').addEventListener('change',()=>{
   if(id===CTR.fieldDay){setMode('fd');flash('ARRL Field Day has its own tab');return}
   if(!CTR.contests.some(c=>c.id===id)){flash('Pick a contest from the list');ctFill();return}
   if(id===S.ct.id){ctFill();return}
-  S.ct.id=id;S.ct.side='';S.ct.tpl='';S.ui=S.ui||{};S.ui.ctOpen=true;
+  ctChoose(id);
+});
+function ctChoose(id){
+  S.ct.id=id;S.ct.side='';S.ct.tpl='';S.ui=S.ui||{};S.ui.ctOpen=true;if(id!=='WFD')S.ui.wfd=false;
   const ev=Q.filter(q=>q.contest===id&&q.event).map(q=>q.event).sort().pop();
   const recent=ev&&(Date.now()-Date.parse(ev.split(':')[1].slice(0,10)))<4*864e5;S.ct.event=recent?ev:`${id}:${nowUTC().date}`;
-  save();renderCt();ctBuildRcvd();check();if(S.share.role!=='off')shConfig();
-});
+  save();renderCt();ctBuildRcvd();check();if(S.share.role!=='off')shConfig();markTabs(S.mode);
+  if(!(id in ctChecks))ctCheckRun(id);
+}
 $('ct_session').onchange=()=>{S.ct.event=$('ct_session').value;save();renderCt();renderRows();if(S.share.role!=='off')shConfig()};
 ['call','power','opcat','assisted','name','club'].forEach(k=>$('ct_'+k).addEventListener($('ct_'+k).tagName==='SELECT'?'change':'input',()=>{S.ct[k]=k==='call'?$('ct_call').value.toUpperCase().replace(/\s/g,''):$('ct_'+k).value;if(k==='call')$('ct_call').value=S.ct.call;save();queueCt()}));
 $('ct_side').onchange=()=>{S.ct.side=$('ct_side').value;save();renderCt();ctBuildRcvd();check()};
 $('ct_tpl').onchange=()=>{S.ct.tpl=$('ct_tpl').value;save();renderCt();ctBuildRcvd();check()};
 $('ctSetup').addEventListener('input',e=>{const k=e.target.dataset.sk;if(!k)return;S.ct.setup[k]=e.target.value.toUpperCase().trim();save();queueCt()});
-$('ctObj').addEventListener('change',e=>{const k=e.target.dataset.ob;if(!k)return;S.ct.obj[k]=e.target.checked;save();queueCt()});
+const ctObj=()=>{S.ct.objs=S.ct.objs||{};return S.ct.objs[S.ct.event]=S.ct.objs[S.ct.event]||{}};   // objectives are ticked per event, so last year's don't carry over
+$('ctObj').addEventListener('change',e=>{const k=e.target.dataset.ob;if(!k)return;ctObj()[k]=e.target.checked;save();queueCt()});
 function setupAuto(f){const c=ctyOf(ctMyCall());return f.auto==='mycq'?(c?String(c.cq):''):f.auto==='myitu'?(c?String(c.itu):''):f.auto==='mygrid'?String(S.grid||'').slice(0,4):''}
 const sentVal=k=>k==='serial'?String(ctNextSerial()):(S.ct.setup[k]||setupAuto((ctPack().setup||[]).find(f=>f.key===k)||{})||'');
 function ctBuildRcvd(){
@@ -1800,6 +1829,39 @@ function ctPrefill(){
 }
 function ctNextSerial(){const me=S.share.name||'';let n=0;for(const q of ctList())if(q.mycall===ctMyCall()&&(q.stn||'')===me)n=Math.max(n,parseInt(q.ctx&&q.ctx.sent.serial,10)||0);return n+1}
 let ctQ=false;function queueCt(){if(ctQ)return;ctQ=true;requestAnimationFrame(()=>{ctQ=false;renderCt()})}
+let ctChecks={};
+function ctDatesLine(raw){   // the next (or latest) event dates written in the rules
+  const D=raw.dates;if(!D)return'';const now=Date.now(),ks=Object.keys(D).sort();
+  const k=ks.find(y=>Date.parse(D[y].end)>=now)||ks[ks.length-1],d=D[k],f=t=>`${t.slice(0,10)} ${t.slice(11,16).replace(':','')}Z`;
+  return Date.parse(d.end)<now?` · <span class="rules-warn">No dates after ${esc(k)} in these rules yet — check the official page</span>`:` · ${esc(f(d.start))} to ${esc(f(d.end))}${d.deadline?' · logs due '+esc(d.deadline):''}`;
+}
+function ctWarnLine(id){const c=ctChecks[id];return c&&c.changed===true?` · <span class="rules-warn">⚠ The sponsor's rules page now shows "${esc(c.found)}" — the rules in the logger may be out of date. Press Check for rule updates.</span>`:''}
+async function ctCheckRun(id){
+  const raw=CTR&&CTR.packs[id];if(!DESKTOP||!raw||!raw.check)return null;
+  ctChecks[id]=null;
+  try{const r=await fetch(`rules-check?pack=contests.json&id=${encodeURIComponent(id)}`,{cache:'no-store'});ctChecks[id]=await r.json()}catch(e){ctChecks[id]=null}
+  if(S.ct.id===id)renderCt();return ctChecks[id];
+}
+async function rulesUpdate(){
+  const msg=t=>document.querySelectorAll('.rulesMsg').forEach(e=>e.innerHTML=t);
+  document.querySelectorAll('.rulesUpd').forEach(b=>b.disabled=true);msg('Checking…');
+  let files=null;
+  try{
+    if(DESKTOP){try{const r=await fetch('rules-refresh',{method:'POST'});files=(await r.json()).files}catch(e){files=null}}
+    await fdLoadRules();await ctLoad();ctChecks={};await ctCheckRun('WFD');if(S.ct&&S.ct.id&&S.ct.id!=='WFD')await ctCheckRun(S.ct.id);
+    const p=[],bad=files?files.filter(f=>!f.ok):[];
+    if(DESKTOP&&!files)p.push(`<span class="rules-warn">The logger engine didn't answer — using the rules on this computer</span>`);
+    else if(files&&bad.length===files.length)p.push(`<span class="rules-warn">Couldn't download rules (${esc(bad[0].error||'error')}) — using the ones on this computer</span>`);
+    else p.push(DESKTOP?'Rules up to date':'Rules up to date (the web version always loads the newest)');
+    if(FDR)p.push(`ARRL Field Day ${esc(FDR.rulesYear)}`);const w=CTR&&CTR.packs.WFD;if(w)p.push(`Winter Field Day ${esc(w.rulesYear)}`);if(CTR&&CTR.updated)p.push(`contests updated ${esc(CTR.updated)}`);
+    const warn=[];if(fdCheck&&fdCheck.changed===true)warn.push(`ARRL's rules page now says "Revised ${esc(fdCheck.found)}"`);
+    if(ctChecks.WFD&&ctChecks.WFD.changed===true)warn.push(`WFDA's rules page now shows "${esc(ctChecks.WFD.found)}"`);
+    if(warn.length)p.push(`<span class="rules-warn">⚠ ${warn.join('; ')} — the rules in the logger may be out of date</span>`);
+    p.push('checked '+new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}));
+    msg(p.join(' · '));
+  }finally{document.querySelectorAll('.rulesUpd').forEach(b=>b.disabled=false)}
+}
+document.querySelectorAll('.rulesUpd').forEach(b=>b.onclick=rulesUpdate);
 function renderCt(){
   if(!CTR)return;const raw=CTR.packs[S.ct.id],P=ctPack();ctFill();ctSessions();
   $('ct_side').closest('label').style.display=raw&&raw.sides?'':'none';
@@ -1808,7 +1870,7 @@ function renderCt(){
   const setup=P.setup||[];
   const skeys=S.ct.id+'|'+setup.map(f=>f.key).join(',');if(!$('ctSetup').contains(document.activeElement)||$('ctSetup').dataset.keys!==skeys){$('ctSetup').dataset.keys=skeys;$('ctSetup').innerHTML=setup.map(f=>`<label>${esc(f.label)}<input class="mono" data-sk="${esc(f.key)}" value="${esc(S.ct.setup[f.key]||'')}" placeholder="${esc(setupAuto(f))}" ${f.type==='sect'||f.type==='sectdx'?'list="sectList"':''}></label>`).join('');}
   $('ctExch').textContent=S.ct.id?`${S.ct.id} · ${ctMyCall()||'CALL?'} · sends ${(P.sent||[]).map(k=>k==='rst'?'RST':k==='serial'?'#'+ctNextSerial():sentVal(k)||k.toUpperCase()+'?').join(' ')}`:'';
-  $('ctRules').innerHTML=S.ct.id?`${esc(ctName(S.ct.id))} · <span class="mono">${esc(S.ct.id)}</span> · `+(raw?`★ full rules${raw.rulesYear?' ('+raw.rulesYear+')':''}: exchange checks, dupes and live score · <a href="${esc(raw.rulesUrl)}" target="_blank" rel="noopener">official rules</a>${raw.notes?' · '+esc(raw.notes):''}`:'logging and Cabrillo/ADIF export; the score is calculated by the sponsor')
+  $('ctRules').innerHTML=S.ct.id?`${esc(ctName(S.ct.id))} · <span class="mono">${esc(S.ct.id)}</span> · `+(raw?`★ full rules${raw.rulesYear?' ('+raw.rulesYear+(raw.revised?', '+esc(raw.revised):'')+')':''}: exchange checks, dupes and live score · <a href="${esc(raw.rulesUrl)}" target="_blank" rel="noopener">official rules</a>${ctDatesLine(raw)}${ctWarnLine(S.ct.id)}${raw.notes?' · '+esc(raw.notes):''}`:'logging and Cabrillo/ADIF export; the score is calculated by the sponsor')
     :`Pick a contest — ${CTR.contests.length} available, ${Object.keys(CTR.packs).length} with full rules (★). ARRL Field Day has its own tab.`;
   const w=[];if(!S.ct.id)w.push('Choose a contest.');
   for(const f of setup){const v=S.ct.setup[f.key]||setupAuto(f);if(!v)w.push(`Enter ${/^[A-Z]{2}/.test(f.label)?f.label:f.label.toLowerCase()}.`);else{const e=fieldErr(f,v);if(e)w.push(e+'.')}}
@@ -1816,8 +1878,8 @@ function renderCt(){
   if(!S.fd.op)w.push('Enter the operator callsign in the Operator box.');
   $('ctWarn').textContent=w.join(' ');
   $('ctObjBox').hidden=!(raw&&raw.objectives);
-  if(raw&&raw.objectives){const st=ctStats();$('ctObj').innerHTML=raw.objectives.map(o=>{const on=o.auto?st.auto[o.id]:S.ct.obj[o.id];
-    return`<div class="bonus">${o.auto?'<span class="hint">auto</span>':`<input type="checkbox" data-ob="${esc(o.id)}" ${on?'checked':''} aria-label="${esc(o.label)}">`}<span>${esc(o.label)}</span><b>×${o.om}${on?'':' —'}</b></div>`}).join('');$('ctObjTotal').textContent=`objective multiplier ×${st.om}`}
+  if(raw&&raw.objectives){const st=ctStats();$('ctObj').innerHTML=raw.objectives.map(o=>{const on=o.auto?st.auto[o.id]:ctObj()[o.id];
+    return`<div class="bonus">${o.auto?'<span class="hint">auto</span>':`<input type="checkbox" data-ob="${esc(o.id)}" ${on?'checked':''} aria-label="${esc(o.label)}">`}<span>${esc(o.label)}</span><b>×${o.om}${on?'':' —'}</b></div>`}).join('');$('ctObjTotal').textContent=raw.score==='omPlus1'?`objectives ${st.omRaw} → score × ${st.om}`:`objective multiplier ×${st.om}`}
   if(S.mode==='ct')renderSide();
 }
 
@@ -1857,11 +1919,13 @@ function ctStats(){
     const t=Date.parse(`${q.date}T${String(q.time).slice(0,2)}:${String(q.time).slice(2,4)}:00Z`);if(now-t<600e3)r10.push(q);if(now-t<3600e3)r60.push(q);
   }
   const mult=ms.reduce((s,x)=>s+x.size,0),raw=CTR&&CTR.packs[S.ct.id];
-  const auto={bands6:bands.size>=6,modes2:modes.size>=2};let om=0;
-  if(raw&&raw.objectives){for(const o of raw.objectives){if(o.auto?auto[o.auto]:S.ct.obj[o.id])om+=o.om}auto.sixbands=auto.bands6;auto.modes=auto.modes2}
+  const b3=Object.values(bm).filter(x=>x.CW+x.DG+x.PH>=3).length;   // bands with at least 3 contacts
+  const A={bands6:bands.size>=6,modes2:modes.size>=2,bands6x3:b3>=6,bands12x3:b3>=12},auto={};let om=0;
+  if(raw&&raw.objectives){const ob=ctObj();for(const o of raw.objectives){const on=o.auto?!!A[o.auto]:!!ob[o.id];if(o.auto)auto[o.id]=on;if(on)om+=o.om}}
+  const plus1=raw&&raw.score==='omPlus1',omx=plus1?om+1:Math.max(1,om);
   const pw=raw&&raw.power?(raw.power.find(p=>p.id===({HIGH:'high',LOW:'low',QRP:'qrp'})[S.ct.power])||{mult:1}).mult:1;
-  let score=null;if(!P.generic){score=raw&&raw.objectives?pts*Math.max(1,om):pts*(P.mults&&P.mults.length?mult:1)*pw}
-  return{P,list,pts,qsos,dupes,ms,mult,bm,ops,score,om:Math.max(1,om),pw,rate10:r10.length*6,rate60:r60.length,auto};
+  let score=null;if(!P.generic){score=raw&&raw.objectives?pts*omx:pts*(P.mults&&P.mults.length?mult:1)*pw}
+  return{P,list,pts,qsos,dupes,ms,mult,bm,ops,score,om:omx,omRaw:om,pw,rate10:r10.length*6,rate60:r60.length,auto};
 }
 function renderCtSide(p){
   if(!S.ct.id){p.innerHTML='<h2>Contest</h2><p class="hint">Pick a contest in the panel above to start logging.</p>';return}
@@ -1872,7 +1936,7 @@ function renderCtSide(p){
     board=`<h2 style="margin-top:10px">${esc(m.name)} worked</h2><div class="sects">${all.map(x=>`<span class="${got.has(x)?'on':''}">${esc(x)}</span>`).join('')}</div>`}
   p.innerHTML=`<h2>${esc(ctName(S.ct.id))}</h2>
   <div class="kpis"><div>${P.generic?'QSOs':'Claimed score'}<b>${P.generic?st.qsos:st.score.toLocaleString()}</b></div><div>${P.generic?'Dupes':'QSOs'}<b>${P.generic?st.dupes:st.qsos}</b></div><div>${P.generic?'Bands':'Mults'}<b>${P.generic?Object.keys(st.bm).length:(CTR.packs[S.ct.id]&&CTR.packs[S.ct.id].objectives?'×'+st.om:st.mult)}</b></div></div>
-  <p class="hint">${P.generic?'The sponsor calculates the score from your Cabrillo log.':`${st.pts} QSO points${P.mults&&P.mults.length?' × '+st.mult+' mults':''}${st.pw>1?' × '+st.pw+' power':''}${CTR.packs[S.ct.id]&&CTR.packs[S.ct.id].objectives?' × '+st.om+' objectives':''}${st.dupes?` · ${st.dupes} dupe${st.dupes>1?'s':''} not counted`:''}`}${multLines?'<br>'+multLines:''}</p>
+  <p class="hint">${P.generic?'The sponsor calculates the score from your Cabrillo log.':`${st.pts} QSO points${P.mults&&P.mults.length?' × '+st.mult+' mults':''}${st.pw>1?' × '+st.pw+' power':''}${CTR.packs[S.ct.id]&&CTR.packs[S.ct.id].objectives?(CTR.packs[S.ct.id].score==='omPlus1'?` × (${st.omRaw} objectives + 1)`:' × '+st.om+' objectives'):''}${st.dupes?` · ${st.dupes} dupe${st.dupes>1?'s':''} not counted`:''}`}${multLines?'<br>'+multLines:''}</p>
   <div class="ctrate"><div class="hint">Last 10 min<br><b class="mono" style="font-size:20px;color:var(--ink)">${st.rate10}/h</b></div><div class="hint">Last hour<br><b class="mono" style="font-size:20px;color:var(--ink)">${st.rate60}</b></div><div class="hint">Next serial<br><b class="mono" style="font-size:20px;color:var(--ink)">${ctNextSerial()}</b></div></div>
   ${rows?`<table class="fdt"><thead><tr><th>Band</th><th>CW</th><th>Digital</th><th>Phone</th></tr></thead><tbody>${rows}</tbody></table>`:''}
   ${Object.keys(st.ops).length>1||S.share.role!=='off'?`<h2>Operators</h2>${barList(st.ops)}`:''}${board}`;
@@ -2436,7 +2500,7 @@ $('settingsBox').addEventListener('input',e=>{if(/^cfg_/.test(e.target.id||''))c
 $('settingsBox').addEventListener('change',e=>{if(/^cfg_/.test(e.target.id||''))cfgDirty=true});
 
 /* ---------- version and the feedback form (a GitHub issue form, filled in with what we already know) ---------- */
-const APP_VER='1.9.1';
+const APP_VER='1.10.0';
 let appVersion=APP_VER;
 (async()=>{if(DESKTOP)try{appVersion=await window.desktop.version()}catch(e){}$('appVer').textContent=`NEM Logger ${appVersion}${DESKTOP?'':' (web app)'}`})();
 function feedbackUrl(){

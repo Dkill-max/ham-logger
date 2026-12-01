@@ -1,6 +1,6 @@
 {
- "packVersion": 1,
- "updated": "2026-11-29",
+ "packVersion": 2,
+ "updated": "2026-11-30",
  "source": "Contest list: ADIF 3.1 Contest_ID enumeration (via tcadif, ISC, (c) 2023-2026 Thomas Cort). Rule packs written from each sponsor's published rules.",
  "contests": [
   {
@@ -1874,8 +1874,8 @@
   "WFD": {
    "name": "Winter Field Day",
    "sponsor": "WFDA",
-   "rulesUrl": "https://winterfieldday.org/",
-   "rulesYear": 2025,
+   "rulesUrl": "https://winterfieldday.org/sop.php",
+   "rulesYear": 2027,
    "mode": "MIXED",
    "bands": [
     "160m",
@@ -1888,12 +1888,15 @@
     "2m",
     "1.25m",
     "70cm",
+    "33cm",
+    "23cm",
+    "13cm",
     "SAT"
    ],
    "setup": [
     {
      "key": "cls",
-     "label": "My category (e.g. 1O)",
+     "label": "My class and category (e.g. 2O)",
      "type": "wfdclass"
     },
     {
@@ -1928,60 +1931,71 @@
    "noFT8": true,
    "objectives": [
     {
-     "id": "altpwr",
-     "label": "Operate 100% on alternative power",
+     "id": "stnalt",
+     "label": "Station equipment on alternative power",
      "om": 1
     },
     {
+     "id": "altpwr100",
+     "label": "100% on alternative power (lights and heat too)",
+     "om": 2
+    },
+    {
      "id": "away",
-     "label": "Operate away from home (over \u00bd mile)",
+     "label": "Operate away from home (more than \u00bd mile)",
      "om": 3
     },
     {
      "id": "ants",
-     "label": "Two or more field antennas (not pre-installed)",
+     "label": "Multiple antennas, at least one contact on each",
      "om": 1
     },
     {
-     "id": "fmsat",
-     "label": "FM satellite contact",
+     "id": "sstv",
+     "label": "Send and receive the WFD SSTV image",
      "om": 2
     },
     {
-     "id": "linsat",
-     "label": "SSB or CW satellite contact",
+     "id": "xband",
+     "label": "Cross-band repeater: set up and make 3 contacts",
      "om": 3
     },
     {
      "id": "winlink",
-     "label": "Winlink email sent and received via RF",
+     "label": "Send and receive a Winlink email",
      "om": 1
     },
     {
      "id": "bulletin",
-     "label": "Copied the WFD Special Bulletin",
+     "label": "Copy the WFD Bulletin (send the copy with your log)",
      "om": 1
     },
     {
      "id": "sixbands",
-     "label": "Operated on at least six bands",
+     "label": "3 contacts on each of at least 6 bands",
      "om": 6,
-     "auto": "bands6"
+     "auto": "bands6x3"
+    },
+    {
+     "id": "twelvebands",
+     "label": "3 contacts on each of at least 12 bands",
+     "om": 6,
+     "auto": "bands12x3"
     },
     {
      "id": "modes",
-     "label": "Used multiple modes",
+     "label": "Use multiple modes",
      "om": 2,
      "auto": "modes2"
     },
     {
      "id": "qrp",
-     "label": "QRP (10 W phone / 5 W CW-digital or less)",
+     "label": "QRP the whole event (10 W phone / 5 W CW-digital)",
      "om": 4
     },
     {
      "id": "sixhours",
-     "label": "Six continuous hours",
+     "label": "Operate six continuous hours",
      "om": 2
     }
    ],
@@ -1995,9 +2009,25 @@
      "sect"
     ]
    },
-   "notes": "Rules shown are the 2025 rules \u2014 check winterfieldday.org for this year's. FT8/FT4 don't count. No 60/30/17/12 m.",
+   "notes": "2027 rules (v3): score = QSO points \u00d7 (objectives + 1). 100 W PEP max. FT8, FT4 and other WSJT modes don't count (JTTY is allowed). No 60/30/17/12 m. Each station once per band and mode group.",
    "adif": "WFD",
-   "cab": "WFD"
+   "cab": "WFD",
+   "revised": "Version 3, 04 OCT 2026",
+   "rulesPdf": "https://winterfieldday.org/downloads/2027-rules-v3.pdf",
+   "dates": {
+    "2027": {
+     "start": "2027-01-23T16:00Z",
+     "end": "2027-01-24T21:59Z",
+     "deadline": "2027-03-01 23:59 UTC"
+    }
+   },
+   "score": "omPlus1",
+   "check": {
+    "url": "https://winterfieldday.org/sop.php",
+    "pattern": "(\\d{4}-rules-v\\d+)\\.pdf",
+    "expect": "2027-rules-v3",
+    "raw": true
+   }
   },
   "ARRL-10": {
    "name": "ARRL 10-Meter Contest",

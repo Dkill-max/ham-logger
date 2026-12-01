@@ -114,6 +114,7 @@ Portable .exe is built from the same unpacked directory as the zip. Optional: th
 | Club Log REST API | User's personal token | Per-user tokens, created by the user | OK |
 | LoTW / TQSL | User's own TQSL and certificate | ARRL; signing is done by the user's TQSL | OK |
 | ARRL LoTW user activity list (added in 1.9.0) | Member badge: date of each station's last LoTW upload | Public file published by ARRL for logging programs (callsign and date only — facts); downloaded at most once a day and cached on the user's computer | OK |
+| winterfieldday.org rules page (added in 1.10.0) | "Check for rule updates" reads the public rules page to see if a new rules revision was posted (same as the existing ARRL Field Day page check) | Public web page, read only when the user presses the button or opens Winter Field Day; no data sent | OK |
 | Club Log `watch.php` (added in 1.9.0) | Member badge: Club Log member / OQRS | Needs the user's own Club Log API key; Club Log asks programs to avoid excessive requests and to stop at the first HTTP 403 | Results cached for a day per callsign; checks stop at the first 403. OK |
 | POTA (api.pota.app) | Spots, spotting, park search | POTA rules allow self-spotting and spotting by anyone; no published developer terms found; many third-party apps use the same API | OK — **Courtesy item:** consider telling POTA about the app |
 | DX clusters (telnet) | User-chosen public nodes | Public; login with own callsign | OK |
@@ -160,6 +161,7 @@ Optional, not done (not required for compliance): a Debian `copyright` file in t
 
 ### Later versions
 
+- **1.10.0** (Winter Field Day in the Field Day tab, Check for rule updates): no new libraries; the WFDA rules page check added to Item 7. Winter Field Day rules in rules/contests.json are written from WFDA's published 2027 rules (facts: points, objectives, dates).
 - **1.9.0** (member badges, split from spots): no new libraries or bundled files; two new data sources added to Item 7 above. Notices files unchanged except for that mention in THIRD_PARTY.md.
 
 ## 4. Unresolved items

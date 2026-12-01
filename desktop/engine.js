@@ -686,10 +686,11 @@ class Engine {
   /* rule packs: bundled copy, replaced by a newer one from GitHub when available */
   rulesCache(f) { return path.join(this.dataDir, 'rules', f); }
   async refreshRules() {
+    const out = [];
     for (const f of RULE_FILES) {
       try {
         const r = await fetch(RULES_RAW + f, { headers: { 'User-Agent': UA }, signal: AbortSignal.timeout(15000) });
-        if (!r.ok) continue;
+        if (!r.ok) { out.push({ file: f, ok: false, error: `HTTP ${r.status}` }); continue; }
         const txt = await r.text(), pack = JSON.parse(txt);
         let bundled = {}; try { bundled = JSON.parse(fs.readFileSync(path.join(this.webDir, 'rules', f), 'utf8')); } catch (_) {}
         const ver = p => String(p.packVersion || p.version || 0);
@@ -697,19 +698,23 @@ class Engine {
           fs.mkdirSync(path.dirname(this.rulesCache(f)), { recursive: true }); fs.writeFileSync(this.rulesCache(f), txt);
           this.log(`rules ${f}: version ${ver(pack)}`);
         }
-      } catch (e) { /* offline: keep what we have */ }
+        out.push({ file: f, ok: true, version: ver(pack), updated: pack.updated || '' });
+      } catch (e) { out.push({ file: f, ok: false, error: e.name === 'TimeoutError' ? 'timed out' : (e.cause && e.cause.code === 'ENOTFOUND' ? 'no internet connection' : e.message) }); }
     }
+    return out;
   }
-  async checkRulesPage(file) {
+  async checkRulesPage(file, id) {   // does the sponsor's rules page still show the revision our rules were written from?
     let pack; try { pack = JSON.parse(this.readRules(file)); } catch (_) { return { error: 'unknown rule pack' }; }
-    if (!pack.check || !pack.check.url) return { error: 'no check for this pack' };
+    if (id) pack = (pack.packs || {})[id] || {};
+    const c = pack.check; if (!c || !c.url) return { error: 'no check for this pack' };
+    const want = String(c.expect || pack.revised || '');
     try {
-      const r = await fetch(pack.check.url, { headers: { 'User-Agent': UA }, signal: AbortSignal.timeout(15000) });
-      const text = (await r.text()).replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ');
-      const m = text.match(new RegExp(pack.check.revisedPattern, 'i'));
-      if (!m) return { checked: true, found: null, pack: pack.revised, changed: null };
+      const r = await fetch(c.url, { headers: { 'User-Agent': UA }, signal: AbortSignal.timeout(15000) });
+      let text = await r.text(); if (!c.raw) text = text.replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ');
+      const m = text.match(new RegExp(c.pattern || c.revisedPattern, 'i'));
+      if (!m) return { checked: true, found: null, pack: want, changed: null };
       const found = m[1].replace(/\s+/g, ' ').trim();
-      return { checked: true, found, pack: pack.revised, changed: found.toLowerCase() !== String(pack.revised).toLowerCase() };
+      return { checked: true, found, pack: want, changed: found.toLowerCase() !== want.toLowerCase() };
     } catch (e) { return { checked: false, error: e.name === 'TimeoutError' ? 'timed out' : e.message }; }
   }
   readRules(f) {
@@ -791,7 +796,7 @@ class Engine {
         try { const t = this.readRules(p.slice(7)); res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' }); return res.end(t); }
         catch (_) { return this.json(res, 404, { error: 'no such rule pack' }); }
       }
-      if (p === '/rules-check') return this.json(res, 200, await this.checkRulesPage(u.searchParams.get('pack') || ''));
+      if (p === '/rules-check') return this.json(res, 200, await this.checkRulesPage(u.searchParams.get('pack') || '', u.searchParams.get('id') || ''));
       if (p === '/share/status') return this.json(res, 200, this.shareStatus());
       if (p === '/pota/spots') {
         try { return this.json(res, 200, { spots: await this.pota.spots(!!u.searchParams.get('fresh')) }); }
@@ -824,6 +829,7 @@ class Engine {
       }
       return this.serveFile(res, p);
     }
+    if (req.method === 'POST' && p === '/rules-refresh') return this.json(res, 200, { files: await this.refreshRules() });
     if (req.method === 'POST' && p === '/freq') {
       try {
         const b = await this.readBody(req, 1000), mhz = parseFloat(b.freq_mhz);

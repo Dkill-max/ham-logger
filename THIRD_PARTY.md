@@ -32,7 +32,7 @@ because it is part of the js-yaml package.
 | NSIS (Windows installer) and the AppImage runtime (Linux), added by electron-builder | Installer wrappers | zlib/libpng (NSIS), MIT (AppImage runtime) |
 
 Online services the program talks to (QRZ.com, HamQTH, Club Log, LoTW / TQSL, ARRL's public LoTW user
-activity list, POTA, DX clusters,
+activity list, the ARRL and Winter Field Day Association rules pages, POTA, DX clusters,
 N0NBH / hamqsl.com and NOAA SWPC propagation data, GitHub) are used through their public interfaces
 under their own terms with each user's own account where one is needed; none of their code is included.
 
