@@ -287,6 +287,90 @@ body.setopen main,body.setopen .fdsec,body.setopen .ctsec,body.setopen #pTabs,bo
 @media(max-width:760px){.setpage{grid-template-columns:1fr}.setnav{position:static;flex-direction:row;flex-wrap:wrap}.setnav [data-st]{padding:8px 10px;font-size:14px}}
 @media(prefers-reduced-motion:reduce){.meter i{transition:none}}
 @media(max-width:600px){table{font-size:13px}.logbar input{width:100%}.clock{margin-left:0;text-align:left}}
+
+/* ===== 1.11 phone layout (lay-p): slim top bar, bottom tabs, every view fits the screen ===== */
+.pcall,.pmode,.psetup,.pmore,.pnav{display:none}
+body.lay-p{height:100vh;height:100dvh;display:flex;flex-direction:column;overflow:hidden}
+.lay-p>*{flex:none}
+.lay-p header{flex-wrap:nowrap;gap:8px;padding:6px 10px calc(6px) 10px;padding-top:max(6px,env(safe-area-inset-top));border-bottom-width:2px}
+.lay-p header>div:first-child,.lay-p header .tabs,.lay-p header .zoomctl,.lay-p .clock span{display:none}
+.lay-p .pcall{display:block;flex:none;font-size:16px;white-space:nowrap}
+.lay-p .pmode{display:block;width:auto;min-height:34px;padding:4px 26px 4px 10px;font:600 15px "IBM Plex Sans Condensed",system-ui,sans-serif;border-radius:999px;background-color:var(--red);color:#fff;border-color:var(--red);flex:0 1 auto;max-width:44vw}
+.lay-p .psetup{display:none;min-height:34px;padding:4px 10px;font-size:14px}
+body.lay-p:is([data-mode=fd],[data-mode=ct]) .psetup{display:inline-flex;align-items:center}
+body.lay-p[data-pv=setup] .psetup{border-color:var(--red);color:var(--red)}
+.lay-p .clock{margin-left:auto;flex:none}.lay-p .clock b{font-size:16px}
+.lay-p .gearbtn{min-height:34px;width:34px;padding:0;font-size:18px}
+.lay-p .statusbar{display:none!important}
+.lay-p .pnav{display:flex;border-top:1px solid var(--rule);background:var(--panel);padding:4px 0 max(4px,env(safe-area-inset-bottom))}
+.pnav button{flex:1;border:0;background:none;color:var(--mute);font:600 12px "IBM Plex Sans Condensed",system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;gap:0;padding:4px 2px;min-height:48px;cursor:pointer}
+.pnav button i{font-style:normal;font-size:19px;line-height:1.2}.pnav button span{font-weight:400;font-size:11px}
+.pnav button[aria-current=page]{color:var(--red)}
+body.lay-p:not(.desktop):not([data-mode=pota]) .pnav [data-pv=spots]{display:none}
+body.lay-p.setopen .pnav{display:none}
+body.lay-p.setopen #settingsBox{flex:1 1 auto;min-height:0;overflow:auto}
+/* which part of the page each view shows */
+body.lay-p:not([data-pv=qso]) main,body.lay-p:not([data-pv=qso]) #parkFinder{display:none!important}
+body.lay-p:not([data-pv=setup]) .fdsec{display:none!important}
+body.lay-p:is([data-pv=qso],[data-pv=setup]) #pTabs{display:none!important}
+body.lay-p:not(.setopen) main,body.lay-p:not(.setopen) .fdsec,body.lay-p #parkFinder:not([hidden]),body.lay-p:not(.setopen) #pTabs{flex:1 1 auto;min-height:0;overflow:auto}
+body.lay-p .fdsec{margin:0;padding:10px 10px 16px;max-width:none}
+/* New QSO */
+.lay-p main{display:block;padding:8px 8px 0;max-width:none;position:static}
+.lay-p #entry{padding:10px 10px 0;border-left-width:3px;border-radius:10px;display:flex;flex-direction:column;min-height:100%}
+.lay-p #entry .ftitle{display:none}
+.lay-p #entry label{font-size:12px;gap:1px}
+.lay-p #entry input,.lay-p #entry select{min-height:40px;padding:6px 8px}
+.lay-p #entry .callrow{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 8px;margin-bottom:6px}
+.lay-p #entry .callrow .f-call{grid-column:1/-1}
+.lay-p #call{font-size:26px;padding:6px 10px}
+.lay-p #entry .grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px 8px}
+.lay-p #entry .grid>.f-wide{grid-column:span 2}
+.lay-p:not(.pmore-open) #entry .f-more{display:none}
+.lay-p .pmore{display:block;width:100%;text-align:left;border:0;background:none;color:var(--mute);font:500 13px "IBM Plex Sans Condensed",system-ui,sans-serif;padding:6px 0 0;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lay-p #entry>label:has(#comment){margin-top:6px!important}
+.lay-p #entry .actions{position:sticky;bottom:0;z-index:3;margin:auto -10px 0;padding:8px 10px;background:var(--panel);flex-wrap:nowrap;border-top:1px solid var(--rule)}
+.lay-p #entry .actions #saveBtn{flex:1 1 auto;min-height:46px;font-size:17px}
+.lay-p #entry .actions #clearBtn{flex:none;min-height:46px}
+.lay-p #entry .actions .hint{display:none}
+.lay-p #entry .alert{margin-top:6px;padding:6px 10px}
+.lay-p .chiprow{display:flex;flex-wrap:wrap;gap:5px 6px;align-items:center;margin:2px 0 8px}
+.lay-p .chiprow .chip{font-size:13px;min-height:26px;padding:2px 8px}
+.lay-p .chiprow .beam{margin-left:0;font-size:13px;gap:2px 10px}
+.lay-p .chiprow .potalast{font-size:13px}
+.lay-p main .side{position:fixed;left:8px;right:8px;top:56px;z-index:22;display:block;max-height:calc(100dvh - 140px);overflow:auto}
+.lay-p main .side>*{box-shadow:0 10px 30px rgba(0,0,0,.35)}
+.lay-p main .side>:not(.pop){display:none!important}
+.lay-p main .side>#progress>.sum{display:none}
+/* the tab views */
+.lay-p #pTabs{padding:6px 8px 0;max-width:none;margin:0;display:flex;flex-direction:column}
+.lay-p .ptabs{margin-bottom:6px;flex:none}.lay-p .ptabs button{min-height:38px;padding:6px 12px;font-size:16px}
+body.lay-p[data-pv=log] .ptabs{display:none}
+body.lay-p[data-pv=spots] .ptabs :is([data-p=log],[data-p=map],[data-p=prop]),body.lay-p[data-pv=map] .ptabs :is([data-p=log],[data-p=dx],[data-p=pota]){display:none!important}
+.lay-p #pTabs .pane{border:0;padding:0 2px;border-radius:0;width:100%;margin:0;max-width:none}
+.lay-p .logbar{gap:6px;margin-bottom:6px;flex-wrap:nowrap}.lay-p .logbar>*{flex:none}.lay-p .logbar #search{width:auto;flex:1 1 0;min-height:38px;margin:0}.lay-p .logbar .b,.lay-p .logbar summary{min-height:38px;padding:6px 9px;font-size:14px}
+/* logbook and spots as cards instead of wide tables */
+.lay-p :is(#pane-log,#pane-pota,#pane-dx) thead{display:none}
+.lay-p :is(#pane-log,#pane-pota,#pane-dx) .scroll{border-top:0;overflow-x:hidden}
+.lay-p #rows tr{display:flex;flex-wrap:wrap;align-items:baseline;gap:1px 10px;padding:7px 4px;border-bottom:1px solid var(--rule)}
+.lay-p #rows td{border:0;padding:0;font-size:14px;color:var(--mute)}
+.lay-p #rows td:nth-child(3){order:1;flex:1 1 auto;font-size:17px;color:var(--ink)}
+.lay-p #rows td:nth-child(1),.lay-p #rows td:nth-child(2){order:2;flex:none;font-family:"IBM Plex Mono",monospace;font-size:13px}
+.lay-p #rows tr::before{content:"";order:3;flex-basis:100%;height:0}
+.lay-p #rows td:nth-child(n+4):nth-child(-n+8){order:4;color:var(--ink);text-align:left}
+.lay-p #rows td:nth-child(7)::before{content:"S ";color:var(--mute)}.lay-p #rows td:nth-child(8)::before{content:"R ";color:var(--mute)}
+.lay-p #rows tr::after{content:"";order:5;flex-basis:100%;height:0}
+.lay-p #rows td:nth-child(n+9){order:6;white-space:normal}
+.lay-p #rows td:nth-child(9):empty,.lay-p #rows td:nth-child(10):empty,.lay-p #rows td:nth-child(11):empty{display:none}
+.lay-p #rows td:last-child{margin-left:auto}.lay-p #rows td:last-child button{min-height:32px;padding:2px 8px}
+.lay-p #rows td.empty{flex:1;white-space:normal}
+.lay-p :is(#pane-pota,#pane-dx) .dxt tbody tr{display:flex;flex-wrap:wrap;align-items:baseline;gap:1px 10px;padding:7px 4px;border-bottom:1px solid var(--rule)}
+.lay-p :is(#pane-pota,#pane-dx) .dxt td{border:0;padding:0;font-size:14px;white-space:normal}
+.lay-p :is(#pane-pota,#pane-dx) .dxt td.c{font-size:17px}
+.lay-p #pane-dx .dxgrid{display:block}.lay-p #pane-dx .bstrip{display:none}
+.lay-p .potaspot,.lay-p .dxspot{grid-template-columns:1fr 1fr;padding:8px}
+.lay-p .toast{bottom:auto;top:calc(52px + env(safe-area-inset-top));max-width:94vw}
+.lay-p .potaspot{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;padding:8px}.lay-p .potaspot .dxwide{grid-column:auto}.lay-p .potaspot label{font-size:12px}.lay-p .potaspot input,.lay-p .potaspot select,.lay-p .potaspot .b{min-height:38px;padding:5px 8px}
 </style>
 </head>
 <body data-mode="log">
@@ -299,6 +383,9 @@ body.setopen main,body.setopen .fdsec,body.setopen .ctsec,body.setopen #pTabs,bo
     <button data-m="ct" aria-pressed="false">Contest</button>
   </div>
   <div class="zoomctl" role="group" aria-label="Text size"><button type="button" id="txtSmaller" aria-label="Smaller text">A−</button><span id="zPct">100%</span><button type="button" id="zIn2" aria-label="Larger text">A+</button></div>
+  <b class="pcall mono" id="pCall"></b>
+  <select id="pMode" class="pmode" aria-label="Log type"><option value="log">General log</option><option value="pota">POTA</option><option value="fd">ARRL Field Day</option><option value="wfd">Winter Field Day</option><option value="ct">Contest</option></select>
+  <button type="button" class="b psetup" id="pSetup">Setup</button>
   <div class="clock"><b id="utc">--:--:--</b><span id="utcd">UTC</span></div>
   <button type="button" class="gearbtn" id="gearBtn" aria-label="Settings" aria-expanded="false" title="Settings">⚙</button>
 </header>
@@ -365,7 +452,7 @@ body.setopen main,body.setopen .fdsec,body.setopen .ctsec,body.setopen #pTabs,bo
       <label>Password<input id="s_lkpass" type="password" autocomplete="off"></label>
       <label>Member badges<select id="s_badges"><option value="">Show QRZ / LoTW / Club Log</option><option value="off">Hide</option></select></label>
     </div>
-    <p class="hint">Badges beside the name show if the station has a QRZ page, when they last uploaded to LoTW (ARRL's user list, refreshed daily<span class="web"> — needs the desktop program or rig helper; otherwise their QRZ page says if they use LoTW</span>), and if they're a Club Log member <span class="dk">(needs a Club Log API key in Uploads)</span>.</p>
+    <p class="hint">Badges beside the name show if the station has a QRZ page, when they last uploaded to LoTW (ARRL's user list, refreshed daily<span class="web"> — needs the desktop program or rig helper; otherwise their QRZ page says if they use LoTW</span>), and if they're a Club Log member and take OQRS <span class="dk">(uses your Club Log token from Uploads: the logger downloads Club Log's user list once a day)</span>.</p>
     <div class="actions"><button type="button" class="b" id="fixQthBtn">Fill in city and full name for past QSOs</button><span class="hint" id="fixQthMsg"></span></div>
     <p class="hint">Looks up past QSOs and fills in "City, ST" where the QTH is empty or only a state, and the full name where only a first name was saved. Changed QSOs are marked to send again to QRZ and Club Log.</p>
     <p class="hint">HamQTH is free; QRZ.com needs an XML Logbook Data subscription for full details. <span class="web">Your password is kept only in this browser on this device. If the rig helper is running with lookup set up, it is used instead.</span><span class="dk">Your password is kept only on this computer.</span></p>
@@ -378,7 +465,7 @@ body.setopen main,body.setopen .fdsec,body.setopen .ctsec,body.setopen #pTabs,bo
         <label>Club Log callsign<input id="cfg_clublog_callsign" class="mono" autocapitalize="characters" placeholder="W4NEM"></label>
         <label>Club Log email (older method)<input id="cfg_clublog_email" type="email" autocomplete="off" placeholder="only without a token"></label>
         <label>Club Log app password (older method)<input id="cfg_clublog_app_password" type="password" autocomplete="off"></label>
-        <label>Club Log API key (older method; also member badges)<input id="cfg_clublog_api_key" class="mono" autocomplete="off"></label>
+        <label>Club Log API key (older method)<input id="cfg_clublog_api_key" class="mono" autocomplete="off"></label>
         <label>TQSL station location<input id="cfg_lotw_station_location" list="tqslLocs" autocomplete="off" placeholder="pick from the list"><datalist id="tqslLocs"></datalist></label>
         <label>TQSL program (optional)<input id="cfg_lotw_tqsl" class="mono" placeholder="found automatically"></label>
         <label>Certificate password (optional)<input id="cfg_lotw_certificate_password" type="password" autocomplete="off"></label>
@@ -512,13 +599,14 @@ body.setopen main,body.setopen .fdsec,body.setopen .ctsec,body.setopen #pTabs,bo
       <div id="ctRcvd" class="ctrcvd"></div>
       <label class="f-fd">Their class<input id="cls" class="mono" placeholder="2A"></label>
       <label class="f-fd">Their section<input id="sect" class="mono" list="sectList" placeholder="SFL"></label>
-      <label>Name<input id="name"></label>
-      <label>QTH / State<input id="qth"></label>
-      <label>Grid<input id="grid" class="mono"></label>
-      <label>Date UTC<input id="date" type="date"></label>
-      <label>Time UTC<input id="time" class="mono" placeholder="now" inputmode="numeric"></label>
+      <label class="f-more">Name<input id="name"></label>
+      <label class="f-more">QTH / State<input id="qth"></label>
+      <label class="f-more">Grid<input id="grid" class="mono"></label>
+      <label class="f-more">Date UTC<input id="date" type="date"></label>
+      <label class="f-more">Time UTC<input id="time" class="mono" placeholder="now" inputmode="numeric"></label>
     </div>
     </div>
+    <button type="button" class="pmore" id="pMore" aria-expanded="false">▸ More: name, QTH, grid, date / time</button>
     <label style="margin-top:10px">Comment<input id="comment"></label>
     <div class="alert" id="alert"></div>
     <div class="actions">
@@ -640,6 +728,7 @@ body.setopen main,body.setopen .fdsec,body.setopen .ctsec,body.setopen #pTabs,bo
   <div id="more"></div>
 </section>
 </section>
+<nav class="pnav" id="pnav" aria-label="Phone views"><button type="button" data-pv="qso"><i>✎</i>New QSO</button><button type="button" data-pv="log"><i>☰</i>Logbook <span id="pCount"></span></button><button type="button" data-pv="spots"><i>📡</i>Spots</button><button type="button" data-pv="map"><i>🗺</i>Map</button></nav>
 <div class="statusbar" id="statusBar" hidden aria-label="Status"><span id="sbHome"></span><span id="sbWx"></span><span id="sbUp"></span></div>
 <div class="toast" id="toast"><span id="toastMsg"></span><button id="undo">Undo</button></div>
 
@@ -687,6 +776,7 @@ function markTabs(m){
   document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-pressed',w?b.dataset.m==='fd':b.dataset.m===m));
   document.querySelectorAll('[data-fk]').forEach(b=>b.setAttribute('aria-pressed',(b.dataset.fk==='winter')===w));
   const t=$('ctTitle');if(t)t.textContent=w?'Winter Field Day':'Contest';
+  pvSync(m);
 }
 function goWinter(){
   S.ui=S.ui||{};
@@ -898,7 +988,7 @@ async function pollRig(){
 }
 setInterval(pollRig,1000);
 let tuneMode=null,tuneSplit=null;   // rig mode / split (transmit Hz, 0 = off) to send with the next tune (spot clicks)
-const spotTune=(mode,mhz,txKhz)=>{tuneMode=S.tunemode==='off'?null:rigModeFor(mode,mhz);tuneSplit=S.tunesplit==='off'?null:(txKhz?Math.round(txKhz*1000):0)};
+const spotTune=(mode,mhz,txKhz)=>{if(curLay==='p')pvSet('qso');tuneMode=S.tunemode==='off'?null:rigModeFor(mode,mhz);tuneSplit=S.tunesplit==='off'?null:(txKhz?Math.round(txKhz*1000):0)};
 /* where a DX station listens, from the spot comment: "UP 2", "up5", "U2", "DN 1", "QSX 14.200", "QSX 14200" -> transmit kHz, or 0 */
 function spotSplit(comment,khz,mode){
   if(['FT8','FT4','JS8'].includes(mode))return 0;   // digital: the program handles split itself
@@ -1021,6 +1111,7 @@ function mbrSoon(){
   },500);
 }
 function renderMbr(){
+  if(curLay==='p')pMoreText();
   const el=$('mbr'),c=val('call').toUpperCase();
   if(S.badges==='off'||c.length<3){el.hidden=true;el.innerHTML='';return}
   const L=lk&&lk.call===c&&!lk.pending?lk:null,m=mbrCache[c]||{},b=[];
@@ -1317,7 +1408,7 @@ function renderRows(){
   const s=$('search').value.trim().toUpperCase();
   let list=[...Q].sort((a,b)=>(b.date+b.time).localeCompare(a.date+a.time));
   if(s)list=list.filter(q=>[q.call,q.park,q.mypark,q.name,q.qth,q.comment,q.sect].join(' ').toUpperCase().includes(s));
-  $('count').textContent=`${list.length}${s?' found':' QSOs'}`;
+  $('count').textContent=`${list.length}${s?' found':' QSOs'}`;$('pCount').textContent=String(list.length);
   const shown=showAll?list:list.slice(0,200);
   $('rows').innerHTML=shown.length?shown.map(q=>`<tr class="${q.id===editId?'editing':''}"><td class="mono">${esc(q.date)}</td><td class="mono">${esc(q.time.slice(0,4))}</td><td class="c">${esc(q.call)}</td><td>${esc(q.band)}</td><td class="n">${esc(fmtMHz(q.freq))}</td><td>${esc(q.mode)}</td><td class="mono">${esc(q.rsts)}</td><td class="mono">${esc(q.rstr)}</td><td class="mono">${esc(q.logmode==='fd'?`${q.cls} ${q.sect}`:[q.mypark&&('@'+q.mypark),q.park].filter(Boolean).join(' ⇄ '))}</td><td>${esc(q.name)}</td><td>${esc(q.comment)}</td><td class="badges">${badges(q)}</td><td><button data-e="${esc(q.id)}">Edit</button><button data-d="${esc(q.id)}">Delete</button></td></tr>`).join('')
     :`<tr><td colspan="13" class="empty">${s?'No matches.':'No QSOs yet — log your first contact above.'}</td></tr>`;
@@ -1327,7 +1418,7 @@ function renderRows(){
 $('search').oninput=()=>{showAll=false;renderRows()};
 $('rows').onclick=e=>{
   const ed=e.target.dataset.e,dl=e.target.dataset.d;
-  if(ed){const q=Q.find(x=>x.id===ed);editId=ed;setAuto(false);F.forEach(k=>$(k).value=q[k]||'');if(q.freq)$('freq').value=fmtMHz(q.freq);$('mypark').value=q.mypark||S.mypark;setModeQuiet(q.logmode);
+  if(ed){if(curLay==='p')pvSet('qso');const q=Q.find(x=>x.id===ed);editId=ed;setAuto(false);F.forEach(k=>$(k).value=q[k]||'');if(q.freq)$('freq').value=fmtMHz(q.freq);$('mypark').value=q.mypark||S.mypark;setModeQuiet(q.logmode);
     $('formTitle').textContent=`Editing ${q.call}`;$('saveBtn').textContent='Save changes';renderRows();check();$('call').focus();scrollTo({top:0,behavior:'smooth'})}
   if(dl){const i=Q.findIndex(x=>x.id===dl);lastDeleted=Q.splice(i,1)[0];markDel(lastDeleted);save();renderRows();renderSide();toast(`Deleted ${lastDeleted.call}`,true)}
 };
@@ -2411,20 +2502,51 @@ $('fdNewEv').onclick=()=>{const y=nowUTC().date.slice(0,4),have=new Set(fdEvents
 
 /* ---------- 1.8 layouts: compact (A) and side by side (B); classic keeps 1.7 ---------- */
 let curLay='';
+/* ---------- phone layout: views behind the bottom tabs ---------- */
+const spotsOK=()=>DESKTOP||S.mode==='pota';
+function pvSet(v,quiet){
+  if(v==='spots'&&!spotsOK())v='qso';if(v==='setup'&&!['fd','ct'].includes(S.mode))v='qso';
+  S.ui=S.ui||{};const was=S.ui.pv;S.ui.pv=v;document.body.dataset.pv=v;
+  document.querySelectorAll('#pnav [data-pv]').forEach(b=>b.setAttribute('aria-current',b.dataset.pv===v?'page':'false'));
+  if(v==='log'&&curPane!=='log')showPane('log');
+  else if(v==='spots'&&!['pota','dx'].includes(curPane))showPane(S.mode==='pota'||!DESKTOP?'pota':'dx');
+  else if(v==='map'&&!['map','prop'].includes(curPane))showPane('map');
+  if(v==='setup')['fdSec','ctSec'].forEach(id=>$(id).classList.remove('folded'));
+  if(!quiet&&was!==v)save();sizeSoon();
+}
+$('pnav').addEventListener('click',e=>{const b=e.target.closest('[data-pv]');if(b)pvSet(b.dataset.pv)});
+$('pSetup').onclick=()=>pvSet(S.ui&&S.ui.pv==='setup'?'qso':'setup');
+$('pMode').onchange=()=>{const v=$('pMode').value;S.ui=S.ui||{};
+  if(v==='wfd')goWinter();else if(v==='fd'){S.fdKind='';S.ui.wfd=false;setMode('fd')}else{S.ui.wfd=false;setMode(v)}};
+$('pMore').onclick=()=>{const on=!document.body.classList.contains('pmore-open');document.body.classList.toggle('pmore-open',on);$('pMore').setAttribute('aria-expanded',on);pMoreText();sizeSoon()};
+function pMoreText(){   // the folded line shows what's in the hidden boxes
+  const on=document.body.classList.contains('pmore-open'),v=['name','qth','grid'].map(val).filter(Boolean),t=val('time');
+  $('pMore').textContent=on?'▾ Less':'▸ '+(v.length?v.join(' · ')+(t?' · '+t+'Z':''):'More: name, QTH, grid, date / time');
+}
+document.getElementById('entry').addEventListener('input',()=>{if(curLay==='p')pMoreText()});
+function pvSync(m){   // called from markTabs: keep the top bar menu and the views in step with the log type
+  const pm=$('pMode');if(pm)pm.value=wfdView()?'wfd':m;
+  $('pCall').textContent=S.call||'NEM Logger';
+  let L='';try{L=curLay}catch(e){return}   // too early at start-up: the layout isn't chosen yet
+  if(L==='p'&&S.ui&&((S.ui.pv==='spots'&&!spotsOK())||(S.ui.pv==='setup'&&!['fd','ct'].includes(m))))pvSet('qso');
+  if(L==='p'&&S.ui&&S.ui.pv==='spots'&&m!=='pota'&&curPane==='pota'&&DESKTOP)showPane('dx');
+}
 function pickLayout(){
-  const html=document.documentElement;if(!html.classList.contains('scaled'))return '';   // phones and narrow windows: the normal stacked page
-  const want=S.layout||'';if(want==='classic')return '';if(want==='compact')return 'a';if(want==='wide')return 'b';
+  const html=document.documentElement,want=S.layout||'';
+  if(!html.classList.contains('scaled'))return want!=='classic'&&innerWidth<=760?'p':'';   // phones (and very narrow windows): the phone layout
+  if(want==='classic')return '';if(want==='compact')return 'a';if(want==='wide')return 'b';
   const cssW=html.clientWidth/(webZoom||1);return cssW>=1700?'b':'a';
 }
 function applyLayout(){
   const L=pickLayout();if(L===curLay)return false;curLay=L;const b=document.body;
-  b.classList.toggle('lay-a',L==='a');b.classList.toggle('lay-b',L==='b');b.classList.remove('sidefold');
-  $('statusBar').hidden=!L;
+  b.classList.toggle('lay-a',L==='a');b.classList.toggle('lay-b',L==='b');b.classList.toggle('lay-p',L==='p');b.classList.remove('sidefold');
+  const ab=L==='a'||L==='b';$('statusBar').hidden=!ab;
   const home=document.querySelector('header>div:first-child'),bar=document.querySelector('#pane-log .logbar')||document.querySelector('.ptabs .logbar');
-  if(L){$('sbHome').append($('store'),$('rigStat'));document.querySelector('.ptabs').append(bar)}
+  if(ab){$('sbHome').append($('store'),$('rigStat'));document.querySelector('.ptabs').append(bar)}
   else{home.append($('store'),$('rigStat'));$('pane-log').prepend(bar)}
   const ft=document.querySelector('#entry .ftitle');
-  if(L==='a')$('chipRow').append($('mbr'),$('beam'));else if(L==='b'){ft.after($('mbr'));ft.append($('beam'))}else ft.append($('mbr'),$('beam'));
+  if(L==='a'||L==='p')$('chipRow').append($('mbr'),$('beam'));else if(L==='b'){ft.after($('mbr'));ft.append($('beam'))}else ft.append($('mbr'),$('beam'));
+  if(L==='p'){document.querySelector('#entry .callrow').after($('chipRow'));pvSet((S.ui&&S.ui.pv)||'qso',true)}else $('entry').append($('chipRow'));
   const dl=$('date').closest('label'),tl=$('time').closest('label'),cm=$('comment').closest('label');
   if(L==='a')cm.after(dl,tl);else document.querySelector('#entry .grid').append(dl,tl);
   document.querySelectorAll('main .side>.pop').forEach(x=>x.classList.remove('pop'));
@@ -2433,7 +2555,7 @@ function applyLayout(){
 /* the chip row under New QSO (compact layout): one chip per side box, plus lookup, last POTA contact and beam */
 let chipBusy=0;
 function renderChips(){
-  if(curLay!=='a')return;cancelAnimationFrame(chipBusy);chipBusy=requestAnimationFrame(()=>{
+  if(curLay!=='a'&&curLay!=='p')return;cancelAnimationFrame(chipBusy);chipBusy=requestAnimationFrame(()=>{
     const row=$('chipRow'),beam=$('beam'),mbr=$('mbr'),P=$('progress'),H=document.querySelector('main .hist');
     const sum=P.querySelector('.sum .sumt'),hs=$('histTitle').textContent.trim(),lki=$('lkInfo');
     const open=k=>k==='p'?P.classList.contains('pop'):H.classList.contains('pop');
@@ -2452,9 +2574,9 @@ $('chipRow').addEventListener('click',e=>{
   const el=c.dataset.chip==='p'?$('progress'):document.querySelector('main .hist'),was=el.classList.contains('pop');
   document.querySelectorAll('main .side>.pop').forEach(x=>x.classList.remove('pop'));if(!was)el.classList.add('pop');renderChips();
 });
-document.addEventListener('click',e=>{if(curLay!=='a'||e.target.closest('main .side')||e.target.closest('#chipRow'))return;
+document.addEventListener('click',e=>{if((curLay!=='a'&&curLay!=='p')||e.target.closest('main .side')||e.target.closest('#chipRow'))return;
   const o=document.querySelectorAll('main .side>.pop');if(o.length){o.forEach(x=>x.classList.remove('pop'));renderChips()}});
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&curLay==='a'){const o=document.querySelectorAll('main .side>.pop');if(o.length){o.forEach(x=>x.classList.remove('pop'));renderChips();e.stopPropagation()}}},true);
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&(curLay==='a'||curLay==='p')){const o=document.querySelectorAll('main .side>.pop');if(o.length){o.forEach(x=>x.classList.remove('pop'));renderChips();e.stopPropagation()}}},true);
 new MutationObserver(()=>renderChips()).observe(document.querySelector('main .side'),{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['hidden']});
 $('s_layout').onchange=()=>{S.layout=$('s_layout').value;save();applyScale();applyLayout();sizeSoon()};
 /* the status bar (compact and side by side): WSJT-X and uploads next to "Saved" and the radio */
@@ -2502,7 +2624,7 @@ $('settingsBox').addEventListener('input',e=>{if(/^cfg_/.test(e.target.id||''))c
 $('settingsBox').addEventListener('change',e=>{if(/^cfg_/.test(e.target.id||''))cfgDirty=true});
 
 /* ---------- version and the feedback form (a GitHub issue form, filled in with what we already know) ---------- */
-const APP_VER='1.10.1';
+const APP_VER='1.11.0';
 let appVersion=APP_VER;
 (async()=>{if(DESKTOP)try{appVersion=await window.desktop.version()}catch(e){}$('appVer').textContent=`NEM Logger ${appVersion}${DESKTOP?'':' (web app)'}`})();
 function feedbackUrl(){
@@ -2562,7 +2684,9 @@ function sizePanes(){
   const viewH=document.documentElement.clientHeight/(DESKTOP?1:webZoom);  // CSS pixels: Electron zooms the viewport itself, the browser uses CSS zoom
   const tabsH=(document.querySelector('.ptabs')||{offsetHeight:50}).offsetHeight+14;
   let h;
-  if(narrow){document.body.classList.remove('sidefold');if(curLay){curLay='x';S.layout=S.layout;applyLayout()}h=Math.max(380,Math.min(520,Math.round(viewH*.62)))}
+  if(narrow){document.body.classList.remove('sidefold');applyLayout();
+    if(curLay==='p'){const bar=document.querySelector('.ptabs'),bh=bar&&bar.offsetParent?bar.offsetHeight+6:0;h=Math.max(160,el.clientHeight-bh-8)}   // phone: the view fills the space between the top bar and the tabs
+    else h=Math.max(380,Math.min(520,Math.round(viewH*.62)))}
   else{
     applyLayout();
     const fit=document.documentElement.classList.contains('scaled'),b=document.body,sb=curLay?28:0;
@@ -2573,14 +2697,14 @@ function sizePanes(){
     if(fit&&!curLay){b.classList.remove('sidefold');b.classList.toggle('sidefold',viewH-cssTop(el)-tabsH-16<MIN_PANE)}else b.classList.remove('sidefold');
     h=Math.round(viewH-cssTop(el)-tabsH-16-sb);
   }
-  h=Math.max(narrow?380:(document.documentElement.classList.contains('scaled')?150:360),h);  // a tiny window: the log list gives up lines before the page scrolls
+  h=Math.max(curLay==='p'?160:narrow?380:(document.documentElement.classList.contains('scaled')?150:360),h);  // a tiny window: the log list gives up lines before the page scrolls
   el.style.setProperty('--paneH',h+'px');el.style.setProperty('--mapH',Math.max(200,h-84)+'px');
   if(curPane==='dx')bsRender();if(curPane==='map'){fitMapBox();queueMap()}
 
 }
 let spQ=false;const sizeSoon=()=>{if(spQ)return;spQ=true;requestAnimationFrame(()=>{spQ=false;sizePanes()})};
 window.addEventListener('resize',()=>{if(!DESKTOP)applyScale();else sizeSoon()});
-if(window.ResizeObserver){const ro=new ResizeObserver(sizeSoon);['main','header','settingsBox','fdSec','ctSec','parkFinder'].forEach(id=>{const x=id==='main'||id==='header'?document.querySelector(id):$(id);if(x)ro.observe(x)})}
+if(window.ResizeObserver){const ro=new ResizeObserver(sizeSoon);['main','header','settingsBox','fdSec','ctSec','parkFinder','pTabs'].forEach(id=>{const x=id==='main'||id==='header'?document.querySelector(id):$(id);if(x)ro.observe(x)})}
 
 /* ---------- contact map (offline: Natural Earth 1:50m land and borders, US states) ---------- */
 const BANDCOL={'160m':'#7b3f9e','80m':'#8e44ad','60m':'#5b2c6f','40m':'#2e86de','30m':'#17a2b8','20m':'#e03131','17m':'#e8590c','15m':'#f59f00','12m':'#94b800','10m':'#2b8a3e','6m':'#c2255c','2m':'#495057','1.25m':'#868e96','70cm':'#343a40'};

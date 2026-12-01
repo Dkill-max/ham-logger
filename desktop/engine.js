@@ -564,12 +564,77 @@ class Pota {
 /* ---------------------------------------------------------------- member badges
    LoTW: ARRL's public user list (call, date of last upload), downloaded once a day.
    Club Log: watch.php, needs the user's Club Log API key; cached for a day; stops at the first 403 as Club Log asks. */
+/* Club Log's users file: a zip (or gzip / plain JSON) of every callsign Club Log knows, with OQRS and last upload where held */
+function unpackText(buf) {
+  if (buf[0] === 0x50 && buf[1] === 0x4b) {   // zip: walk the central directory, take the (first) .json entry
+    const zlib = require('zlib');
+    let e = buf.length - 22; while (e >= 0 && buf.readUInt32LE(e) !== 0x06054b50) e--;
+    if (e < 0) throw new Error('bad zip');
+    const n = buf.readUInt16LE(e + 10); let o = buf.readUInt32LE(e + 16);
+    for (let i = 0; i < n; i++) {
+      if (buf.readUInt32LE(o) !== 0x02014b50) break;
+      const meth = buf.readUInt16LE(o + 10), cs = buf.readUInt32LE(o + 20), nl = buf.readUInt16LE(o + 28), el = buf.readUInt16LE(o + 30), cl = buf.readUInt16LE(o + 32), lo = buf.readUInt32LE(o + 42);
+      const name = buf.toString('utf8', o + 46, o + 46 + nl); o += 46 + nl + el + cl;
+      if (n > 1 && !/\.json$/i.test(name)) continue;
+      const ds = lo + 30 + buf.readUInt16LE(lo + 26) + buf.readUInt16LE(lo + 28), data = buf.subarray(ds, ds + cs);
+      return (meth === 8 ? zlib.inflateRawSync(data) : data).toString('utf8');
+    }
+    throw new Error('no JSON in the zip');
+  }
+  if (buf[0] === 0x1f && buf[1] === 0x8b) return require('zlib').gunzipSync(buf).toString('utf8');
+  return buf.toString('utf8');
+}
+function parseClUsers(j) {   // tolerant: {CALL: {...}}, [{call: ...}], or either one wrapped in another object
+  const m = new Map(), low = (o) => { const r = {}; for (const k in o) r[k.toLowerCase().replace(/[_-]/g, '')] = o[k]; return r; };
+  const put = (call, o) => {
+    if (!call || typeof call !== 'string') return; const x = low(o || {});
+    const lu = String(x.lastupload || x.lastuploaddate || '').slice(0, 10), oq = x.oqrs ?? x.hasoqrs;
+    m.set(call.trim().toUpperCase(), { oqrs: oq === true || oq === 1 || /^(1|y|yes|true)$/i.test(String(oq ?? '')), last_upload: /^\d{4}-\d\d-\d\d$/.test(lu) ? lu : '' });
+  };
+  const walk = (v, d) => {
+    if (d > 3 || !v) return;
+    if (Array.isArray(v)) { for (const e of v) { if (e && typeof e === 'object' && !Array.isArray(e)) put(e.call || e.callsign || e.Call || e.Callsign, e); else if (Array.isArray(e) && typeof e[0] === 'string') put(e[0], {}); } return; }
+    if (typeof v !== 'object') return;
+    const ks = Object.keys(v);
+    if (ks.length && ks.some((k) => /\d/.test(k)) && ks.every((k) => /^[A-Z0-9/]+$/i.test(k) && v[k] && typeof v[k] === 'object' && !Array.isArray(v[k]))) { for (const k of ks) put(k, v[k]); return; }
+    for (const k of ks) walk(v[k], d + 1);
+  };
+  walk(j, 0); return m;
+}
+
 class Members {
   constructor(dataDir, log = () => {}) {
     this.file = path.join(dataDir, 'lotw-user-activity.csv'); this.log = log;
     this.url = process.env.NEM_LOTW_URL || 'https://lotw.arrl.org/lotw-user-activity.csv';
     this.clBase = (process.env.NEM_CLUBLOG_BASE || 'https://clublog.org/').replace(/\/?$/, '/');
     this.lotw = null; this.lotwAt = 0; this.loading = null; this.tried = 0; this.cl = new Map(); this.clStop = false;
+    this.clApi = (process.env.NEM_CLUBLOG_API || 'https://clublog.org/api/v1').replace(/\/$/, '');
+    this.clFile = path.join(dataDir, 'clublog-users.json'); this.clUsers = null; this.clUsersAt = 0; this.clTried = 0; this.clLoading = null; this.clDenied = '';
+  }
+  async loadClUsers(token) {   // once a day with the operator's own Club Log token, as Club Log asks (no per-callsign lookups)
+    const day = 24 * 3600e3;
+    if (this.clUsers && Date.now() - this.clUsersAt < day) return;
+    if (this.clLoading) return this.clLoading;
+    this.clLoading = (async () => {
+      let st = null; try { st = fs.statSync(this.clFile); } catch (e) { /* none yet */ }
+      const fromFile = () => { this.clUsers = parseClUsers(JSON.parse(fs.readFileSync(this.clFile, 'utf8'))); };
+      if (st && Date.now() - st.mtimeMs < day) { if (!this.clUsers) { fromFile(); this.clUsersAt = st.mtimeMs; } return; }
+      if (this.clDenied === token || Date.now() - this.clTried < 3600e3) { if (!this.clUsers && st) { fromFile(); this.clUsersAt = Date.now() - day + 3600e3; } return; }
+      this.clTried = Date.now();
+      try {
+        const r = await fetch(`${this.clApi}/reference/clublog-users`, { headers: { 'User-Agent': UA, Authorization: `Bearer ${token}`, Accept: '*/*' }, signal: AbortSignal.timeout(120000) });
+        if (r.status === 401 || r.status === 403) { this.clDenied = token; throw new Error(`Club Log refused the token (${r.status})`); }
+        if (!r.ok) throw new Error(`HTTP ${r.status}`);
+        const text = unpackText(Buffer.from(await r.arrayBuffer())), m = parseClUsers(JSON.parse(text));
+        if (m.size < 10) throw new Error('the users file looks empty or in an unknown format');
+        fs.mkdirSync(path.dirname(this.clFile), { recursive: true }); fs.writeFileSync(this.clFile + '.tmp', text); fs.renameSync(this.clFile + '.tmp', this.clFile);
+        this.clUsers = m; this.clUsersAt = Date.now(); this.log(`Club Log users file: ${m.size} calls`);
+      } catch (e) {
+        this.log(`Club Log users file not downloaded: ${e.message}`);
+        if (!this.clUsers && st) { try { fromFile(); this.clUsersAt = Date.now() - day + 3600e3; } catch (_) { /* unreadable */ } }
+      }
+    })().finally(() => { this.clLoading = null; });
+    return this.clLoading;
   }
   parse(text) {
     const m = new Map();
@@ -612,9 +677,15 @@ class Members {
       return v;
     } catch (e) { return null; }
   }
-  async get(call, clKey) {
+  async get(call, clKey, clToken) {
     const base = call.includes('/') ? call.split('/').reduce((a, b) => (b.length > a.length ? b : a), '') : call;
-    const [, cl] = await Promise.all([this.loadLotw().catch(() => {}), this.clublog(base, clKey)]);
+    clToken = String(clToken || '').trim();
+    let cl = null;
+    if (clToken) {   // the token way: Club Log's users file
+      await Promise.all([this.loadLotw().catch(() => {}), this.loadClUsers(clToken).catch(() => {})]);
+      if (this.clUsers) { const e = this.clUsers.get(call) || this.clUsers.get(base); cl = e ? { user: true, oqrs: e.oqrs, last_upload: e.last_upload } : { user: false, oqrs: false, last_upload: '' }; }
+    }
+    if (!cl) [, cl] = await Promise.all([this.loadLotw().catch(() => {}), this.clublog(base, clKey)]);
     const lotw = this.lotw ? this.lotw.get(call) || this.lotw.get(base) || null : null;
     return { call, lotw_ready: !!this.lotw, lotw, clublog: cl };
   }
@@ -820,7 +891,8 @@ class Engine {
       if (p === '/members') {
         const call = String(u.searchParams.get('call') || '').trim().toUpperCase();
         if (!/^[A-Z0-9/]{3,15}$/.test(call)) return this.json(res, 400, { error: 'not a callsign' });
-        return this.json(res, 200, await this.members.get(call, (this.uploader.clublog || {}).api_key));
+        const c = this.uploader.clublog || {};
+        return this.json(res, 200, await this.members.get(call, c.api_key, c.token));
       }
       if (p === '/lookup') {
         if (!this.lookup) return this.json(res, 404, { found: false, error: 'lookup is not set up' });
@@ -880,4 +952,4 @@ class Engine {
   }
 }
 
-module.exports = { Engine, Cluster, Uploader, Members, decodeWsjtx, mapMode };
+module.exports = { Engine, Cluster, Uploader, Members, parseClUsers, unpackText, decodeWsjtx, mapMode };

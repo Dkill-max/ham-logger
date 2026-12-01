@@ -115,7 +115,7 @@ Needs a QRZ **XML Logbook Data subscription or higher** (QRZ's rule for API acce
 - `token`: the easy way. At clublog.org open **Settings → API**, type a label (NEM Logger), leave **Test mode** unticked and click **Create token**. Club Log shows it once, so copy it right away.
 - `callsign`: the log to upload into (W4NEM). It must belong to the Club Log account that made the token.
 
-Older method, only if you don't use a token: `email` (your Club Log login email), `app_password` (Club Log → Settings → App Passwords, not your normal password) and `api_key` (from the Club Log helpdesk). With a token you can still add `api_key`: the logger then shows a Club Log member badge beside the station's name (the LoTW badge needs nothing — the helper downloads ARRL's public LoTW user list once a day).
+Older method, only if you don't use a token: `email` (your Club Log login email), `app_password` (Club Log → Settings → App Passwords, not your normal password) and `api_key` (from the Club Log helpdesk). With a token the logger also shows a Club Log member / OQRS badge beside the station's name — the helper downloads Club Log's user list once a day (the LoTW badge needs nothing — the helper downloads ARRL's public LoTW user list once a day).
 
 ### LoTW — `[lotw]`
 

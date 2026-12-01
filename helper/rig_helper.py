@@ -26,6 +26,9 @@ Examples:
 
 import argparse
 import collections
+import gzip
+import io
+import zipfile
 import configparser
 import json
 import mimetypes
@@ -46,7 +49,7 @@ import xmlrpc.client
 import xml.etree.ElementTree as ET
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-VERSION = "1.5"
+VERSION = "1.6"
 DEFAULT_ORIGINS = ["https://dkill-max.github.io"]
 
 # Hamlib / flrig mode names -> logger mode names
@@ -823,12 +826,64 @@ class Uploader:
 
 # ---------------------------------------------------------------- HTTP API
 
+def unpack_text(raw):
+    """Club Log's users file: a zip (or gzip / plain JSON) -> JSON text."""
+    if raw[:2] == b"PK":
+        with zipfile.ZipFile(io.BytesIO(raw)) as z:
+            names = [n for n in z.namelist() if n.lower().endswith(".json")] or z.namelist()
+            return z.read(names[0]).decode("utf-8", "replace")
+    if raw[:2] == b"\x1f\x8b":
+        return gzip.decompress(raw).decode("utf-8", "replace")
+    return raw.decode("utf-8", "replace")
+
+
+def parse_cl_users(j):
+    """Tolerant: {CALL: {...}}, [{call: ...}], or either one wrapped in another object."""
+    out = {}
+
+    def put(call, o):
+        if not isinstance(call, str) or not call:
+            return
+        x = {re.sub(r"[_-]", "", str(k).lower()): v for k, v in (o or {}).items()}
+        lu = str(x.get("lastupload") or x.get("lastuploaddate") or "")[:10]
+        oq = x.get("oqrs", x.get("hasoqrs"))
+        out[call.strip().upper()] = {"oqrs": oq is True or oq == 1 or str(oq).lower() in ("1", "y", "yes", "true"),
+                                     "last_upload": lu if re.fullmatch(r"\d{4}-\d\d-\d\d", lu) else ""}
+
+    def walk(v, d):
+        if d > 3 or not v:
+            return
+        if isinstance(v, list):
+            for e in v:
+                if isinstance(e, dict):
+                    put(e.get("call") or e.get("callsign") or e.get("Call") or e.get("Callsign"), e)
+                elif isinstance(e, list) and e and isinstance(e[0], str):
+                    put(e[0], {})
+            return
+        if not isinstance(v, dict):
+            return
+        ks = list(v.keys())
+        if ks and any(re.search(r"\d", k) for k in ks) and all(re.fullmatch(r"[A-Za-z0-9/]+", k) and isinstance(v[k], dict) for k in ks):
+            for k in ks:
+                put(k, v[k])
+            return
+        for k in ks:
+            walk(v[k], d + 1)
+
+    walk(j, 0)
+    return out
+
+
 class Members:
     """Member badges. LoTW: ARRL's public user list (call, last upload date), downloaded once a day.
     Club Log: watch.php with the Club Log API key from config.ini; cached a day; stops at the first 403."""
 
-    def __init__(self, folder, clublog_key=""):
+    def __init__(self, folder, clublog_key="", clublog_token=""):
         self.file = os.path.join(folder, "lotw-user-activity.csv")
+        self.cl_file = os.path.join(folder, "clublog-users.json")
+        self.cl_api = os.environ.get("W4NEM_CLUBLOG_API", "https://clublog.org/api/v1").rstrip("/")
+        self.cl_token = (clublog_token or "").strip()
+        self.cl_users, self.cl_users_at, self.cl_tried, self.cl_denied = None, 0, 0, False
         self.url = os.environ.get("W4NEM_LOTW_URL", "https://lotw.arrl.org/lotw-user-activity.csv")
         self.cl_base = os.environ.get("W4NEM_CLUBLOG_BASE", "https://clublog.org/").rstrip("/") + "/"
         self.cl_key = (clublog_key or "").strip()
@@ -874,6 +929,53 @@ class Members:
                     with open(self.file, encoding="utf-8", errors="replace") as f:
                         self.lotw, self.lotw_at = self._parse(f.read()), time.time() - day + 3600
 
+    def _load_cl_users(self):
+        """Once a day with the operator's own Club Log token, as Club Log asks (no per-callsign lookups)."""
+        day = 24 * 3600
+        with self.lock:
+            if self.cl_users is not None and time.time() - self.cl_users_at < day:
+                return
+            mtime = os.path.getmtime(self.cl_file) if os.path.exists(self.cl_file) else 0
+
+            def from_file():
+                with open(self.cl_file, encoding="utf-8", errors="replace") as f:
+                    self.cl_users = parse_cl_users(json.load(f))
+
+            if mtime and time.time() - mtime < day:
+                from_file()
+                self.cl_users_at = mtime
+                return
+            if self.cl_denied or time.time() - self.cl_tried < 3600:
+                if self.cl_users is None and mtime:
+                    from_file()
+                    self.cl_users_at = time.time() - day + 3600
+                return
+            self.cl_tried = time.time()
+            try:
+                req = urllib.request.Request(self.cl_api + "/reference/clublog-users", headers={
+                    "User-Agent": f"NEMLogger/{VERSION}", "Authorization": f"Bearer {self.cl_token}", "Accept": "*/*"})
+                with urllib.request.urlopen(req, timeout=120) as r:
+                    text = unpack_text(r.read())
+                found = parse_cl_users(json.loads(text))
+                if len(found) < 10:
+                    raise ValueError("the users file looks empty or in an unknown format")
+                with open(self.cl_file + ".tmp", "w", encoding="utf-8") as f:
+                    f.write(text)
+                os.replace(self.cl_file + ".tmp", self.cl_file)
+                self.cl_users, self.cl_users_at = found, time.time()
+            except urllib.error.HTTPError as e:
+                if e.code in (401, 403):
+                    self.cl_denied = True
+                print(f"Club Log users file not downloaded: HTTP {e.code}")
+            except Exception as e:
+                print(f"Club Log users file not downloaded: {e}")
+            if self.cl_users is None and mtime:
+                try:
+                    from_file()
+                    self.cl_users_at = time.time() - day + 3600
+                except Exception:
+                    pass
+
     def _clublog(self, call):
         if not self.cl_key or self.cl_stop:
             return None
@@ -905,7 +1007,18 @@ class Members:
         except Exception:
             pass
         lotw = (self.lotw.get(call) or self.lotw.get(base)) if self.lotw is not None else None
-        return {"call": call, "lotw_ready": self.lotw is not None, "lotw": lotw, "clublog": self._clublog(base)}
+        cl = None
+        if self.cl_token:  # the token way: Club Log's users file
+            try:
+                self._load_cl_users()
+            except Exception:
+                pass
+            if self.cl_users is not None:
+                e = self.cl_users.get(call) or self.cl_users.get(base)
+                cl = {"user": True, "oqrs": e["oqrs"], "last_upload": e["last_upload"]} if e else {"user": False, "oqrs": False, "last_upload": ""}
+        if cl is None:
+            cl = self._clublog(base)
+        return {"call": call, "lotw_ready": self.lotw is not None, "lotw": lotw, "clublog": cl}
 
 
 def make_handler(rig, origins, wsjtx=None, lookup=None, uploader=None, app_dir=None, members=None):
@@ -1080,7 +1193,7 @@ def main():
 
     lookup = load_lookup(cfg)
     uploader = Uploader(cfg)
-    members = Members(os.path.dirname(os.path.abspath(a.config)), uploader.clublog.get("api_key", ""))
+    members = Members(os.path.dirname(os.path.abspath(a.config)), uploader.clublog.get("api_key", ""), uploader.clublog.get("token", ""))
 
     origins = DEFAULT_ORIGINS + a.allow_origin + [f"http://127.0.0.1:{a.port}", f"http://localhost:{a.port}"]
     server = ThreadingHTTPServer(("127.0.0.1", a.port), make_handler(rig, origins, wsjtx, lookup, uploader, a.app_dir, members))
