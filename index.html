@@ -717,13 +717,14 @@ $('s_tunesplit').onchange=()=>{S.tunesplit=$('s_tunesplit').value;save()};
 $('s_righost').onchange=()=>{S.righost=$('s_righost').value.trim();save();rigLast='';pollRig()};
 $('serPick').onclick=()=>serConnect(true);
 ['lksvc','lkuser','lkpass'].forEach(k=>$('s_'+k).onchange=()=>{S[k]=k==='lkuser'?$('s_'+k).value.trim().toUpperCase():$('s_'+k).value;lkSess=null;save()});
+function fmtMHz(x){const n=parseFloat(x);if(!isFinite(n)||n<=0)return String(x??'');const t=n.toFixed(4);return t.endsWith('0')?t.slice(0,-1):t}   // 7.2 -> 7.200, 14.074 -> 14.074, 7.1855 stays
 $('freq').addEventListener('focus',()=>freqTouched=true);
 $('freq').addEventListener('blur',()=>freqTouched=false);
 let rigSplit={on:false,tx:0,at:0};   // split state read from the radio
 function applyRig(j){
   rigSplit={on:!!j.split&&+j.tx_freq_mhz>0,tx:+j.tx_freq_mhz||0,at:Date.now()};
   if(editId||freqTouched)return;
-  const f=String(+j.freq_mhz.toFixed(4)),key=f+'|'+j.mode;
+  const f=fmtMHz(j.freq_mhz),key=f+'|'+j.mode;
   if(key===rigLast)return;rigLast=key;
   $('freq').value=f;$('freq').classList.add('fromrig');
   const b=bandOf(f);if(b)$('band').value=b;
@@ -912,6 +913,7 @@ function spotSplit(comment,khz,mode){
 }
 /* typing a new frequency tunes the radio */
 $('freq').addEventListener('change',async()=>{
+  {const v=val('freq'),f=fmtMHz(v);if(/^\s*\d+(\.\d*)?\s*$/.test(v)&&f!==v)$('freq').value=f}   // typed 7.2 shows as 7.200
   $('freq').classList.remove('fromrig');
   const md=tuneMode,tx=tuneSplit;tuneMode=null;tuneSplit=null;   // set only when a spot was clicked
   const mhz=parseFloat(val('freq'));if(!S.rig||!mhz||editId)return;
@@ -1215,7 +1217,7 @@ function current(){
 }
 function splitFields(){   // radio in split: log the transmit frequency, keep the receive one as FREQ_RX
   const rx=val('freq');if(editId||!S.rig||!rigSplit.on||Date.now()-rigSplit.at>5000||!rx)return{};
-  const tx=String(+rigSplit.tx.toFixed(4));if(tx===rx||Math.abs(+tx-+rx)>0.2)return{};
+  const tx=fmtMHz(rigSplit.tx);if(Math.abs(+tx-+rx)<0.00005||Math.abs(+tx-+rx)>0.2)return{};
   return{freq:tx,band:bandOf(tx)||val('band'),freq_rx:rx,band_rx:val('band')||bandOf(rx)};
 }
 /* Beam heading from your QTH (Station grid, or the park you're activating) to the station you're working */
@@ -1317,7 +1319,7 @@ function renderRows(){
   if(s)list=list.filter(q=>[q.call,q.park,q.mypark,q.name,q.qth,q.comment,q.sect].join(' ').toUpperCase().includes(s));
   $('count').textContent=`${list.length}${s?' found':' QSOs'}`;
   const shown=showAll?list:list.slice(0,200);
-  $('rows').innerHTML=shown.length?shown.map(q=>`<tr class="${q.id===editId?'editing':''}"><td class="mono">${esc(q.date)}</td><td class="mono">${esc(q.time.slice(0,4))}</td><td class="c">${esc(q.call)}</td><td>${esc(q.band)}</td><td class="n">${esc(q.freq)}</td><td>${esc(q.mode)}</td><td class="mono">${esc(q.rsts)}</td><td class="mono">${esc(q.rstr)}</td><td class="mono">${esc(q.logmode==='fd'?`${q.cls} ${q.sect}`:[q.mypark&&('@'+q.mypark),q.park].filter(Boolean).join(' ⇄ '))}</td><td>${esc(q.name)}</td><td>${esc(q.comment)}</td><td class="badges">${badges(q)}</td><td><button data-e="${esc(q.id)}">Edit</button><button data-d="${esc(q.id)}">Delete</button></td></tr>`).join('')
+  $('rows').innerHTML=shown.length?shown.map(q=>`<tr class="${q.id===editId?'editing':''}"><td class="mono">${esc(q.date)}</td><td class="mono">${esc(q.time.slice(0,4))}</td><td class="c">${esc(q.call)}</td><td>${esc(q.band)}</td><td class="n">${esc(fmtMHz(q.freq))}</td><td>${esc(q.mode)}</td><td class="mono">${esc(q.rsts)}</td><td class="mono">${esc(q.rstr)}</td><td class="mono">${esc(q.logmode==='fd'?`${q.cls} ${q.sect}`:[q.mypark&&('@'+q.mypark),q.park].filter(Boolean).join(' ⇄ '))}</td><td>${esc(q.name)}</td><td>${esc(q.comment)}</td><td class="badges">${badges(q)}</td><td><button data-e="${esc(q.id)}">Edit</button><button data-d="${esc(q.id)}">Delete</button></td></tr>`).join('')
     :`<tr><td colspan="13" class="empty">${s?'No matches.':'No QSOs yet — log your first contact above.'}</td></tr>`;
   $('more').innerHTML=list.length>200&&!showAll?`<p class="hint">Showing latest 200. <button class="b" id="showAll">Show all ${list.length}</button></p>`:'';
   const sa=$('showAll');if(sa)sa.onclick=()=>{showAll=true;renderRows()};
@@ -1325,7 +1327,7 @@ function renderRows(){
 $('search').oninput=()=>{showAll=false;renderRows()};
 $('rows').onclick=e=>{
   const ed=e.target.dataset.e,dl=e.target.dataset.d;
-  if(ed){const q=Q.find(x=>x.id===ed);editId=ed;setAuto(false);F.forEach(k=>$(k).value=q[k]||'');$('mypark').value=q.mypark||S.mypark;setModeQuiet(q.logmode);
+  if(ed){const q=Q.find(x=>x.id===ed);editId=ed;setAuto(false);F.forEach(k=>$(k).value=q[k]||'');if(q.freq)$('freq').value=fmtMHz(q.freq);$('mypark').value=q.mypark||S.mypark;setModeQuiet(q.logmode);
     $('formTitle').textContent=`Editing ${q.call}`;$('saveBtn').textContent='Save changes';renderRows();check();$('call').focus();scrollTo({top:0,behavior:'smooth'})}
   if(dl){const i=Q.findIndex(x=>x.id===dl);lastDeleted=Q.splice(i,1)[0];markDel(lastDeleted);save();renderRows();renderSide();toast(`Deleted ${lastDeleted.call}`,true)}
 };
@@ -1374,9 +1376,9 @@ function parseADIF(txt){
   return recs.map(r=>{const d=(r.QSO_DATE||'').replace(/(\d{4})(\d\d)(\d\d)/,'$1-$2-$3');let mode=(r.SUBMODE&&MODES.includes(r.SUBMODE.toUpperCase()))?r.SUBMODE.toUpperCase():(r.MODE||'').toUpperCase();
     if(['USB','LSB'].includes(mode))mode='SSB';
     const cid=(r.CONTEST_ID||'').toUpperCase(),fd=cid==='ARRL-FD'||cid==='ARRL-FIELD-DAY'||/^ARRL-FD/.test(cid),mp=r.MY_POTA_REF||(/POTA/i.test(r.MY_SIG||'')?r.MY_SIG_INFO:'')||'';
-    const freq=r.FREQ?String(+parseFloat(r.FREQ).toFixed(4)):'';
+    const freq=r.FREQ?fmtMHz(r.FREQ):'';
     return{id:Date.now().toString(36)+Math.random().toString(36).slice(2,8),call:(r.CALL||'').toUpperCase(),date:d,time:(r.TIME_ON||'').padEnd(4,'0').slice(0,6),
-      freq,band:(r.BAND||bandOf(freq)).toLowerCase().replace('cm','cm'),...(r.FREQ_RX?{freq_rx:String(+parseFloat(r.FREQ_RX).toFixed(4)),band_rx:(r.BAND_RX||bandOf(+parseFloat(r.FREQ_RX))).toLowerCase()}:{}),mode,rsts:r.RST_SENT||'',rstr:r.RST_RCVD||'',name:r.NAME||'',qth:r.QTH||r.STATE||'',grid:r.GRIDSQUARE||'',
+      freq,band:(r.BAND||bandOf(freq)).toLowerCase().replace('cm','cm'),...(r.FREQ_RX?{freq_rx:fmtMHz(r.FREQ_RX),band_rx:(r.BAND_RX||bandOf(+parseFloat(r.FREQ_RX))).toLowerCase()}:{}),mode,rsts:r.RST_SENT||'',rstr:r.RST_RCVD||'',name:r.NAME||'',qth:r.QTH||r.STATE||'',grid:r.GRIDSQUARE||'',
       comment:r.COMMENT||'',park:r.POTA_REF||(/POTA/i.test(r.SIG||'')?r.SIG_INFO:'')||'',mypark:mp,cls:r.CLASS||(r.SRX_STRING||'').trim().split(/\s+/)[0]||'',sect:r.ARRL_SECT||(r.SRX_STRING||'').trim().split(/\s+/)[1]||'',stx:r.STX_STRING||'',stxs:r.STX_STRING||r.STX||'',srxs:r.SRX_STRING||r.SRX||'',contest:fd?'':cid,
       up:{qrz:/^Y/i.test(r.QRZCOM_QSO_UPLOAD_STATUS||'')?(x=>x?x.replace(/(\d{4})(\d\d)(\d\d)/,'$1-$2-$3'):'')(r.QRZCOM_QSO_UPLOAD_DATE)||'imported':'',clublog:/^Y/i.test(r.CLUBLOG_QSO_UPLOAD_STATUS||'')?(x=>x?x.replace(/(\d{4})(\d\d)(\d\d)/,'$1-$2-$3'):'')(r.CLUBLOG_QSO_UPLOAD_DATE)||'imported':'',lotw:/^Y/i.test(r.LOTW_QSL_SENT||'')?(x=>x?x.replace(/(\d{4})(\d\d)(\d\d)/,'$1-$2-$3'):'')(r.LOTW_QSLSDATE)||'imported':''},
       state:r.STATE||'',country:r.COUNTRY||'',dxcc:r.DXCC||'',cq:r.CQZ||'',itu:r.ITUZ||'',county:(r.CNTY||'').split(',')[1]||'',
@@ -2108,7 +2110,7 @@ $('dxNew').onchange=()=>{S.dx.onlyNew=$('dxNew').checked;save();dxRender()};
 function dxUse(sp){  // fill New QSO from a spot and tune the radio
   const mhz=+(sp.freq/1000).toFixed(4),mode=sp.mode||spotMode(sp);
   if(editId)clearForm();
-  $('call').value=sp.call;$('freq').value=String(mhz);$('band').value=bandOf(mhz);
+  $('call').value=sp.call;$('freq').value=fmtMHz(mhz);$('band').value=bandOf(mhz);
   if([...$('mode').options].some(o=>o.value===mode)){$('mode').value=mode;$('mode').dispatchEvent(new Event('change'))}
   spotTune(mode,mhz,spotSplit(sp.comment,sp.freq,mode));$('freq').dispatchEvent(new Event('change'));$('call').dispatchEvent(new Event('input'));
   $('dxHint').textContent=`${sp.call} on ${mhz} MHz ${mode} — ${S.rig?'radio tuned, ':''}fill in the rest and log it.`;
@@ -2235,7 +2237,7 @@ function potaRender(){
 $('potaHide').onchange=()=>{S.pota.hide=$('potaHide').checked;save();potaRender()};
 function potaUse(s){  // fill New QSO from a POTA spot and tune the radio
   const mhz=+(s.khz/1000).toFixed(4);if(editId)clearForm();
-  $('call').value=s.call;$('park').value=s.ref;$('freq').value=String(mhz);$('band').value=bandOf(mhz);
+  $('call').value=s.call;$('park').value=s.ref;$('freq').value=fmtMHz(mhz);$('band').value=bandOf(mhz);
   if([...$('mode').options].some(o=>o.value===s.mode)){$('mode').value=s.mode;$('mode').dispatchEvent(new Event('change'))}
   spotTune(s.mode,mhz,spotSplit(s.comment,s.khz,s.mode));$('freq').dispatchEvent(new Event('change'));$('call').dispatchEvent(new Event('input'));$('call').focus({preventScroll:true});
   const st=(s.where.split(/[,\s]+/)[0]||'').split('-')[1]||'';lkPut('qth',st,'spot');lkPut('grid',String(s.grid||'').toUpperCase(),'spot');if(lk&&lk.found&&lk.call===s.call)applyLk(lk);
@@ -2500,7 +2502,7 @@ $('settingsBox').addEventListener('input',e=>{if(/^cfg_/.test(e.target.id||''))c
 $('settingsBox').addEventListener('change',e=>{if(/^cfg_/.test(e.target.id||''))cfgDirty=true});
 
 /* ---------- version and the feedback form (a GitHub issue form, filled in with what we already know) ---------- */
-const APP_VER='1.10.0';
+const APP_VER='1.10.1';
 let appVersion=APP_VER;
 (async()=>{if(DESKTOP)try{appVersion=await window.desktop.version()}catch(e){}$('appVer').textContent=`NEM Logger ${appVersion}${DESKTOP?'':' (web app)'}`})();
 function feedbackUrl(){
