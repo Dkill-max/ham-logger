@@ -669,7 +669,7 @@ body.lay-p[data-pv=spots] .ptabs :is([data-p=log],[data-p=map],[data-p=prop]),bo
   </div>
   <form class="dxspot potaspot" id="potaForm" autocomplete="off">
     <label><span id="potaWho">Activator</span><input id="ps_call" class="mono" autocapitalize="characters"></label>
-    <label>Park<input id="ps_ref" class="mono" autocapitalize="characters" placeholder="US-1234"></label>
+    <label>Park<input id="ps_ref" class="mono" autocapitalize="characters" placeholder="US-1234" list="psRefs"><datalist id="psRefs"></datalist></label>
     <label>Freq (kHz)<input id="ps_freq" class="mono" inputmode="decimal" placeholder="14062"></label>
     <label>Mode<input id="ps_mode" class="mono" autocapitalize="characters" placeholder="SSB"></label>
     <label class="dxwide">Comment<input id="ps_cmt" maxlength="60" placeholder="QRV"></label>
@@ -1273,6 +1273,7 @@ const val=id=>$(id).value.trim();
 let lkFor='';
 $('call').oninput=()=>{const p=$('call').selectionStart;$('call').value=$('call').value.toUpperCase().replace(/\s/g,'');$('call').setSelectionRange(p,p);
   if(val('call')!==lkFor){lkFor=val('call');lkUnfill();if(lk&&lk.call!==lkFor&&!lk.pending){lk=null;showLk()}}check();queueLookup()};
+['park','mypark'].forEach(id=>$(id).addEventListener('change',()=>{const r=parkRefs(val(id));if(r.length>1){$(id).value=r.join(', ');if(id==='mypark'){S.mypark=val('mypark');save();renderSide()}check()}}));
 ['park','mypark','cls','sect','grid'].forEach(id=>$(id).addEventListener('input',()=>{$(id).value=$(id).value.toUpperCase();if(id==='mypark'){S.mypark=val('mypark');save();renderSide()}check()}));
 $('freq').oninput=()=>{const b=bandOf(val('freq'));if(b&&$('band').value!=='SAT')$('band').value=b;check()};
 $('band').onchange=check;
@@ -1294,7 +1295,7 @@ function findDupe(c){
   const others=Q.filter(q=>q.id!==editId&&q.call===c.call);
   if(c.logmode==='ct'){const P=ctPack(),k=ctDupeKey(P,c);return others.find(q=>q.event===c.event&&ctDupeKey(P,q)===k)}
   if(c.logmode==='fd')return others.find(q=>evOf(q)===c.event&&q.mycall===c.mycall&&q.band===c.band&&cat(q.mode)===cat(c.mode));
-  if(c.logmode==='pota')return others.find(q=>q.logmode==='pota'&&q.mypark===c.mypark&&q.date===c.date&&q.band===c.band&&q.mode===c.mode);
+  if(c.logmode==='pota')return others.find(q=>q.logmode==='pota'&&samePark(q.mypark,c.mypark)&&q.date===c.date&&q.band===c.band&&q.mode===c.mode);
   return others.find(q=>q.date===c.date&&q.band===c.band&&q.mode===c.mode);
 }
 function current(){
@@ -1443,8 +1444,8 @@ function recADIF(q,forUpload){const[m,sm]=adifMode(q);let out=
     af('CALL',q.call)+af('QSO_DATE',q.date.replace(/-/g,''))+af('TIME_ON',q.time)+af('BAND',q.band)+af('FREQ',q.freq)+af('FREQ_RX',q.freq_rx)+af('BAND_RX',q.freq_rx?q.band_rx||bandOf(q.freq_rx):'')+af('MODE',m)+af('SUBMODE',sm)
     +af('RST_SENT',q.rsts)+af('RST_RCVD',q.rstr)+af('NAME',q.name)+af('QTH',q.qth)+af('GRIDSQUARE',q.grid)+af('STATE',q.state)+af('CNTY',q.state&&q.county?`${q.state},${q.county}`:'')+af('COUNTRY',q.country)+af('DXCC',q.dxcc)+af('CQZ',q.cq)+af('ITUZ',q.itu)+af('COMMENT',q.comment)
     +af('STATION_CALLSIGN',q.mycall||S.call)+af('OPERATOR',q.op)+af('MY_GRIDSQUARE',q.mygrid)+af('TX_PWR',q.pwr);
-  if(q.mypark)out+=af('MY_SIG','POTA')+af('MY_SIG_INFO',q.mypark)+af('MY_POTA_REF',q.mypark);
-  if(q.park)out+=af('SIG','POTA')+af('SIG_INFO',q.park)+af('POTA_REF',q.park);
+  if(q.mypark){const r=parkRefs(q.mypark);out+=af('MY_SIG','POTA')+af('MY_SIG_INFO',r[0])+af('MY_POTA_REF',r.join(','))}
+  if(q.park){const r=parkRefs(q.park);out+=af('SIG','POTA')+af('SIG_INFO',r[0])+af('POTA_REF',r.join(','))}
   if(q.logmode==='ct')out+=ctADIF(q);
   if(q.logmode==='fd')out+=af('CONTEST_ID','ARRL-FIELD-DAY')+af('CLASS',q.cls)+af('ARRL_SECT',q.sect)+af('SRX_STRING',`${q.cls} ${q.sect}`)+af('STX_STRING',q.stx);
   const u=q.up||{};
@@ -1482,8 +1483,12 @@ function exportFile(name,text,type){
 }
 const stamp=()=>nowUTC().date.replace(/-/g,'');
 $('expAll').onclick=()=>{if(!Q.length)return flash('Log is empty');exportFile(`${(S.call||'log').replace(/\//g,'-')}-log-${stamp()}.adi`,toADIF([...Q].sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time))),'text/plain')};
-$('expAct').onclick=()=>{const t=nowUTC().date,list=Q.filter(q=>q.logmode==='pota'&&q.mypark===S.mypark&&q.date===t);
-  if(!list.length)return flash('No QSOs in today\'s activation');exportFile(`${S.call.replace(/\//g,'-')}@${S.mypark.split(',')[0]}-${stamp()}.adi`,toADIF(list),'text/plain')};
+$('expAct').onclick=()=>potaExport(S.mypark,nowUTC().date);
+/* POTA's uploader takes one park per file (MY_SIG_INFO), and a park-to-park QSO with an n-fer is listed once per their park */
+function potaADIF(list,park){
+  const out=[];for(const q of list){const th=parkRefs(q.park);for(const t of th.length?th:[''])out.push({...q,mypark:park,park:t})}
+  return toADIF(out);
+}
 $('expCsv').onclick=()=>{if(!Q.length)return flash('Log is empty');const k=['date','time','call','band','freq','mode','rsts','rstr','name','qth','grid','mypark','park','cls','sect','comment'];
   exportFile(`${S.call}-log-${stamp()}.csv`,[k.join(','),...Q.map(q=>k.map(x=>`"${String(q[x]??'').replace(/"/g,'""')}"`).join(','))].join('\n'),'text/csv')};
 $('copyBtn').onclick=async()=>{try{await navigator.clipboard.writeText($('expText').value);flash('Copied')}catch(e){$('expText').select();flash('Press Ctrl+C to copy')}};
@@ -2286,6 +2291,10 @@ const potaRole=()=>(S.pota&&S.pota.role)||'act';
 const potaRefOk=r=>/^[A-Z0-9]{1,4}-[0-9]{4,5}$/.test(String(r||'').toUpperCase());
 const potaMode=m=>{m=String(m||'').toUpperCase();return m==='USB'||m==='LSB'?'SSB':m==='DATA'?'FT8':m};
 const firstRef=r=>String(r||'').split(/[,\s]+/)[0].toUpperCase();
+/* two-fers: "US-1234, US-5678" is one activation of several parks */
+const parkRefs=r=>[...new Set(String(r||'').toUpperCase().split(/[,\s]+/).filter(Boolean))];
+const actKey=r=>parkRefs(r).sort().join(',');           // the same parks in any order or spacing = the same activation
+const samePark=(a,b)=>!!a&&actKey(a)===actKey(b);
 async function potaFetch(fresh){
   if(POTA.busy)return;POTA.busy=true;
   try{
@@ -2304,7 +2313,7 @@ function potaStatus(sp){
   if(S.call&&sp.call===String(S.call).toUpperCase())return'mine';
   if(/\bQRT\b/i.test(sp.comment))return'qrt';
   const same=q=>q.date===today&&q.call===sp.call&&q.band===band&&cat(q.mode)===c&&firstRef(q.park)===sp.ref;
-  if(potaRole()==='act'){const mp=firstRef(S.mypark);return Q.some(q=>q.logmode==='pota'&&firstRef(q.mypark)===mp&&same(q))?'wk':'p2p'}
+  if(potaRole()==='act'){const mp=firstRef(S.mypark);return Q.some(q=>q.logmode==='pota'&&parkRefs(q.mypark).includes(mp)&&same(q))?'wk':'p2p'}
   if(Q.some(same))return'wk';
   const hunted=Q.filter(q=>q.park&&String(q.park).toUpperCase().split(/[,\s]+/).includes(sp.ref));
   if(!hunted.length)return'np';if(!hunted.some(q=>q.band===band))return'nb';return'seen';
@@ -2340,7 +2349,7 @@ $('potaRows').addEventListener('keydown',e=>{if(e.key!=='Enter')return;const tr=
 let potaFormDirty=false;
 function potaFormRole(force){
   const act=potaRole()==='act';$('potaWho').textContent=act?'My call (self-spot)':'Activator';$('ps_go').textContent=act?'Spot me':'Spot';
-  if(act&&(force||!potaFormDirty)){$('ps_call').value=S.call||'';$('ps_ref').value=firstRef(S.mypark);const f=parseFloat(val('freq'));$('ps_freq').value=f?(f*1000).toFixed(1):'';$('ps_mode').value=val('mode')||''}
+  if(act&&(force||!potaFormDirty)){$('ps_call').value=S.call||'';const pr=parkRefs(S.mypark);$('ps_ref').value=pr[0]||'';$('psRefs').innerHTML=pr.map(r=>`<option value="${esc(r)}">`).join('');if(pr.length>1&&(force||!val('ps_cmt')))$('ps_cmt').value=`${pr.length}-fer ${pr.join(' ')}`;const f=parseFloat(val('freq'));$('ps_freq').value=f?(f*1000).toFixed(1):'';$('ps_mode').value=val('mode')||''}
 }
 ['mypark','freq','mode'].forEach(id=>$(id).addEventListener(id==='mode'?'change':'input',()=>{if(S.mode==='pota'&&potaRole()==='act')potaFormRole()}));
 ['ps_call','ps_ref','ps_freq','ps_mode'].forEach(id=>$(id).addEventListener('input',()=>{potaFormDirty=true;$('potaErr').textContent='';$(id).value=id==='ps_freq'?$(id).value:$(id).value.toUpperCase()}));
@@ -2373,14 +2382,14 @@ function potaSide(p){
       <p class="hint">Contacts go in your general log with the activator's park. Pick a spot in the POTA spots tab below.</p>${barList(tally(t,q=>q.band))}`;
     return;
   }
-  const park=firstRef(S.mypark),act=Q.filter(q=>q.logmode==='pota'&&q.mypark&&q.mypark===S.mypark&&q.date===today),n=act.length,pp=act.filter(q=>q.park).length;
+  const park=firstRef(S.mypark),act=Q.filter(q=>q.logmode==='pota'&&samePark(q.mypark,S.mypark)&&q.date===today),n=act.length,pp=act.filter(q=>q.park).length;
   let box='';
   if(POTA.ending){const e=POTA.ending;box=`<div class="actbox"><h3>${esc(e.park)} · ${esc(e.date)}</h3><p class="hint" style="margin:0 0 8px">${e.n} QSOs · ${e.p2p} park-to-park · ${e.n>=10?'valid activation':'not valid yet (needs 10)'}</p>
     <div class="row"><button class="b" type="button" data-pexp="${esc(e.park)}|${esc(e.date)}">Export for POTA</button></div>
     <div class="row" style="margin-top:8px"><label>Next park<span class="inbtn"><input id="potaNext" class="mono" autocapitalize="characters" placeholder="US-1234" value="${esc(POTA.nextVal||'')}"><button class="b" type="button" data-pfind="act">Find park</button></span></label><button class="b p" type="button" id="potaStart">${e.warn?'Start anyway':'Start activation'}</button><button class="b" type="button" id="potaCancel">Cancel</button></div>
     ${e.warn?`<p class="hint" style="color:var(--warn);margin:6px 0 0">${esc(e.warn)}</p>`:''}</div>`}
-  const past=[...new Map(Q.filter(q=>q.logmode==='pota'&&q.mypark).map(q=>[q.mypark+'|'+q.date,{park:q.mypark,date:q.date}])).values()].sort((a,b)=>b.date.localeCompare(a.date)).slice(0,8);
-  const pastHtml=past.length?`<details style="margin-top:10px"><summary class="hint" style="cursor:pointer">Past activations (${past.length})</summary><table class="pastact"><tbody>${past.map(a=>{const c=Q.filter(q=>q.logmode==='pota'&&q.mypark===a.park&&q.date===a.date).length;return`<tr><td class="mono">${esc(a.date)}</td><td class="mono">${esc(a.park)}</td><td>${c} QSOs${c>=10?' ✓':''}</td><td><button type="button" data-pexp="${esc(a.park)}|${esc(a.date)}">Export</button></td></tr>`}).join('')}</tbody></table></details>`:'';
+  const past=[...new Map(Q.filter(q=>q.logmode==='pota'&&q.mypark).map(q=>[actKey(q.mypark)+'|'+q.date,{park:parkRefs(q.mypark).join(', '),date:q.date}])).values()].sort((a,b)=>b.date.localeCompare(a.date)).slice(0,8);
+  const pastHtml=past.length?`<details style="margin-top:10px"><summary class="hint" style="cursor:pointer">Past activations (${past.length})</summary><table class="pastact"><tbody>${past.map(a=>{const c=Q.filter(q=>q.logmode==='pota'&&samePark(q.mypark,a.park)&&q.date===a.date).length;return`<tr><td class="mono">${esc(a.date)}</td><td class="mono">${esc(a.park)}</td><td>${c} QSOs${c>=10?' ✓':''}</td><td><button type="button" data-pexp="${esc(a.park)}|${esc(a.date)}">Export</button></td></tr>`}).join('')}</tbody></table></details>`:'';
   p.innerHTML=`${seg}<h2>Activation — ${esc(S.mypark||'set your park')}</h2><div class="big">${n}<span class="hint" style="font-size:18px"> / 10</span></div>
     <div class="meter ${n>=10?'done':''}"><i style="width:${Math.min(100,n*10)}%"></i></div>
     <p class="hint">${!park?'Enter My park to start an activation.':n>=10?'Valid activation. Keep going for the hunters.':`${10-n} more to a valid activation (UTC day ${today}).`}</p>
@@ -2388,8 +2397,12 @@ function potaSide(p){
     ${POTA.ending?box:park?`<div class="actions" style="margin:8px 0"><button class="b p" type="button" id="potaEnd">New activation</button><span class="hint">Ends this one and starts the next park</span></div>`:`<div class="actbox"><h3>Start an activation</h3><div class="row"><label>Park<span class="inbtn"><input id="potaNext" class="mono" autocapitalize="characters" placeholder="US-1234" value="${esc(POTA.nextVal||'')}"><button class="b" type="button" data-pfind="act">Find park</button></span></label><button class="b p" type="button" id="potaStart">Start activation</button></div></div>`}
     ${barList(tally(act,q=>q.band))}${pastHtml}`;
 }
-function potaExport(park,date){const list=Q.filter(q=>q.logmode==='pota'&&q.mypark===park&&q.date===date);if(!list.length)return flash('No QSOs in that activation');
-  exportFile(`${S.call.replace(/\//g,'-')}@${park.split(',')[0]}-${date.replace(/-/g,'')}.adi`,toADIF(list),'text/plain')}
+function potaExport(park,date){
+  const list=Q.filter(q=>q.logmode==='pota'&&samePark(q.mypark,park)&&q.date===date);if(!list.length)return flash(date===nowUTC().date?'No QSOs in today\'s activation':'No QSOs in that activation');
+  const parks=parkRefs(park),call=(S.call||'').replace(/\//g,'-');
+  parks.forEach((p,i)=>setTimeout(()=>exportFile(`${call}@${p}-${date.replace(/-/g,'')}.adi`,potaADIF(list,p),'text/plain'),i*600));   // one file per park
+  if(parks.length>1)flash(`${parks.length} files, one per park: ${parks.join(', ')} — upload each one at pota.app`);
+}
 $('progress').addEventListener('click',e=>{if(!e.target.closest('.sum'))return;const p=$('progress');p.classList.toggle('open');const o=p.classList.contains('open'),b=p.querySelector('.sum');b.setAttribute('aria-expanded',String(o));b.querySelector('.chev').textContent=o?'▴':'▾';sizeSoon()});
 document.querySelector('main .hist>h2').addEventListener('click',()=>{if(!document.body.classList.contains('sidefold'))return;document.querySelector('main .hist').classList.toggle('open');sizeSoon()});
 $('progress').addEventListener('click',async e=>{
@@ -2397,7 +2410,7 @@ $('progress').addEventListener('click',async e=>{
   if(t.dataset.pfind){parkFinder('act');return}
   if(t.dataset.prole){S.pota.role=t.dataset.prole;document.body.dataset.pota=S.pota.role;save();potaFormDirty=false;renderSide();check();potaRender();return}
   if(t.dataset.pexp){const[pk,d]=t.dataset.pexp.split('|');potaExport(pk,d);return}
-  if(t.id==='potaEnd'){const today=nowUTC().date,act=Q.filter(q=>q.logmode==='pota'&&q.mypark===S.mypark&&q.date===today);POTA.ending={park:S.mypark,date:today,n:act.length,p2p:act.filter(q=>q.park).length};renderSide();setTimeout(()=>$('potaNext')&&$('potaNext').focus(),0);return}
+  if(t.id==='potaEnd'){const today=nowUTC().date,act=Q.filter(q=>q.logmode==='pota'&&samePark(q.mypark,S.mypark)&&q.date===today);POTA.ending={park:S.mypark,date:today,n:act.length,p2p:act.filter(q=>q.park).length};renderSide();setTimeout(()=>$('potaNext')&&$('potaNext').focus(),0);return}
   if(t.id==='potaCancel'){POTA.ending=null;renderSide();return}
   if(t.id==='potaStart'){const nx=$('potaNext').value.trim().toUpperCase().replace(/\s+/g,''),e0=POTA.ending||{park:'',date:''},today=nowUTC().date;
     if(!nx.split(',').every(potaRefOk)){flash('Enter the next park like US-1234');$('potaNext').focus();return}
@@ -2624,7 +2637,7 @@ $('settingsBox').addEventListener('input',e=>{if(/^cfg_/.test(e.target.id||''))c
 $('settingsBox').addEventListener('change',e=>{if(/^cfg_/.test(e.target.id||''))cfgDirty=true});
 
 /* ---------- version and the feedback form (a GitHub issue form, filled in with what we already know) ---------- */
-const APP_VER='1.11.0';
+const APP_VER='1.11.1';
 let appVersion=APP_VER;
 (async()=>{if(DESKTOP)try{appVersion=await window.desktop.version()}catch(e){}$('appVer').textContent=`NEM Logger ${appVersion}${DESKTOP?'':' (web app)'}`})();
 function feedbackUrl(){
@@ -2780,7 +2793,7 @@ const mapVisible=()=>!$('mapSec').hidden;
 function queueMap(){if(!mapVisible()){mapDirty=true;return}if(mapQueued)return;mapQueued=true;requestAnimationFrame(()=>{mapQueued=false;drawMap()})}
 function mapList(){
   const sc=$('mapScope').value,b=$('mapBand').value,m=$('mapMode').value,today=nowUTC().date;
-  return Q.filter(q=>(sc==='all'||(sc==='today'&&q.date===today)||(sc==='act'&&q.logmode==='pota'&&q.mypark===S.mypark&&q.date===today)||(sc==='fd'&&evOf(q)===fdEvent()))&&(!b||q.band===b)&&(!m||q.mode===m));
+  return Q.filter(q=>(sc==='all'||(sc==='today'&&q.date===today)||(sc==='act'&&q.logmode==='pota'&&samePark(q.mypark,S.mypark)&&q.date===today)||(sc==='fd'&&evOf(q)===fdEvent()))&&(!b||q.band===b)&&(!m||q.mode===m));
 }
 function fillSel(id,vals,label){const el=$(id),cur=el.value;el.innerHTML=`<option value="">${label}</option>`+vals.map(v=>`<option>${esc(v)}</option>`).join('');el.value=vals.includes(cur)?cur:''}
 function fitMapBox(){
