@@ -188,6 +188,23 @@ class FlrigBackend:
         pick = next((m for m in want if m in self.modes), None if self.modes else (want[0] if want else None))
         if pick:
             self.proxy.rig.set_mode(pick)
+        self.last_pick = pick or ""
+
+    def confirm_mode(self):
+        """flrig can re-send its older copy of the mode with a frequency change: read it back, set it again if needed."""
+        want = (getattr(self, "last_pick", "") or "").upper()
+        if not want:
+            return True
+        for _ in range(4):
+            time.sleep(0.35)
+            try:
+                cur = str(self.proxy.rig.get_mode()).upper()
+            except Exception:
+                return False
+            if cur == want:
+                return True
+            self.proxy.rig.set_mode(self.last_pick)
+        return False
 
     def set_split(self, tx_hz, mode=None):
         if not tx_hz:
@@ -314,6 +331,11 @@ class Rig:
             if mode and hasattr(self.backend, "set_mode"):
                 self.backend.set_mode(mode)  # spot clicks send the mode too
             self.backend.set_freq(hz)
+            if mode and hasattr(self.backend, "set_mode"):
+                time.sleep(0.12)
+                self.backend.set_mode(mode)  # again: a band change can bring back that band's last mode
+                if hasattr(self.backend, "confirm_mode") and not self.backend.confirm_mode():
+                    print(f"mode {mode} not confirmed by the radio")
             if split_tx is not None and hasattr(self.backend, "set_split"):
                 try:  # "UP 2" spots: VFO B + split on; other spots: split off
                     self.backend.set_split(split_tx, mode)

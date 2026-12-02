@@ -109,6 +109,17 @@ class FlrigBackend {
     if (!this.modes || !this.modes.length) { try { this.modes = (await this.rpc('rig.get_modes', [], true)).map((x) => x.toUpperCase()); } catch (e) { this.modes = []; } }
     const want = FLRIG_MODES[m] || [], pick = want.find((x) => this.modes.includes(x)) || (this.modes.length ? null : want[0]);
     if (pick) await this.rpc('rig.set_mode', [pick]);
+    this.lastPick = pick || '';
+  }
+  async confirmMode() {   // flrig can re-send its older copy of the mode with a frequency change: read it back, set it again if needed
+    const want = (this.lastPick || '').toUpperCase(); if (!want) return true;
+    for (let i = 0; i < 4; i++) {
+      await new Promise((r) => setTimeout(r, 350));
+      let cur = ''; try { cur = String(await this.rpc('rig.get_mode')).toUpperCase(); } catch (e) { return false; }
+      if (cur === want) return true;
+      await this.rpc('rig.set_mode', [this.lastPick]);
+    }
+    return false;
   }
   async setSplit(txHz, m) {
     if (!txHz) return this.rpc('rig.set_split', [{ int: 0 }]);
@@ -909,6 +920,8 @@ class Engine {
         const md = String(b.mode || '').toUpperCase();
         if (md && this.backend.setMode) await this.backend.setMode(md);   // spot clicks send the mode too
         await this.backend.setFreq(Math.round(mhz * 1e6));
+        if (md && this.backend.setMode) { await new Promise((r) => setTimeout(r, 120)); await this.backend.setMode(md); }   // again: a band change can bring back that band's last mode
+        if (md && this.backend.confirmMode && !(await this.backend.confirmMode())) this.log(`mode ${md} not confirmed by ${this.backend.name}`);
         if (b.split_tx_mhz != null && this.backend.setSplit) {   // spot clicks: "UP 2" -> VFO B + split on; other spots -> split off
           const tx = parseFloat(b.split_tx_mhz) || 0;
           try { await this.backend.setSplit(tx > 0.1 && tx < 1300 ? Math.round(tx * 1e6) : 0, md); } catch (e) { this.log(`split not set: ${e.message}`); }

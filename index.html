@@ -954,6 +954,7 @@ async function serTune(hz,md,tx){
   if(c==='icom'){const d=[];let n=hz;for(let i=0;i<5;i++){const v=n%100;d.push(((Math.floor(v/10))<<4)|(v%10));n=Math.floor(n/100)}await civ(0x05,...d)}
   else if(c==='yaesu')await txt(`FA${String(hz).padStart(9,'0')};`);
   else await txt(`FA${String(hz).padStart(11,'0')};`);
+  if(md){await new Promise(r=>setTimeout(r,120));await serMode(md)}   // again after the frequency: a band change can bring back that band's last mode
   if(tx!=null)await serSplit(tx,md);
 }
 if('serial' in navigator)navigator.serial.addEventListener('disconnect',e=>{if(e.target===ser.port){serClose();setRig('err','Radio USB cable unplugged')}});
@@ -2637,7 +2638,7 @@ $('settingsBox').addEventListener('input',e=>{if(/^cfg_/.test(e.target.id||''))c
 $('settingsBox').addEventListener('change',e=>{if(/^cfg_/.test(e.target.id||''))cfgDirty=true});
 
 /* ---------- version and the feedback form (a GitHub issue form, filled in with what we already know) ---------- */
-const APP_VER='1.11.1';
+const APP_VER='1.11.2';
 let appVersion=APP_VER;
 (async()=>{if(DESKTOP)try{appVersion=await window.desktop.version()}catch(e){}$('appVer').textContent=`NEM Logger ${appVersion}${DESKTOP?'':' (web app)'}`})();
 function feedbackUrl(){
