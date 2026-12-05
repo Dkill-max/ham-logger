@@ -426,7 +426,7 @@ class Uploader {
 
 /* ---------------------------------------------------------------- rule packs (Field Day, contests) */
 const RULES_RAW = process.env.NEM_RULES_BASE || 'https://raw.githubusercontent.com/Dkill-max/ham-logger/main/rules/';
-const RULE_FILES = ['arrl-fd.json', 'contests.json', 'cty.json', 'clusters.json'];
+const RULE_FILES = ['arrl-fd.json', 'contests.json', 'cty.json', 'clusters.json', 'radios.json'];
 
 /* ---------------------------------------------------------------- live log sharing (Field Day / contests) */
 class ShareHub {

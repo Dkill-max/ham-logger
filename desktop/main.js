@@ -87,20 +87,35 @@ function setupPermissions() {
   s.setPermissionCheckHandler((wc, perm, origin) => ours(origin || (wc && wc.getURL())));
   s.setPermissionRequestHandler((wc, perm, cb) => cb(ours(wc.getURL())));
   s.setDevicePermissionHandler((d) => ours(d.origin));
-  // USB serial port chooser for "USB cable" rig control
+  // USB serial port chooser for "USB cable" rig control: the page shows a scrolling list (real USB
+  // ports first, the computer's built-in ttyS/COM ports folded away), with Refresh while it is open
   s.on('select-serial-port', (event, ports, wc, callback) => {
     event.preventDefault();
-    if (!ports.length) {
-      dialog.showMessageBox(win, { type: 'info', message: 'No USB serial ports found.', detail: 'Plug in the radio\'s USB cable and turn the radio on, then try again.' + (process.platform === 'win32'
-        ? '\n\nWindows needs the radio\'s USB driver (for example the Icom, Yaesu or Silicon Labs CP210x driver). The radio should show up under Ports (COM & LPT) in Device Manager.'
-        : '\n\nOn Ubuntu your user must be in the "dialout" group:\nsudo usermod -aG dialout $USER  (then log out and back in)') });
-      return callback('');
-    }
-    const labels = ports.map((p) => `${p.displayName || p.portName}${p.displayName ? ` (${p.portName})` : ''}`);
-    const pick = dialog.showMessageBoxSync(win, { type: 'question', title: 'Radio USB port', message: 'Choose the radio\'s USB port', buttons: [...labels, 'Cancel'], cancelId: labels.length, noLink: true });
-    callback(pick < ports.length ? ports[pick].portId : '');
+    if (serialPick) { try { serialPick.callback(''); } catch (_) {} }
+    serialPick = { callback, ports: ports.slice(), wc };
+    sendPorts();
   });
+  s.on('serial-port-added', (event, port) => { if (serialPick && !serialPick.ports.some((p) => p.portId === port.portId)) { serialPick.ports.push(port); sendPorts(); } });
+  s.on('serial-port-removed', (event, port) => { if (serialPick) { serialPick.ports = serialPick.ports.filter((p) => p.portId !== port.portId); sendPorts(); } });
 }
+
+/* ---------- serial port list for the chooser ---------- */
+let serialPick = null;
+const serialLastPath = () => path.join(app.getPath('userData'), 'serial.json');
+const readLastPort = () => { try { return JSON.parse(fs.readFileSync(serialLastPath(), 'utf8')); } catch (_) { return {}; } };
+const { describePorts } = require('./ports');
+function sendPorts() {
+  if (!serialPick) return;
+  try { serialPick.wc.send('serial:ports', describePorts(serialPick.ports, readLastPort())); } catch (_) {}
+}
+ipcMain.handle('serial:pick', (e, id) => {
+  if (!serialPick) return false;
+  const p = id ? serialPick.ports.find((x) => x.portId === id) : null;
+  if (p) { try { fs.writeFileSync(serialLastPath(), JSON.stringify({ port: p.portName, key: `${p.vendorId || ''}:${p.productId || ''}:${p.serialNumber || ''}` })); } catch (_) {} }
+  const cb = serialPick.callback; serialPick = null;
+  cb(p ? p.portId : '');
+  return !!p;
+});
 
 /* window size and position are remembered between runs */
 const boundsPath = () => path.join(app.getPath('userData'), 'window.json');

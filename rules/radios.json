@@ -1,0 +1,40 @@
+{
+  "packVersion": 1,
+  "id": "radios",
+  "updated": "2026-12-05",
+  "note": "Radio models offered in Settings > Radio. Picking one fills in the CAT protocol, the CI-V address and the baud rate. baud is only given where it is the radio's factory default; otherwise the current setting is kept. ports: 2 when the radio shows two USB serial ports.",
+  "radios": [
+    {"id": "ic7300mk2", "maker": "Icom", "name": "IC-7300MK2", "cat": "icom", "civ": "B6", "baud": "115200", "ports": 1},
+    {"id": "ic7300", "maker": "Icom", "name": "IC-7300", "cat": "icom", "civ": "94", "baud": "115200", "ports": 1},
+    {"id": "ic705", "maker": "Icom", "name": "IC-705", "cat": "icom", "civ": "A4", "baud": "115200", "ports": 2},
+    {"id": "ic9700", "maker": "Icom", "name": "IC-9700", "cat": "icom", "civ": "A2", "baud": "115200", "ports": 2},
+    {"id": "ic7610", "maker": "Icom", "name": "IC-7610", "cat": "icom", "civ": "98", "baud": "115200", "ports": 2},
+    {"id": "ic7760", "maker": "Icom", "name": "IC-7760", "cat": "icom", "civ": "B2", "baud": "115200", "ports": 2},
+    {"id": "ic7851", "maker": "Icom", "name": "IC-7851", "cat": "icom", "civ": "8E", "baud": "115200", "ports": 2},
+    {"id": "ic905", "maker": "Icom", "name": "IC-905", "cat": "icom", "civ": "AC", "baud": "115200", "ports": 2},
+    {"id": "ic7110", "maker": "Icom", "name": "IC-7110", "cat": "icom", "civ": "", "baud": "115200", "ports": 1, "note": "New radio: check CI-V Address in the radio's menu (SET > Connectors > CI-V) and type it here."},
+    {"id": "ic7100", "maker": "Icom", "name": "IC-7100", "cat": "icom", "civ": "88", "baud": "115200", "ports": 1},
+
+    {"id": "ftdx101", "maker": "Yaesu", "name": "FTDX101D / FTDX101MP", "cat": "yaesu", "ports": 2, "note": "Use the Enhanced COM port. Baud must match the radio's CAT RATE menu."},
+    {"id": "ftdx10", "maker": "Yaesu", "name": "FTDX10", "cat": "yaesu", "ports": 2, "note": "Use the Enhanced COM port. Baud must match the radio's CAT RATE menu."},
+    {"id": "ft710", "maker": "Yaesu", "name": "FT-710", "cat": "yaesu", "baud": "38400", "ports": 2, "note": "Use the Enhanced COM port (CAT-1)."},
+    {"id": "ftx1", "maker": "Yaesu", "name": "FTX-1 (Field / Optima)", "cat": "yaesu", "baud": "38400", "ports": 2, "note": "Use the Enhanced COM port (CAT-1). Needs MAIN firmware 1.08 or later."},
+    {"id": "ft991a", "maker": "Yaesu", "name": "FT-991A", "cat": "yaesu", "baud": "4800", "ports": 2, "note": "Use the Enhanced COM port."},
+    {"id": "ft891", "maker": "Yaesu", "name": "FT-891", "cat": "yaesu", "baud": "4800", "ports": 2, "note": "Use the Enhanced COM port."},
+
+    {"id": "ts890", "maker": "Kenwood", "name": "TS-890S", "cat": "kenwood", "ports": 2, "note": "Baud must match the radio's USB baud rate menu."},
+    {"id": "ts990", "maker": "Kenwood", "name": "TS-990S", "cat": "kenwood", "ports": 2, "note": "Baud must match the radio's USB baud rate menu."},
+    {"id": "ts590sg", "maker": "Kenwood", "name": "TS-590SG / TS-590S", "cat": "kenwood", "ports": 1, "note": "Baud must match the radio's USB baud rate menu."},
+
+    {"id": "k4", "maker": "Elecraft", "name": "K4 / K4D / K4HD", "cat": "kenwood", "ports": 1, "note": "Over the network, use flrig or rigctld instead of USB."},
+    {"id": "kx3", "maker": "Elecraft", "name": "KX3", "cat": "kenwood", "ports": 1, "note": "Baud must match the radio's RS232 menu."},
+    {"id": "kx2", "maker": "Elecraft", "name": "KX2", "cat": "kenwood", "ports": 1, "note": "Baud must match the radio's RS232 menu."},
+
+    {"id": "x6200", "maker": "Xiegu", "name": "X6200", "cat": "icom", "civ": "A4", "baud": "115200", "ports": 1},
+    {"id": "x6100", "maker": "Xiegu", "name": "X6100", "cat": "icom", "civ": "", "baud": "115200", "ports": 1, "note": "Check the CI-V address in the radio's menu and type it here."},
+    {"id": "g90", "maker": "Xiegu", "name": "G90", "cat": "icom", "civ": "", "ports": 1, "note": "Needs a CAT interface cable (for example Xiegu DE-19 or Digirig). Check the CI-V address and baud in the radio's menu."},
+    {"id": "g106", "maker": "Xiegu", "name": "G106", "cat": "icom", "civ": "88", "ports": 1},
+
+    {"id": "tx500", "maker": "Lab599", "name": "Discovery TX-500 / TX-500MP", "cat": "kenwood", "ports": 1}
+  ]
+}

@@ -162,6 +162,7 @@ Optional, not done (not required for compliance): a Debian `copyright` file in t
 
 ### Later versions
 
+- **1.11.5** (radio model list, USB port chooser): no new libraries. New file `rules/radios.json` holds facts only (model names, CI-V addresses, factory baud rates) taken from the manufacturers' published manuals; written by us, GPLv3 like the rest. New `desktop/ports.js` is our own code. USB vendor IDs used to name chip makers are public identifiers.
 - **1.10.0** (Winter Field Day in the Field Day tab, Check for rule updates): no new libraries; the WFDA rules page check added to Item 7. Winter Field Day rules in rules/contests.json are written from WFDA's published 2027 rules (facts: points, objectives, dates).
 - **1.9.0** (member badges, split from spots): no new libraries or bundled files; two new data sources added to Item 7 above. Notices files unchanged except for that mention in THIRD_PARTY.md.
 

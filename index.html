@@ -56,6 +56,13 @@ input:focus,select:focus,textarea:focus,button:focus-visible{outline:2px solid v
 button.b{font:600 15px "IBM Plex Sans Condensed",system-ui,sans-serif;border:1px solid var(--rule);background:var(--bg);color:var(--ink);border-radius:8px;padding:10px 16px;min-height:44px;cursor:pointer}
 button.p{background:var(--red);border-color:var(--red);color:#fff}button.b[disabled]{opacity:.4;cursor:not-allowed}
 .hint{font-size:13px;color:var(--mute)}
+#portDlg{max-width:min(560px,94vw);width:100%;max-height:min(640px,90vh);padding:16px 18px;border:1px solid var(--rule);border-radius:10px;background:var(--bg);color:var(--ink);display:none;flex-direction:column;gap:8px}
+#portDlg[open]{display:flex}#portDlg::backdrop{background:rgb(0 0 0/.45)}#portDlg h2{margin:0;font-size:18px}
+#portList{overflow-y:auto;flex:1 1 auto;min-height:60px;border:1px solid var(--rule);border-radius:8px}
+#portList button{display:block;width:100%;text-align:left;padding:8px 12px;border:0;border-bottom:1px solid var(--rule);background:none;color:inherit;font:inherit;cursor:pointer}
+#portList button:last-child{border-bottom:0}#portList button:hover{background:var(--panel)}#portList button[aria-selected=true]{background:var(--panel);box-shadow:inset 4px 0 0 var(--red)}
+#portList .pn{font-weight:600}#portList .pp{font-family:"IBM Plex Mono",monospace;font-size:13px;color:var(--mute);margin-left:8px}#portList .ph{display:block;font-size:12.5px;color:var(--ok)}#portList .ph.no{color:var(--mute)}
+#portList .pmore{color:var(--mute);font-size:13.5px;text-align:center}#portDlg .actions{display:flex;gap:8px;flex-wrap:wrap}
 .alert{margin-top:10px;padding:10px 12px;border-radius:8px;font-weight:600;display:none}
 .alert.show{display:block}.alert.dupe{background:color-mix(in srgb,var(--red) 15%,transparent);color:var(--red)}.alert.info{background:color-mix(in srgb,var(--warn) 15%,transparent);color:var(--warn)}
 .side{display:flex;flex-direction:column;gap:20px}
@@ -423,7 +430,8 @@ body.lay-p[data-pv=spots] .ptabs :is([data-p=log],[data-p=map],[data-p=prop]),bo
     <h2>Radio</h2>
     <div class="grid">
       <label>Connect radio<select id="s_rig"><option value="">Off</option><option value="serial">USB cable (this browser)</option><option value="on" id="optHelper">Rig helper program</option></select></label>
-      <label class="r-ser">Radio type<select id="s_cat"><option value="icom">Icom (CI-V)</option><option value="yaesu">Yaesu (FTDX101, FT-891, FTX-1, FT-710, FT-991A)</option><option value="kenwood">Kenwood / Lab599 TX-500 / Elecraft</option></select></label>
+      <label class="r-ser">Radio model<select id="s_model"><option value="">Other / not listed</option></select></label>
+      <label class="r-ser">Protocol<select id="s_cat"><option value="icom">Icom CI-V (also Xiegu)</option><option value="yaesu">Yaesu CAT</option><option value="kenwood">Kenwood CAT (also Elecraft, Lab599)</option></select></label>
       <label class="r-ser r-icom">CI-V address (hex)<input id="s_civ" class="mono" list="civList" placeholder="94"></label>
       <label class="r-ser">Baud rate<select id="s_baud"><option>4800</option><option>9600</option><option>19200</option><option>38400</option><option>57600</option><option>115200</option></select></label>
       <label class="r-ser">Stop bits<select id="s_stop"><option>1</option><option>2</option></select></label>
@@ -434,7 +442,8 @@ body.lay-p[data-pv=spots] .ptabs :is([data-p=log],[data-p=map],[data-p=prop]),bo
       <label>Set mode when tuning to a spot<select id="s_tunemode"><option value="">On — LSB/USB, CW, DATA-U</option><option value="off">Off — I pick the mode</option></select></label>
       <label>Turn on split from spots<select id="s_tunesplit"><option value="">On — "UP 2", "QSX" spots set VFO B and split</option><option value="off">Off — I set split myself</option></select></label>
     </div>
-    <datalist id="civList"><option value="94">IC-7300</option><option value="A2">IC-9700</option><option value="A4">IC-705</option><option value="98">IC-7610</option><option value="88">IC-7100</option><option value="AC">IC-905</option></datalist>
+    <p class="hint r-ser" id="radioNote" hidden></p>
+    <datalist id="civList"><option value="B6">IC-7300MK2</option><option value="94">IC-7300</option><option value="A2">IC-9700</option><option value="A4">IC-705</option><option value="98">IC-7610</option><option value="B2">IC-7760</option><option value="88">IC-7100</option><option value="AC">IC-905</option></datalist>
     <div class="actions r-ser"><button class="b" type="button" id="serPick">Choose USB port and connect</button><span class="hint">Baud rate and CI-V address must match the radio's own menu settings. Works in Chrome or Edge.</span></div>
     <p class="hint r-help dk">Connects through Hamlib's rigctld or flrig, so WSJT-X and Log4OM can share the radio. Start rigctld or flrig first.</p>
     <p class="hint r-help web">The rig helper is optional — use it to share the radio with WSJT-X or Log4OM, or in browsers without USB support. See <a href="https://github.com/Dkill-max/ham-logger/tree/main/helper">helper setup</a>.</p>
@@ -749,6 +758,10 @@ body.lay-p[data-pv=spots] .ptabs :is([data-p=log],[data-p=map],[data-p=prop]),bo
 <div class="toast" id="toast"><span id="toastMsg"></span><button id="undo">Undo</button></div>
 
 <script src="world.js"></script>
+<dialog id="portDlg" aria-labelledby="portDlgT"><h2 id="portDlgT">Choose the radio's USB port</h2>
+<p class="hint" id="portDlgHint"></p><div id="portList" role="listbox" aria-label="Serial ports"></div>
+<p class="hint" id="portDlgNone" hidden></p>
+<div class="actions"><button class="b p" type="button" id="portOk" disabled>Connect</button><button class="b" type="button" id="portRefresh">Refresh</button><button class="b" type="button" id="portCancel">Cancel</button></div></dialog>
 <script>
 {
 const $=id=>document.getElementById(id);
@@ -815,13 +828,63 @@ const showRigFields=()=>{$('settingsBox').dataset.rig=S.rig||'';$('settingsBox')
 const BAUD={icom:'115200',yaesu:'38400',kenwood:'9600'};
 $('s_rig').onchange=async()=>{S.rig=$('s_rig').value;save();showRigFields();rigLast='';await serClose();
   if(S.rig==='serial')serConnect(false);else if(S.rig==='on'){setRig('','Connecting to rig helper…');pollRig()}else setRig('','')};
-$('s_cat').onchange=()=>{S.cat=$('s_cat').value;S.baud=BAUD[S.cat];$('s_baud').value=S.baud;save();showRigFields();if(ser.port)serConnect(false)};
+$('s_cat').onchange=()=>{S.cat=$('s_cat').value;S.baud=BAUD[S.cat];$('s_baud').value=S.baud;
+  if(S.radio&&(RADIOS.find(x=>x.id===S.radio)||{}).cat!==S.cat){S.radio='';$('s_model').value='';radioNote()}
+  save();showRigFields();if(ser.port)serConnect(false)};
 ['civ','baud','stop'].forEach(k=>$('s_'+k).onchange=()=>{S[k]=$('s_'+k).value.trim().toUpperCase();save();if(ser.port)serConnect(false)});
 $('s_tunemode').onchange=()=>{S.tunemode=$('s_tunemode').value;save()};
 $('s_badges').onchange=()=>{S.badges=$('s_badges').value;save();renderMbr()};
 $('s_tunesplit').onchange=()=>{S.tunesplit=$('s_tunesplit').value;save()};
 $('s_righost').onchange=()=>{S.righost=$('s_righost').value.trim();save();rigLast='';pollRig()};
 $('serPick').onclick=()=>serConnect(true);
+/* radio models: rules/radios.json (updates with the other rule files) fills protocol, CI-V address and baud */
+let RADIOS=[];
+async function loadRadios(){
+  try{const r=await fetch('rules/radios.json',{cache:'no-store'});if(!r.ok)throw 0;RADIOS=(await r.json()).radios||[];DB.set('rules-radios',RADIOS)}
+  catch(e){RADIOS=(await DB.get('rules-radios'))||[]}
+  fillRadios();
+}
+function fillRadios(){
+  const sel=$('s_model'),by={};RADIOS.forEach(r=>(by[r.maker]||=[]).push(r));
+  sel.innerHTML='<option value="">Other / not listed</option>'+Object.entries(by).map(([m,l])=>`<optgroup label="${esc(m)}">${l.map(r=>`<option value="${esc(r.id)}">${esc(m+' '+r.name)}</option>`).join('')}</optgroup>`).join('');
+  sel.value=RADIOS.some(r=>r.id===S.radio)?S.radio:'';
+  const ic=RADIOS.filter(r=>r.cat==='icom'&&r.civ);if(ic.length)$('civList').innerHTML=ic.map(r=>`<option value="${esc(r.civ)}">${esc(r.maker+' '+r.name)}</option>`).join('');
+  radioNote();
+}
+const curRadio=()=>RADIOS.find(x=>x.id===S.radio);
+function radioNote(){const r=curRadio(),n=$('radioNote'),t=r?[r.ports>1?`The ${r.name} shows 2 USB ports — choose the first one (the CAT port).`:'',r.note||''].filter(Boolean).join(' '):'';n.textContent=t;n.hidden=!t}
+$('s_model').onchange=()=>{S.radio=$('s_model').value;const r=curRadio();
+  if(r){const was=S.cat;S.cat=r.cat;$('s_cat').value=r.cat;if(r.cat==='icom'&&r.civ!=null){S.civ=r.civ;$('s_civ').value=r.civ}
+    if(r.baud||was!==r.cat){S.baud=r.baud||BAUD[r.cat];$('s_baud').value=S.baud}}
+  save();showRigFields();radioNote();if(ser.port)serConnect(false)};
+loadRadios();
+/* desktop app: our own scrolling port chooser (the system one put every ttyS port in one row) */
+let portSel='',portItems=[],portAll=false;
+function portRender(){
+  const usb=portItems.filter(p=>p.usb),oth=portItems.filter(p=>!p.usb),show=portAll||!usb.length?portItems:usb,r=curRadio();
+  $('portDlgHint').textContent=portItems.length&&!usb.length?"No USB port found — only the computer's built-in serial ports are listed. If the radio uses USB, plug it in, turn it on and press Refresh."
+    :r?(r.ports>1?`Your ${r.name} shows 2 USB ports — choose the one marked CAT.`:`Choose the port for your ${r.name}.`):'Choose the port your radio is plugged into.';
+  $('portList').innerHTML=show.map(p=>`<button type="button" role="option" data-id="${esc(p.id)}" aria-selected="${p.id===portSel}"><span class="pn">${esc(p.name)}</span><span class="pp">${esc(p.port)}</span>${p.last?'<span class="ph">last used</span>':''}${p.hint?`<span class="ph${/not CAT/.test(p.hint)?' no':''}">${esc(p.hint)}</span>`:''}</button>`).join('')
+    +(!portAll&&usb.length&&oth.length?`<button type="button" class="pmore" id="portMore">Show all ports (${oth.length} built-in ttyS / COM port${oth.length>1?'s':''})</button>`:'');
+  const none=!portItems.length;$('portList').hidden=none;$('portDlgNone').hidden=!none;
+  if(none)$('portDlgNone').textContent="No serial ports found. Plug in the radio's USB cable, turn the radio on, then press Refresh."+(/Windows/.test(navigator.userAgent)?" Windows also needs the radio's USB driver (Icom, Silicon Labs CP210x for Yaesu/Kenwood, FTDI for Elecraft); the radio should appear under Ports (COM & LPT) in Device Manager.":' On Ubuntu your user must be in the "dialout" group: sudo usermod -aG dialout $USER — then log out and back in.');
+  $('portOk').disabled=!portItems.some(p=>p.id===portSel);
+}
+if(DESKTOP&&window.desktop.onSerialPorts){
+  window.desktop.onSerialPorts(list=>{
+    const d=$('portDlg');if(!d.open)portAll=false;portItems=list||[];
+    if(!portItems.some(p=>p.id===portSel))portSel=(portItems.find(p=>p.last)||portItems.find(p=>p.usb&&p.hint&&!/not CAT/.test(p.hint))||portItems.find(p=>p.usb)||{}).id||'';
+    portRender();if(!d.open){portSent=false;d.showModal()}
+  });
+  let portSent=false;   // any way of closing the window (Esc too) counts as Cancel
+  const done=id=>{portSent=true;const d=$('portDlg');if(d.open)d.close();window.desktop.pickSerial(id||'')};
+  $('portList').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.id==='portMore'){portAll=true;portRender();return}portSel=b.dataset.id;portRender()};
+  $('portList').ondblclick=e=>{const b=e.target.closest('button[data-id]');if(b)done(b.dataset.id)};
+  $('portOk').onclick=()=>done(portSel);
+  $('portCancel').onclick=()=>done('');
+  $('portDlg').addEventListener('close',()=>{if(!portSent)window.desktop.pickSerial('');portSent=false});
+  $('portRefresh').onclick=async()=>{await window.desktop.pickSerial('');serConnect(true)};   // dialog stays open; the new list replaces the old one   // ask the system for a fresh list
+}
 ['lksvc','lkuser','lkpass'].forEach(k=>$('s_'+k).onchange=()=>{S[k]=k==='lkuser'?$('s_'+k).value.trim().toUpperCase():$('s_'+k).value;lkSess=null;save()});
 function fmtMHz(x){const n=parseFloat(x);if(!isFinite(n)||n<=0)return String(x??'');const t=n.toFixed(4);return t.endsWith('0')?t.slice(0,-1):t}   // 7.2 -> 7.200, 14.074 -> 14.074, 7.1855 stays
 $('freq').addEventListener('focus',()=>freqTouched=true);
@@ -861,15 +924,21 @@ async function serClose(){
   try{if(ser.port)await ser.port.close()}catch(e){}
   Object.assign(ser,{port:null,writer:null,reader:null,txt:'',bin:[],hz:0,raw:'',lastRx:0,split:false,txhz:0});
 }
+function serSaved(ps){   // the port used last time (same USB IDs; the same one of a radio's 2 ports), else a USB port
+  const w=S.serPort,info=p=>{try{return p.getInfo()}catch(e){return{}}};
+  if(w){const same=ps.filter(p=>{const i=info(p);return (i.usbVendorId??null)===w.v&&(i.usbProductId??null)===w.p});if(same.length)return same[Math.min(w.n||0,same.length-1)]}
+  return ps.find(p=>info(p).usbVendorId!=null)||ps[0];
+}
 async function serConnect(pick){
   if(!('serial' in navigator)){setRig('err','This browser has no USB serial support — use Chrome or Edge, or the rig helper');return}
   try{
     let port;
     if(pick)port=await navigator.serial.requestPort();
-    else{port=ser.port||(await navigator.serial.getPorts())[0];if(!port){setRig('err','Open Station settings and choose the radio\'s USB port');return}}
+    else{port=ser.port||serSaved(await navigator.serial.getPorts());if(!port){setRig('err','Open Station settings and choose the radio\'s USB port');return}}
     await serClose();ser.closing=false;
     await port.open({baudRate:+(S.baud||BAUD[S.cat||'icom']),dataBits:8,stopBits:+(S.stop||1),parity:'none',flowControl:'none'});
     ser.port=port;ser.writer=port.writable.getWriter();ser.lastRx=Date.now();
+    try{const i=port.getInfo(),same=(await navigator.serial.getPorts()).filter(p=>{const j=p.getInfo();return j.usbVendorId===i.usbVendorId&&j.usbProductId===i.usbProductId});S.serPort={v:i.usbVendorId??null,p:i.usbProductId??null,n:Math.max(0,same.indexOf(port))};save()}catch(e){}
     setRig('','Radio connected — waiting for data…');
     readLoop(port);ser.timer=setInterval(serPoll,400);
   }catch(e){if(e.name!=='NotFoundError')setRig('err','USB: '+e.message)}
@@ -2008,7 +2077,7 @@ async function rulesUpdate(){
   let files=null;
   try{
     if(DESKTOP){try{const r=await fetch('rules-refresh',{method:'POST'});files=(await r.json()).files}catch(e){files=null}}
-    await fdLoadRules();await ctLoad();ctChecks={};await ctCheckRun('WFD');if(S.ct&&S.ct.id&&S.ct.id!=='WFD')await ctCheckRun(S.ct.id);
+    await fdLoadRules();await ctLoad();await loadRadios();ctChecks={};await ctCheckRun('WFD');if(S.ct&&S.ct.id&&S.ct.id!=='WFD')await ctCheckRun(S.ct.id);
     const p=[],bad=files?files.filter(f=>!f.ok):[];
     if(DESKTOP&&!files)p.push(`<span class="rules-warn">The logger engine didn't answer — using the rules on this computer</span>`);
     else if(files&&bad.length===files.length)p.push(`<span class="rules-warn">Couldn't download rules (${esc(bad[0].error||'error')}) — using the ones on this computer</span>`);
@@ -2694,12 +2763,12 @@ async function closeSettings(){
 $('gearBtn').onclick=()=>$('settingsBox').hidden?openSettings():closeSettings();
 $('setDone').onclick=closeSettings;
 document.querySelector('.setnav').addEventListener('click',e=>{const b=e.target.closest('[data-st]');if(b)openSettings(b.dataset.st)});
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('settingsBox').hidden){e.preventDefault();e.stopPropagation();closeSettings()}},true);
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('settingsBox').hidden&&!$('portDlg').open){e.preventDefault();e.stopPropagation();closeSettings()}},true);
 $('settingsBox').addEventListener('input',e=>{if(/^cfg_/.test(e.target.id||''))cfgDirty=true});
 $('settingsBox').addEventListener('change',e=>{if(/^cfg_/.test(e.target.id||''))cfgDirty=true});
 
 /* ---------- version and the feedback form (a GitHub issue form, filled in with what we already know) ---------- */
-const APP_VER='1.11.4';
+const APP_VER='1.11.5';
 let appVersion=APP_VER;
 (async()=>{if(DESKTOP)try{appVersion=await window.desktop.version()}catch(e){}$('appVer').textContent=`NEM Logger ${appVersion}${DESKTOP?'':' (web app)'}`})();
 function feedbackUrl(){
@@ -2973,7 +3042,7 @@ try{const lc=await DB.get('lookups');if(lc&&typeof lc==='object')lkCache=lc}catc
    if(!s0.fd&&s0.fdclass){const m=String(s0.fdclass).match(/^(\d+)([A-F])$/i);if(m){S.fd.tx=m[1];S.fd.letter=m[2].toUpperCase()}S.fd.sect=String(s0.fdsect||'').toUpperCase()}}
   $('store').textContent=DB.db?'Saved on this device':'Not saving here — export ADIF before closing';$('store').className='store '+(DB.db?'on':'off');
   ['call','op','grid','pwr'].forEach(k=>$('s_'+k).value=S[k]||'');$('mypark').value=S.mypark||'';
-  $('s_rig').value=S.rig||'';$('s_righost').value=S.righost||'';$('s_cat').value=S.cat||'icom';$('s_civ').value=S.civ||'';
+  $('s_rig').value=S.rig||'';$('s_righost').value=S.righost||'';$('s_cat').value=S.cat||'icom';$('s_civ').value=S.civ||'';if(RADIOS.length){$('s_model').value=RADIOS.some(r=>r.id===S.radio)?S.radio:'';radioNote()}
   $('s_baud').value=S.baud||BAUD[S.cat||'icom'];$('s_stop').value=S.stop||'1';$('s_tunemode').value=S.tunemode||'';$('s_tunesplit').value=S.tunesplit||'';showRigFields();
   $('s_lksvc').value=S.lksvc||'';$('s_badges').value=S.badges||'';$('s_lkuser').value=S.lkuser||'';$('s_lkpass').value=S.lkpass||'';
   if(S.rig==='on')setRig('','Connecting to rig helper…');else if(S.rig==='serial')serConnect(false);

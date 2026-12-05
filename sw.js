@@ -3,8 +3,8 @@
 // Offline cache for NEM Logger. Bump VERSION when you change files.
 // Pages and scripts load from the network first (so updates show right away)
 // and fall back to the cached copy when there is no internet.
-const VERSION = 'logger-v41';
-const FILES = ['./', './index.html', './world.js', './rules/arrl-fd.json', './rules/contests.json', './rules/cty.json', './rules/clusters.json', './manifest.json', './icon.svg'];
+const VERSION = 'logger-v42';
+const FILES = ['./', './index.html', './world.js', './rules/arrl-fd.json', './rules/contests.json', './rules/cty.json', './rules/clusters.json', './rules/radios.json', './manifest.json', './icon.svg'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(VERSION).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));
 });
