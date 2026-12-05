@@ -178,7 +178,13 @@ body.sidefold #entry>.actions>.hint.auto{display:none}
 body.sidefold #entry>.alert{order:9}.uprow b{font-size:16px}.uprow .st{font-size:14px;color:var(--mute)}.uprow .st.ok{color:var(--ok)}.uprow .st.err{color:var(--red)}
 @media(max-width:700px){.uprow{grid-template-columns:minmax(0,1fr) auto}.uprow .st{grid-column:1/-1;order:3}}
 .badges span{display:inline-block;width:20px;height:20px;border-radius:4px;margin-right:3px;font:600 12px/20px "IBM Plex Mono",monospace;text-align:center;background:var(--rule);color:var(--mute)}
-.badges span.on{background:var(--ok);color:#fff}
+.badges span.on{background:var(--ok);color:#fff}.badges span.bad{background:var(--red);color:#fff}
+.badges span.uperr{display:block;width:auto;height:auto;background:none;border-radius:0;margin:3px 0 0;text-align:left;font:500 12px/1.3 "IBM Plex Sans Condensed",system-ui,sans-serif;color:var(--red);white-space:normal;max-width:240px}
+.lfitems{display:grid;grid-template-columns:repeat(2,minmax(160px,1fr));gap:8px 10px;min-width:360px;padding:10px}.lfitems label{font-size:13px}.lfitems #lfClear{grid-column:1/-1}
+.lfbar{margin:0 0 6px;font-size:14px;color:var(--mute)}.lfbar b{color:var(--ink)}.lfbar button{margin-left:8px;min-height:28px;padding:2px 10px}
+#lfBtn.on{border-color:var(--red);color:var(--red)}
+.upbox .st.err{cursor:pointer;text-decoration:underline dotted}
+.lay-p .lfitems{grid-template-columns:1fr 1fr;min-width:0;width:calc(100vw - 30px)}
 #exportBox{display:none;margin-top:10px}#exportBox.show{display:block}#exportBox textarea{height:160px;font:13px "IBM Plex Mono",monospace}
 .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;display:none;gap:12px;align-items:center;z-index:9;font-weight:600}
 .toast.show{display:flex}.toast button{background:none;border:1px solid currentColor;color:inherit;border-radius:6px;padding:6px 10px;cursor:pointer;font:inherit}
@@ -717,7 +723,17 @@ body.lay-p[data-pv=spots] .ptabs :is([data-p=log],[data-p=map],[data-p=prop]),bo
       <label class="b" style="flex-direction:row;align-items:center;color:var(--ink);font-size:15px;font-weight:600;cursor:pointer">Import ADIF…<input type="file" id="imp" accept=".adi,.adif,.txt" hidden></label>
     </div></details>
     <button class="b" id="upOpen">Upload…</button>
+    <details class="expmenu lfmenu" id="lfMenu"><summary class="b" id="lfBtn">Filter ▾</summary><div class="expitems lfitems">
+      <label>Upload<select id="lf_up"><option value="">Any</option><option value="fail:any">Failed upload (any)</option><option value="fail:clublog">Failed to Club Log</option><option value="fail:qrz">Failed to QRZ</option><option value="fail:lotw">Failed to LoTW</option><option value="not:clublog">Not sent to Club Log</option><option value="not:qrz">Not sent to QRZ</option><option value="not:lotw">Not sent to LoTW</option></select></label>
+      <label>Problems<select id="lf_prob"><option value="">Any</option><option value="call">Callsign looks wrong</option><option value="bandmode">Missing band or mode</option><option value="dupe">Possible dupe (same call, band, mode, day)</option></select></label>
+      <label>Log type<select id="lf_type"><option value="">Any</option><option value="log">General log</option><option value="pota">POTA</option><option value="fd">ARRL Field Day</option><option value="wfd">Winter Field Day</option><option value="ct">Contest</option></select></label>
+      <label>Date<select id="lf_date"><option value="">Any</option><option value="0">Today (UTC)</option><option value="7">Last 7 days</option><option value="30">Last 30 days</option><option value="365">Last 12 months</option></select></label>
+      <label>Band<select id="lf_band"><option value="">Any</option></select></label>
+      <label>Mode<select id="lf_mode"><option value="">Any</option></select></label>
+      <button class="b" type="button" id="lfClear">✕ Clear filters</button>
+    </div></details>
   </div>
+  <p class="lfbar" id="lfBar" hidden></p>
   <div id="upBox" class="upbox" hidden>
     <h3>Upload to online logbooks</h3>
     <div id="upRows"></div>
@@ -1347,6 +1363,7 @@ function check(){
 $('entry').onsubmit=e=>{
   e.preventDefault();const c=current();
   if(!/^[A-Z0-9/]{3,}$/.test(c.call)){flash('Enter a valid callsign');$('call').focus();return}
+  if(!callOk(c.call)&&!confirm(`"${c.call}" doesn't look like a callsign — real calls have letters and a number (e.g. M0OPV, not MOOPV).\n\nLog it anyway?`)){$('call').focus();return}
   if(!c.band){flash('Enter a frequency or pick a band');$('freq').focus();return}
   if(c.logmode==='pota'&&!c.mypark){flash('Enter your park reference');$('mypark').focus();return}
   if(c.logmode==='ct'&&!editId){const e=ctValidate(c);if(e){flash(e);return}}
@@ -1410,14 +1427,56 @@ function renderRows(){
   const s=$('search').value.trim().toUpperCase();
   let list=[...Q].sort((a,b)=>(b.date+b.time).localeCompare(a.date+a.time));
   if(s)list=list.filter(q=>[q.call,q.park,q.mypark,q.name,q.qth,q.comment,q.sect].join(' ').toUpperCase().includes(s));
-  $('count').textContent=`${list.length}${s?' found':' QSOs'}`;$('pCount').textContent=String(list.length);
+  const lf=lfActive();if(lf.length)list=lfApply(list);lfShow(list.length);
+  $('count').textContent=`${list.length}${s||lf.length?' found':' QSOs'}`;$('pCount').textContent=String(list.length);
   const shown=showAll?list:list.slice(0,200);
   $('rows').innerHTML=shown.length?shown.map(q=>`<tr class="${q.id===editId?'editing':''}"><td class="mono">${esc(q.date)}</td><td class="mono">${esc(q.time.slice(0,4))}</td><td class="c">${esc(q.call)}</td><td>${esc(q.band)}</td><td class="n">${esc(fmtMHz(q.freq))}</td><td>${esc(q.mode)}</td><td class="mono">${esc(q.rsts)}</td><td class="mono">${esc(q.rstr)}</td><td class="mono">${esc(q.logmode==='fd'?`${q.cls} ${q.sect}`:[q.mypark&&('@'+q.mypark),q.park].filter(Boolean).join(' ⇄ '))}</td><td>${esc(q.name)}</td><td>${esc(q.comment)}</td><td class="badges">${badges(q)}</td><td><button data-e="${esc(q.id)}">Edit</button><button data-d="${esc(q.id)}">Delete</button></td></tr>`).join('')
-    :`<tr><td colspan="13" class="empty">${s?'No matches.':'No QSOs yet — log your first contact above.'}</td></tr>`;
+    :`<tr><td colspan="13" class="empty">${s||lfActive().length?'No QSOs match.':'No QSOs yet — log your first contact above.'}</td></tr>`;
   $('more').innerHTML=list.length>200&&!showAll?`<p class="hint">Showing latest 200. <button class="b" id="showAll">Show all ${list.length}</button></p>`:'';
   const sa=$('showAll');if(sa)sa.onclick=()=>{showAll=true;renderRows()};
 }
 $('search').oninput=()=>{showAll=false;renderRows()};
+/* ---------- logbook filters ---------- */
+const LF=['up','prob','type','date','band','mode'];
+const callOk=c=>/^[A-Z0-9/]{3,}$/.test(c||'')&&/\d/.test(c)&&/[A-Z]/.test(c);   // real callsigns have letters and a number
+function lfActive(){return LF.filter(k=>$('lf_'+k)&&$('lf_'+k).value)}
+function lfApply(list){
+  const v=k=>$('lf_'+k).value,up=v('up'),pr=v('prob'),ty=v('type'),dt=v('date'),bd=v('band'),md=v('mode');
+  let since='';if(dt!==''){const d=new Date(Date.now()-(+dt)*864e5);since=d.toISOString().slice(0,10)}
+  let dupKeys=null;if(pr==='dupe'){const seen={};dupKeys=new Set();for(const q of Q){const key=[q.call,q.band,cat(q.mode),q.date,q.logmode==='pota'?actKey(q.mypark):''].join('|');if(seen[key])dupKeys.add(key);seen[key]=1}}
+  return list.filter(q=>{
+    if(up){const [w,k]=up.split(':');const sent=s=>q.up&&q.up[s];
+      if(w==='not'&&sent(k))return false;
+      if(w==='fail'&&!(q.upErr&&Object.keys(q.upErr).some(s=>(k==='any'||s===k)&&!sent(s))))return false}
+    if(pr==='call'&&callOk(q.call))return false;
+    if(pr==='bandmode'&&q.band&&q.mode)return false;
+    if(pr==='dupe'&&!dupKeys.has([q.call,q.band,cat(q.mode),q.date,q.logmode==='pota'?actKey(q.mypark):''].join('|')))return false;
+    if(ty){const t=q.logmode==='ct'&&q.contest==='WFD'?'wfd':(q.logmode||'log');if(t!==ty)return false}
+    if(since&&q.date<since)return false;
+    if(bd&&q.band!==bd)return false;
+    if(md&&q.mode!==md)return false;
+    return true});
+}
+function lfShow(n){
+  const a=lfActive();$('lfBtn').classList.toggle('on',!!a.length);$('lfBtn').textContent=a.length?`Filter (${a.length}) ▾`:'Filter ▾';
+  $('lfBar').hidden=!a.length;
+  if(a.length)$('lfBar').innerHTML=`<b>${n} QSO${n===1?'':'s'} match</b> · ${a.map(k=>{const e=$('lf_'+k);return esc(e.options[e.selectedIndex].text)}).join(' · ')}<button class="b" type="button" id="lfClear2">✕ Clear</button>`;
+  const c2=$('lfClear2');if(c2)c2.onclick=lfClear;
+}
+function lfClear(){LF.forEach(k=>$('lf_'+k).value='');showAll=false;renderRows()}
+function lfFill(){   // bands and modes that are actually in the log
+  const fill=(id,vals)=>{const el=$(id),cur=el.value;el.innerHTML='<option value="">Any</option>'+vals.map(v=>`<option value="${esc(v)}">${esc(v)}</option>`).join('');el.value=vals.includes(cur)?cur:''};
+  const bo=b=>{const m=/^([\d.]+)(c?m)$/.exec(b||'');return m?(m[2]==='cm'?+m[1]/100:+m[1]):0};
+  fill('lf_band',[...new Set(Q.map(q=>q.band).filter(Boolean))].sort((a,b)=>bo(b)-bo(a)));
+  fill('lf_mode',[...new Set(Q.map(q=>q.mode).filter(Boolean))].sort());
+}
+$('lfMenu').addEventListener('toggle',()=>{if($('lfMenu').open)lfFill()});
+LF.forEach(k=>$('lf_'+k).addEventListener('change',()=>{showAll=false;renderRows()}));
+$('lfClear').onclick=lfClear;
+/* the red "… failed" message in Upload… opens the logbook filtered to those QSOs */
+$('upRows').addEventListener('click',e=>{const t=e.target.closest('[data-showfail]');if(!t)return;
+  lfFill();LF.forEach(k=>$('lf_'+k).value='');$('lf_up').value='fail:'+t.dataset.showfail;$('search').value='';$('upBox').hidden=true;
+  if(typeof curLay!=='undefined'&&curLay==='p')pvSet('log');else showPane('log');showAll=true;renderRows();$('lfBar').scrollIntoView({block:'nearest'})});
 $('rows').onclick=e=>{
   const ed=e.target.dataset.e,dl=e.target.dataset.d;
   if(ed){if(curLay==='p')pvSet('qso');const q=Q.find(x=>x.id===ed);editId=ed;setAuto(false);F.forEach(k=>$(k).value=q[k]||'');if(q.freq)$('freq').value=fmtMHz(q.freq);$('mypark').value=q.mypark||S.mypark;setModeQuiet(q.logmode);
@@ -1502,7 +1561,8 @@ $('imp').onchange=async e=>{const f=e.target.files[0];if(!f)return;const recs=pa
 /* ---------- uploads to QRZ Logbook, Club Log and LoTW (through the helper) ---------- */
 const UPS=[['qrz','QRZ Logbook','Q'],['clublog','Club Log','C'],['lotw','LoTW','L']];
 let helperUploads={},upBusy=false,upMsg={};
-const badges=q=>UPS.map(([k,n,l])=>`<span class="${q.up&&q.up[k]?'on':''}" title="${n}: ${q.up&&q.up[k]?'sent '+esc(q.up[k]):'not sent'}">${l}</span>`).join('');
+const badges=q=>UPS.map(([k,n,l])=>{const sent=q.up&&q.up[k],err=!sent&&q.upErr&&q.upErr[k];return`<span class="${sent?'on':err?'bad':''}" title="${n}: ${sent?'sent '+esc(q.up[k]):err?'failed — '+esc(err):'not sent'}">${l}</span>`}).join('')
+  +(q.upErr?Object.entries(q.upErr).filter(([k])=>!(q.up&&q.up[k])).map(([k,e])=>`<span class="uperr">${esc((UPS.find(u=>u[0]===k)||[,k])[1])}: ${esc(e)}</span>`).join(''):'');
 const pending=k=>Q.filter(q=>!(q.up&&q.up[k]));
 async function helperPing(){
   try{const r=await fetch(rigURL()+'/status',{cache:'no-store'});const j=await r.json();helperUploads=r.ok?(j.uploads||{}):{};if(r.ok&&j.lookup)helperLookup=j.lookup}
@@ -1513,7 +1573,7 @@ setInterval(()=>{if(S.rig!=='on'&&!DESKTOP&&(!$('upBox').hidden||Object.values(S
 function renderUp(){
   const any=Object.values(helperUploads).some(Boolean);
   $('upRows').innerHTML=UPS.map(([k,n])=>{const ready=helperUploads[k],p=pending(k).length,m=upMsg[k];
-    return`<div class="uprow"><b>${n}</b><span class="st ${m?m.cls:(ready?'ok':'')}">${m?esc(m.text)+(ready&&p&&m.cls!=='err'&&!upBusy?` · ${p} not sent yet`:''):ready?`Ready · ${p} not sent yet`:'Not set up in the helper'}</span>
+    return`<div class="uprow"><b>${n}</b><span class="st ${m?m.cls:(ready?'ok':'')}" ${m&&m.fail?`data-showfail="${k}" title="Show the QSOs that failed"`:''}>${m?esc(m.text)+(ready&&p&&m.cls!=='err'&&!upBusy?` · ${p} not sent yet`:''):ready?`Ready · ${p} not sent yet`:'Not set up in the helper'}</span>
     <label class="chk" title="Send each new QSO as soon as it is logged"><input type="checkbox" data-auto="${k}" ${S.autoUp&&S.autoUp[k]?'checked':''} ${ready?'':'disabled'}> Auto</label>
     <button class="b p" data-up="${k}" ${ready&&p&&!upBusy?'':'disabled'}>Upload ${p||''}</button></div>`}).join('');
   $('upNote').innerHTML=any?(DESKTOP?'Your keys and passwords stay on this computer.':'Uploads go through the rig helper on this computer, which keeps your keys and passwords.')+' <b>Auto</b> sends each new QSO as soon as you log it; anything that fails stays here to retry.'
@@ -1534,11 +1594,12 @@ async function uploadTo(k,list,quiet){
         body:JSON.stringify({service:k,auto:!!quiet,records:chunk.map(q=>({id:q.id,adif:recADIF(q,true)}))})});
       const j=await r.json();if(!r.ok)throw new Error(j.error||'upload failed');
       for(const res of j.results){const q=Q.find(x=>x.id===res.id);if(!q)continue;
-        if(res.ok){q.up={...(q.up||{}),[k]:today};ok++;if(res.dup)dup++}else errs.push(`${q.call}: ${String(res.error||'failed').replace(/<[^>]*>/g,' ').replace(/\s+/g,' ').trim()}`)}
+        if(res.ok){q.up={...(q.up||{}),[k]:today};ok++;if(res.dup)dup++;if(q.upErr){delete q.upErr[k];if(!Object.keys(q.upErr).length)delete q.upErr}}
+        else{const why=String(res.error||'failed').replace(/<[^>]*>/g,' ').replace(/\s+/g,' ').trim();q.upErr={...(q.upErr||{}),[k]:why.slice(0,200)};errs.push(`${q.call}: ${why}`)}}
       save();renderRows();
       if(!quiet){upMsg[k]={cls:'',text:`Sent ${Math.min(i+200,list.length)} of ${list.length}…`};renderUp()}
     }
-    upMsg[k]=errs.length?{cls:'err',text:`${ok} sent, ${errs.length} failed — ${errs[0]}${errs.length>1?' …':''}`}:{cls:'ok',text:`${ok} sent${dup?` (${dup} already there)`:''} · ${today}`};
+    upMsg[k]=errs.length?{cls:'err',fail:k,text:`${ok} sent, ${errs.length} failed — ${errs[0]}${errs.length>1?' …':''} · show them`}:{cls:'ok',text:`${ok} sent${dup?` (${dup} already there)`:''} · ${today}`};
     if(quiet&&errs.length)flash(`${name}: ${errs[0]}`);else if(quiet&&ok)flash(`Sent ${list.map(q=>q.call).join(', ')} to ${name}`);
   }catch(e){upMsg[k]={cls:'err',text:e instanceof TypeError?'Rig helper not running':e.message};if(quiet)flash(`${name} upload failed — it will wait in Upload…`)}
   finally{if(!quiet)upBusy=false;if(!$('upBox').hidden)renderUp()}
@@ -2638,7 +2699,7 @@ $('settingsBox').addEventListener('input',e=>{if(/^cfg_/.test(e.target.id||''))c
 $('settingsBox').addEventListener('change',e=>{if(/^cfg_/.test(e.target.id||''))cfgDirty=true});
 
 /* ---------- version and the feedback form (a GitHub issue form, filled in with what we already know) ---------- */
-const APP_VER='1.11.3';
+const APP_VER='1.11.4';
 let appVersion=APP_VER;
 (async()=>{if(DESKTOP)try{appVersion=await window.desktop.version()}catch(e){}$('appVer').textContent=`NEM Logger ${appVersion}${DESKTOP?'':' (web app)'}`})();
 function feedbackUrl(){
