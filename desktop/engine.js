@@ -342,7 +342,15 @@ class Uploader {
         if (r.status >= 500) return [...out, ...records.slice(i).map((x) => ({ id: x.id, ok: false, error: `Club Log server error (${r.status}); try again later.` }))];
         this.clDenied = null;
         if (single) out.push(r.status === 422 ? { id: chunk[0].id, ok: false, error: clean(j.message || 'rejected by Club Log').slice(0, 200) } : one(chunk[0], j));
-        else if (r.status === 422 || !Array.isArray(j.results)) out.push(...chunk.map((x) => ({ id: x.id, ok: false, error: clean(j.message || `HTTP ${r.status}`).slice(0, 200) })));
+        else if (r.status === 422 || !Array.isArray(j.results)) {   // Club Log turned the whole batch down (often one bad QSO): send these one at a time so the good ones go through
+          for (const x of chunk) {
+            const r1 = await fetch(this.clApi + '/qso', { method: 'POST', headers: { 'User-Agent': UA, ...head }, body: JSON.stringify({ call, adif: x.adif }), signal: AbortSignal.timeout(60000) });
+            let j1 = {}; const t1 = await r1.text(); try { j1 = JSON.parse(t1); } catch (_) { j1 = { message: t1 }; }
+            if (r1.status === 401 || r1.status === 403 || r1.status === 429 || r1.status >= 500) { out.push(...chunk.slice(chunk.indexOf(x)).map((y) => ({ id: y.id, ok: false, error: clean(j1.message || `HTTP ${r1.status}`).slice(0, 200) }))); break; }
+            out.push(r1.status === 422 ? { id: x.id, ok: false, error: clean(j1.message || 'rejected by Club Log').slice(0, 200) } : one(x, j1));
+            await new Promise((res) => setTimeout(res, 150));
+          }
+        }
         else chunk.forEach((x, k) => out.push(one(x, j.results[k] || {})));
       }
       return out;
@@ -373,8 +381,10 @@ class Uploader {
   async uploadLotw(records) {
     const tqsl = this.tqslPath();
     if (!tqsl) return records.map((r) => ({ id: r.id, ok: false, error: 'TQSL not found - install TQSL or set its path in Station settings' }));
-    const want = String(this.lotw.station_location || '').trim(), locs = tqslLocations();
-    if (locs && !locs.some((n) => n.trim().toLowerCase() === want.toLowerCase())) {
+    let want = String(this.lotw.station_location || '').trim(); const locs = tqslLocations();
+    const exact = locs && locs.find((n) => n.trim().toLowerCase() === want.toLowerCase());
+    if (exact) want = exact.trim();   // TQSL wants the name exactly as it spells it (capitals too)
+    if (locs && !exact) {
       const error = locs.length
         ? `TQSL has no station location called "${want}". Your TQSL station locations: ${locs.join(', ')}. Pick one in Settings → Logbook uploads.`
         : 'TQSL has no station locations yet. Open TQSL, choose Station Location → Add, then put its name in Settings → Logbook uploads.';

@@ -739,7 +739,19 @@ class Uploader:
                     out.append({"id": chunk[0]["id"], "ok": False, "error": _clean(j.get("message") or "rejected by Club Log")[:200]}
                                if code == 422 else one(chunk[0], j))
                 elif code == 422 or not isinstance(j.get("results"), list):
-                    out += [{"id": r["id"], "ok": False, "error": _clean(j.get("message") or f"HTTP {code}")[:200]} for r in chunk]
+                    # Club Log turned the whole batch down (often one bad QSO): send these one at a time
+                    for k, r in enumerate(chunk):
+                        c1, t1 = self._post(self.cl_api + "/qso", json.dumps({"call": call, "adif": r["adif"]}).encode("utf-8"), head, timeout=60)
+                        try:
+                            j1 = json.loads(t1)
+                        except ValueError:
+                            j1 = {"message": t1}
+                        if c1 in (401, 403, 429) or c1 >= 500:
+                            out += [{"id": x["id"], "ok": False, "error": _clean(j1.get("message") or f"HTTP {c1}")[:200]} for x in chunk[k:]]
+                            break
+                        out.append({"id": r["id"], "ok": False, "error": _clean(j1.get("message") or "rejected by Club Log")[:200]}
+                                   if c1 == 422 else one(r, j1))
+                        time.sleep(0.15)
                 else:
                     res = j["results"]
                     out += [one(r, res[k] if k < len(res) else {}) for k, r in enumerate(chunk)]
@@ -803,7 +815,10 @@ class Uploader:
             return [{"id": r["id"], "ok": False, "error": "TQSL not found - set [lotw] tqsl in config.ini"} for r in records]
         want = (self.lotw.get("station_location") or "").strip()
         locs = _tqsl_locations()
-        if locs is not None and not any(n.strip().lower() == want.lower() for n in locs):
+        exact = next((n.strip() for n in (locs or []) if n.strip().lower() == want.lower()), None)
+        if exact:
+            want = exact  # TQSL wants the name exactly as it spells it (capitals too)
+        if locs is not None and not exact:
             err = (f'TQSL has no station location called "{want}". Your TQSL station locations: {", ".join(locs)}. '
                    "Put one of them in station_location under [lotw] in config.ini." if locs else
                    "TQSL has no station locations yet. Open TQSL, choose Station Location -> Add, then put its name in config.ini.")
