@@ -78,6 +78,9 @@ Click **Upload…** above the log to send QSOs to QRZ Logbook, Club Log and LoTW
 
 The [rig helper](helper/) does the same jobs from a small Python program, and handles uploads. Use it when you want to **share the radio** with WSJT-X or Log4OM through Hamlib, when you use **Firefox or Safari**, or if a lookup service blocks lookups from web pages.
 
+## Logbooks
+**My log** is your everyday log. For a club station or a one-time event, start a **separate logbook** (the logbook menu under the NEM Logger name, or *Start a separate logbook* in the Contest and Field Day setup; on phones it is in the log type menu). Each logbook has its own station callsign, QSOs, dupes, score, Cabrillo and ADIF. QSOs in a separate logbook are never uploaded to your own QRZ, LoTW or Club Log, and in My log only QSOs under your own callsign are uploaded. When the event is over, **Add to My log…** copies all its QSOs, or only the ones you operated, into My log for your records (they keep the station callsign and are not uploaded). *Manage logbooks…* exports, renames, archives or deletes logbooks; deleting saves an ADIF backup first.
+
 ## Your data
 
 Your log, settings and lookup login are stored in the browser on the device you use (IndexedDB). It is not synced between devices. **Export an ADIF backup after each session.**

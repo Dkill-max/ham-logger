@@ -56,6 +56,16 @@ input:focus,select:focus,textarea:focus,button:focus-visible{outline:2px solid v
 button.b{font:600 15px "IBM Plex Sans Condensed",system-ui,sans-serif;border:1px solid var(--rule);background:var(--bg);color:var(--ink);border-radius:8px;padding:10px 16px;min-height:44px;cursor:pointer}
 button.p{background:var(--red);border-color:var(--red);color:#fff}button.b[disabled]{opacity:.4;cursor:not-allowed}
 .hint{font-size:13px;color:var(--mute)}
+.booksel{display:block;margin-top:4px;max-width:240px;font-size:13px;padding:3px 6px}
+.bookbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:0 0 10px;padding:8px 12px;border:2px solid var(--red);border-radius:10px;background:var(--panel);font-weight:600}
+.bookbar[hidden]{display:none!important}.bookbar span{flex:1 1 260px}.bookbar .b{padding:5px 10px}
+.linkbtn{background:none;border:0;padding:0;color:var(--red);text-decoration:underline;cursor:pointer;font:inherit}
+body:not([data-book=main]) .bookHere{display:none}.bookHere{margin:4px 0 8px}
+.bookdlg{max-width:min(620px,94vw);width:100%;max-height:90vh;overflow:auto;padding:16px 18px;border:1px solid var(--rule);border-radius:10px;background:var(--bg);color:var(--ink)}
+.bookdlg::backdrop{background:rgb(0 0 0/.45)}.bookdlg h2{margin:0 0 6px;font-size:18px}.bookdlg>label{display:block;margin:10px 0}.bookdlg>label input,.bookdlg>label select{width:100%}
+.bookdlg .actions{display:flex;gap:8px;flex-wrap:wrap}.bookdlg label.chk{display:flex;gap:8px;align-items:center}
+#bookRows .brow{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--rule)}#bookRows .brow b{flex:1 1 200px}#bookRows .brow .b{padding:4px 9px;font-size:13px}
+#bookRows h3{font-size:14px;margin:12px 0 0;color:var(--mute)}
 #portDlg{max-width:min(560px,94vw);width:100%;max-height:min(640px,90vh);padding:16px 18px;border:1px solid var(--rule);border-radius:10px;background:var(--bg);color:var(--ink);display:none;flex-direction:column;gap:8px}
 #portDlg[open]{display:flex}#portDlg::backdrop{background:rgb(0 0 0/.45)}#portDlg h2{margin:0;font-size:18px}
 #portList{overflow-y:auto;flex:1 1 auto;min-height:60px;border:1px solid var(--rule);border-radius:8px}
@@ -388,7 +398,7 @@ body.lay-p[data-pv=spots] .ptabs :is([data-p=log],[data-p=map],[data-p=prop]),bo
 </head>
 <body data-mode="log">
 <header>
-  <div><div class="me" id="appName">NEM Logger</div><span class="store" id="store">Checking storage…</span><span class="rig" id="rigStat" hidden></span></div>
+  <div><div class="me" id="appName">NEM Logger</div><select id="bookSel" class="booksel" aria-label="Logbook" title="Logbook"></select><span class="store" id="store">Checking storage…</span><span class="rig" id="rigStat" hidden></span></div>
   <div class="tabs" role="group" aria-label="Logging mode">
     <button data-m="log" aria-pressed="true">General log</button>
     <button data-m="pota" aria-pressed="false">POTA</button>
@@ -528,6 +538,7 @@ body.lay-p[data-pv=spots] .ptabs :is([data-p=log],[data-p=map],[data-p=prop]),bo
     <button type="button" class="b rulesUpd">Check for rule updates</button><span class="hint rulesMsg"></span>
     <button type="button" class="b foldbtn" data-fold="fd" aria-controls="fdSec">Hide setup ▴</button>
   </div>
+  <p class="hint bookHere">Club or one-time event? <button type="button" class="linkbtn bookNewHere" data-type="fd">Start a separate logbook</button> — it stays out of My log; you can add your QSOs to My log afterwards.</p>
   <div class="grid fdgrid">
     <label>Station callsign<input id="fd_call" class="mono" autocapitalize="characters" placeholder="W4URG"></label>
     <label>Transmitters<input id="fd_tx" class="mono" inputmode="numeric" placeholder="1"></label>
@@ -569,6 +580,7 @@ body.lay-p[data-pv=spots] .ptabs :is([data-p=log],[data-p=map],[data-p=prop]),bo
     <button type="button" class="b rulesUpd">Check for rule updates</button><span class="hint rulesMsg"></span>
     <button type="button" class="b foldbtn" data-fold="ct" aria-controls="ctSec">Hide setup ▴</button>
   </div>
+  <p class="hint bookHere">Club or one-time event? <button type="button" class="linkbtn bookNewHere" data-type="ct">Start a separate logbook</button> — it stays out of My log; you can add your QSOs to My log afterwards.</p>
   <div class="grid fdgrid">
     <label class="ctwide" id="ctPickLbl">Contest<input id="ct_pick" list="ctList" autocomplete="off" placeholder="Type to search — CQ WW, Sweepstakes, Florida…"></label>
     <label>Session<select id="ct_session"></select></label>
@@ -596,6 +608,7 @@ body.lay-p[data-pv=spots] .ptabs :is([data-p=log],[data-p=map],[data-p=prop]),bo
 <datalist id="sectList"></datalist>
 
 <main>
+<div class="bookbar" id="bookBar" hidden><span id="bookBarText"></span><button type="button" class="b" id="bookMergeBtn">Add to My log…</button><button type="button" class="b" id="bookBack">Back to My log</button></div>
   <form class="card" id="entry" autocomplete="off">
     <div class="ftitle"><h2 id="formTitle">New QSO</h2><div class="mbr" id="mbr" hidden></div><div class="beam" id="beam" hidden></div></div>
     <div class="frow">
@@ -762,6 +775,20 @@ body.lay-p[data-pv=spots] .ptabs :is([data-p=log],[data-p=map],[data-p=prop]),bo
 <p class="hint" id="portDlgHint"></p><div id="portList" role="listbox" aria-label="Serial ports"></div>
 <p class="hint" id="portDlgNone" hidden></p>
 <div class="actions"><button class="b p" type="button" id="portOk" disabled>Connect</button><button class="b" type="button" id="portRefresh">Refresh</button><button class="b" type="button" id="portCancel">Cancel</button></div></dialog>
+<dialog id="bookNewDlg" class="bookdlg" aria-labelledby="bookNewT"><h2 id="bookNewT">New logbook</h2>
+<p class="hint">A separate logbook for a club or one-time event. Its QSOs stay out of My log and are never uploaded to your own QRZ, LoTW or Club Log.</p>
+<label>Name<input id="bn_name" placeholder="W4URG — ARRL 10 m 2026"></label>
+<label>Station callsign (the call sent on the air)<input id="bn_call" class="mono" autocapitalize="characters" placeholder="W4URG"></label>
+<label>Type<select id="bn_type"><option value="ct">Contest</option><option value="fd">ARRL Field Day</option><option value="wfd">Winter Field Day</option><option value="log">General</option></select></label>
+<div class="actions"><button class="b p" type="button" id="bn_ok">Create and open</button><button class="b" type="button" id="bn_cancel">Cancel</button></div></dialog>
+<dialog id="bookMgrDlg" class="bookdlg" aria-labelledby="bookMgrT"><h2 id="bookMgrT">Logbooks</h2><div id="bookRows"></div>
+<p class="hint">Deleting a logbook saves an ADIF backup file first.</p>
+<div class="actions"><button class="b p" type="button" id="bm_new">＋ New logbook</button><button class="b" type="button" id="bm_close">Close</button></div></dialog>
+<dialog id="bookMergeDlg" class="bookdlg" aria-labelledby="bookMergeT"><h2 id="bookMergeT">Add to My log</h2><p class="hint" id="bmg_text"></p>
+<label class="chk"><input type="radio" name="bmg" value="mine" checked> <span id="bmg_mine"></span></label>
+<label class="chk"><input type="radio" name="bmg" value="all"> <span id="bmg_all"></span></label>
+<p class="hint">The logbook keeps all its QSOs. In My log the copies keep the station callsign, are marked with the event, skip any already there, and are never uploaded to your own QRZ, LoTW or Club Log — those QSOs belong to the station's call.</p>
+<div class="actions"><button class="b p" type="button" id="bmg_ok">Add to My log</button><button class="b" type="button" id="bmg_cancel">Cancel</button></div></dialog>
 <script>
 {
 const $=id=>document.getElementById(id);
@@ -780,11 +807,14 @@ $('mode').innerHTML=MODES.map(m=>`<option>${m}</option>`).join('');
 const DB={db:null,mem:{},
   async open(){try{this.db=await new Promise((res,rej)=>{const r=indexedDB.open('ham-logger',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})}catch(e){this.db=null}},
   get(k){return new Promise(res=>{if(!this.db)return res(this.mem[k]);try{const r=this.db.transaction('kv').objectStore('kv').get(k);r.onsuccess=()=>res(r.result);r.onerror=()=>res(this.mem[k])}catch(e){res(this.mem[k])}})},
-  set(k,v){this.mem[k]=v;if(!this.db)return;try{this.db.transaction('kv','readwrite').objectStore('kv').put(v,k)}catch(e){}}};
+  set(k,v){this.mem[k]=v;if(!this.db)return;try{this.db.transaction('kv','readwrite').objectStore('kv').put(v,k)}catch(e){}},
+  put(k,v){this.mem[k]=v;return new Promise(res=>{if(!this.db)return res(true);try{const t=this.db.transaction('kv','readwrite');t.objectStore('kv').put(v,k);t.oncomplete=()=>res(true);t.onerror=t.onabort=()=>res(false)}catch(e){res(false)}})},   // waits until it is written
+  del(k){delete this.mem[k];return new Promise(res=>{if(!this.db)return res(true);try{const t=this.db.transaction('kv','readwrite');t.objectStore('kv').delete(k);t.oncomplete=()=>res(true);t.onerror=t.onabort=()=>res(false)}catch(e){res(false)}})}};
 
 let Q=[],S={call:'',op:'',grid:'',pwr:'',fdclass:'',fdsect:'',mode:'log',mypark:'',fd:null,share:null,rig:'',righost:'http://127.0.0.1:8073',cat:'icom',civ:'94',baud:'',stop:'1',lksvc:'',lkuser:'',lkpass:'',autoUp:{},last:{freq:'',band:'',mode:'SSB'}};
 let editId=null,lastDeleted=null,showAll=false,autoDT=true;
-const save=()=>{DB.set('qsos',Q);DB.set('settings',S)};
+const qKey=id=>{id=id===undefined?S.book:id;return!id||id==='main'?'qsos':'qsos@'+id};   // each logbook keeps its QSOs under its own key
+const save=()=>{DB.set(qKey(),Q);DB.set('settings',S)};
 
 /* ---------- clock ---------- */
 const tick=()=>{const d=new Date().toISOString();$('utc').textContent=d.slice(11,19);$('utcd').textContent=d.slice(0,10)+' UTC';fillNow()};
@@ -818,7 +848,7 @@ document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{S.ui=S.ui||{
 document.querySelectorAll('[data-fk]').forEach(b=>b.onclick=()=>{S.ui=S.ui||{};if(b.dataset.fk==='winter')return goWinter();S.fdKind='';S.ui.wfd=false;setMode('fd')});
 
 /* ---------- settings ---------- */
-['call','op','grid','pwr'].forEach(k=>{const el=$('s_'+k);el.oninput=()=>{S[k]=['call','op','grid'].includes(k)?el.value.toUpperCase().trim():el.value.trim();save();renderSide()}});
+['call','op','grid','pwr'].forEach(k=>{const el=$('s_'+k);el.oninput=()=>{S[k]=['call','op','grid'].includes(k)?el.value.toUpperCase().trim():el.value.trim();save();renderSide();if(k==='call')try{bookUI()}catch(e){}}});
 
 /* ---------- radio: USB cable in the browser (Web Serial) or the rig helper ---------- */
 let rigBusy=false,freqTouched=false,rigLast='';
@@ -1390,7 +1420,7 @@ function current(){
   return{call:val('call'),rsts:val('rsts'),rstr:val('rstr'),freq:val('freq'),band:val('band')||bandOf(val('freq')),mode:val('mode'),
     park:val('park'),cls:val('cls'),sect:val('sect'),name:val('name'),qth:val('qth'),grid:val('grid'),comment:val('comment'),
     date:autoDT?n.date:(val('date')||n.date),time:autoDT?n.time:(t||n.time).slice(0,6),logmode:S.mode==='pota'&&S.pota&&S.pota.role==='hunt'?'log':S.mode,mypark:S.mode==='pota'&&!(S.pota&&S.pota.role==='hunt')?val('mypark'):'',
-    mycall:S.mode==='fd'?fdMyCall():S.call,op:S.mode==='fd'?(S.fd.op||S.op):S.op,mygrid:S.grid,pwr:S.pwr,stx:S.mode==='fd'?fdExch():'',
+    mycall:S.mode==='fd'?fdMyCall():bookCall(),op:S.mode==='fd'?(S.fd.op||S.op):S.op,mygrid:S.grid,pwr:S.pwr,stx:S.mode==='fd'?fdExch():'',
     ...(S.mode==='fd'?{event:fdEvent(),fdst:S.fd.role,nat:S.fd.nat?1:0}:{}),...(S.mode==='ct'?{...ctCurrent(),mycall:ctMyCall(),op:S.fd.op||S.op}:{}),...lkFields(val('call')),...splitFields()};
 }
 function splitFields(){   // radio in split: log the transmit frequency, keep the receive one as FREQ_RX
@@ -1492,7 +1522,7 @@ function renderSide2(p,today){
 }
 
 /* ---------- log table ---------- */
-function renderRows(){
+function renderRows(){try{if(document.body.dataset.book)bookUI()}catch(e){}
   const s=$('search').value.trim().toUpperCase();
   let list=[...Q].sort((a,b)=>(b.date+b.time).localeCompare(a.date+a.time));
   if(s)list=list.filter(q=>[q.call,q.park,q.mypark,q.name,q.qth,q.comment,q.sect].join(' ').toUpperCase().includes(s));
@@ -1632,7 +1662,7 @@ const UPS=[['qrz','QRZ Logbook','Q'],['clublog','Club Log','C'],['lotw','LoTW','
 let helperUploads={},upBusy=false,upMsg={};
 const badges=q=>UPS.map(([k,n,l])=>{const sent=q.up&&q.up[k],err=!sent&&q.upErr&&q.upErr[k];return`<span class="${sent?'on':err?'bad':''}" title="${n}: ${sent?'sent '+esc(q.up[k]):err?'failed — '+esc(err):'not sent'}">${l}</span>`}).join('')
   +(q.upErr?Object.entries(q.upErr).filter(([k])=>!(q.up&&q.up[k])).map(([k,e])=>`<span class="uperr">${esc((UPS.find(u=>u[0]===k)||[,k])[1])}: ${esc(e)}</span>`).join(''):'');
-const pending=k=>Q.filter(q=>!(q.up&&q.up[k]));
+const pending=k=>Q.filter(q=>!(q.up&&q.up[k])&&upMine(q));
 async function helperPing(){
   try{const r=await fetch(rigURL()+'/status',{cache:'no-store'});const j=await r.json();helperUploads=r.ok?(j.uploads||{}):{};if(r.ok&&j.lookup)helperLookup=j.lookup}
   catch(e){helperUploads={}}
@@ -1652,7 +1682,123 @@ function renderUp(){
 $('upOpen').onclick=()=>{$('upBox').hidden=!$('upBox').hidden;if(!$('upBox').hidden){renderUp();helperPing()}};
 $('upRows').onclick=e=>{const k=e.target.dataset&&e.target.dataset.up;if(k)uploadTo(k,pending(k))};
 $('upRows').onchange=e=>{const k=e.target.dataset&&e.target.dataset.auto;if(!k)return;S.autoUp={...(S.autoUp||{}),[k]:e.target.checked};save()};
+
+/* ---------- logbooks: My log plus separate logbooks for club / one-time events ---------- */
+const bookList=()=>[{id:'main',name:'My log',call:''},...(S.books||[])];
+const curBook=()=>bookList().find(b=>b.id===(S.book||'main'))||bookList()[0];
+const isMain=()=>curBook().id==='main';
+const bookCall=()=>isMain()?S.call:(curBook().call||S.call);
+const baseCall=c=>String(c||'').toUpperCase().split('/').filter(Boolean).sort((a,b)=>b.length-a.length)[0]||'';
+// a QSO goes to your QRZ / LoTW / Club Log only from My log, only under your own callsign, and never a copy from a club logbook
+function upMine(q){if(!isMain()||q.noup)return false;if(!S.call)return true;return baseCall(q.mycall||S.call)===baseCall(S.call)}
+const bookLabel=b=>b.id==='main'?`My log${S.call?' — '+S.call:''}`:`${b.name}${b.call&&!b.name.toUpperCase().includes(b.call)?' — '+b.call:''}`;
+function bookUI(){
+  const sel=$('bookSel'),live=bookList().filter(b=>!b.archived||b.id===curBook().id);
+  sel.innerHTML=live.map(b=>`<option value="${esc(b.id)}">📒 ${esc(bookLabel(b))}</option>`).join('')+'<option value="+new">＋ New logbook…</option><option value="+mgr">Manage logbooks…</option>';
+  sel.value=curBook().id;document.body.dataset.book=isMain()?'main':'other';
+  const pm=$('pMode');if(pm){const keep=pm.value;pm.querySelector('optgroup.pbooks')?.remove();const g=document.createElement('optgroup');g.className='pbooks';g.label='Logbook';
+    g.innerHTML=live.map(b=>`<option value="book:${esc(b.id)}">${b.id===curBook().id?'✓ ':''}📒 ${esc(bookLabel(b))}</option>`).join('')+'<option value="book:+new">＋ New logbook…</option><option value="book:+mgr">Manage logbooks…</option>';
+    pm.append(g);pm.value=keep}
+  const b=curBook(),bar=$('bookBar');bar.hidden=isMain();
+  if(!isMain())$('bookBarText').textContent=`Logbook: ${b.name} · station ${b.call||S.call||'?'} · ${Q.length} QSO${Q.length===1?'':'s'} · not uploaded to your accounts`;
+}
+$('bookSel').onchange=()=>{const v=$('bookSel').value;$('bookSel').value=curBook().id;if(v==='+new')return bookNew();if(v==='+mgr')return bookMgr();if(v!==curBook().id)bookOpen(v)};
+$('bookBack').onclick=()=>bookOpen('main');
+async function bookOpen(id,extra){
+  const t=bookList().find(b=>b.id===id);if(!t)return;
+  const cur=curBook(),st={mode:S.mode,wfd:!!(S.ui&&S.ui.wfd),fdKind:S.fdKind||'',ct:S.ct,fd:S.fd};
+  if(cur.id==='main')S.mainSt=st;else cur.st=st;
+  await DB.put(qKey(),Q);                       // this logbook is safely written before switching
+  const ts=id==='main'?S.mainSt:t.st;
+  if(ts){S.mode=ts.mode||'log';S.ui={...(S.ui||{}),wfd:!!ts.wfd};S.fdKind=ts.fdKind||'';S.ct=ts.ct||{...CT_DEF};S.fd=ts.fd||{...FD_DEF}}
+  S.book=id;if(extra)Object.assign(S,extra);
+  await DB.put('settings',S);location.reload();
+}
+function bookAfterOpen(){if(S.bookPick){const id=S.bookPick;delete S.bookPick;if(CTR&&CTR.contests.some(c=>c.id===id)){setMode('ct');ctChoose(id)}save()}}
+let bookNewFor=null;
+function bookNew(type,contestId){
+  const t=type||(S.mode==='fd'?(S.ui&&S.ui.wfd?'wfd':'fd'):S.mode==='ct'?'ct':'log'),y=nowUTC().date.slice(0,4);
+  const club=(S.fd&&S.fd.call)||'',cn=contestId?ctName(contestId):t==='fd'?'ARRL Field Day':t==='wfd'?'Winter Field Day':t==='ct'?'Contest':'Logbook';
+  bookNewFor=contestId||null;$('bn_type').value=t;$('bn_call').value=club&&club!==S.call?club:'';
+  $('bn_name').value='';$('bn_name').placeholder=`${club&&club!==S.call?club:'CLUB'} — ${cn} ${y}`;$('bn_name').dataset.auto=`${cn} ${y}`;
+  $('bookNewDlg').showModal();$('bn_call').focus();
+}
+$('bn_cancel').onclick=()=>{$('bookNewDlg').close();if(bookNewFor){const id=bookNewFor;bookNewFor=null;ctChoose(id)}};
+$('bn_ok').onclick=()=>{
+  const call=$('bn_call').value.trim().toUpperCase(),type=$('bn_type').value;
+  if(!callOk(call)){flash('Enter the station callsign');$('bn_call').focus();return}
+  const name=$('bn_name').value.trim()||`${call} — ${$('bn_name').dataset.auto}`,id='b'+Date.now().toString(36);
+  const st={mode:type==='wfd'?'fd':type,wfd:type==='wfd',fdKind:type==='wfd'?'winter':'',ct:{...CT_DEF,call,opcat:baseCall(call)!==baseCall(S.call)?'MULTI-OP':'SINGLE-OP',setup:{},obj:{}},fd:{...FD_DEF,call,op:S.fd&&S.fd.op||''}};
+  S.books=[...(S.books||[]),{id,name,call,type,created:nowUTC().date,st}];
+  const pick=bookNewFor;bookNewFor=null;$('bookNewDlg').close();
+  bookOpen(id,pick?{bookPick:pick}:null);
+};
+// offered once when a contest is picked in My log (club and one-time events belong in their own logbook)
+function bookOffer(id){
+  if(!isMain()||Q.some(q=>q.contest===id))return false;
+  S.bookAsked=S.bookAsked||{};const k=id+':'+nowUTC().date.slice(0,7);if(S.bookAsked[k])return false;S.bookAsked[k]=1;save();
+  if(!confirm(`Log ${ctName(id)} in a separate logbook?\n\nRecommended for club stations and one-time events: it stays out of My log and is never uploaded to your accounts. You can add your QSOs to My log afterwards.\n\nOK = separate logbook · Cancel = log it in My log`))return false;
+  bookNew('ct',id);return true;
+}
+document.querySelectorAll('.bookNewHere').forEach(b=>b.onclick=()=>bookNew(b.dataset.type));
+async function bookQ(id){return id===curBook().id?Q:((await DB.get(qKey(id)))||[])}
+async function bookMgr(){
+  const rows=[];for(const b of bookList()){const n=(await bookQ(b.id)).length;rows.push({b,n})}
+  const row=({b,n})=>`<div class="brow" data-id="${esc(b.id)}"><b>${esc(bookLabel(b))}${b.id===curBook().id?' · open now':''}<br><span class="hint">${n} QSO${n===1?'':'s'}${b.created?' · created '+esc(b.created):''}${b.merged?' · added to My log '+esc(b.merged):''}</span></b>`
+    +(b.id!==curBook().id?'<button class="b" type="button" data-ba="open">Open</button>':'')
+    +(b.id!=='main'?'<button class="b" type="button" data-ba="merge">Add to My log…</button>':'')
+    +'<button class="b" type="button" data-ba="adif">Export ADIF</button>'
+    +(b.id!=='main'?'<button class="b" type="button" data-ba="rename">Rename</button>'+`<button class="b" type="button" data-ba="arch">${b.archived?'Restore':'Archive'}</button><button class="b" type="button" data-ba="del">Delete</button>`:'')+'</div>';
+  const live=rows.filter(r=>!r.b.archived),arch=rows.filter(r=>r.b.archived);
+  $('bookRows').innerHTML=live.map(row).join('')+(arch.length?'<h3>Archived</h3>'+arch.map(row).join(''):'');
+  if(!$('bookMgrDlg').open)$('bookMgrDlg').showModal();
+}
+$('bm_close').onclick=()=>$('bookMgrDlg').close();
+$('bm_new').onclick=()=>{$('bookMgrDlg').close();bookNew()};
+const fileSafe=t=>String(t).replace(/[^\w.-]+/g,'-').replace(/-+/g,'-').replace(/^-|-$/g,'');
+$('bookRows').onclick=async e=>{
+  const a=e.target.dataset&&e.target.dataset.ba;if(!a)return;const id=e.target.closest('.brow').dataset.id,b=bookList().find(x=>x.id===id);if(!b)return;
+  if(a==='open'){$('bookMgrDlg').close();return bookOpen(id)}
+  if(a==='merge'){$('bookMgrDlg').close();return bookMerge(id)}
+  if(a==='adif'){const L=await bookQ(id);if(!L.length)return flash('No QSOs in this logbook');return exportFile(`${fileSafe(bookLabel(b))}-${nowUTC().date}.adi`,toADIF(L),'text/plain')}
+  if(a==='rename'){const n=prompt('New name for this logbook',b.name);if(n&&n.trim()){b.name=n.trim();save();bookUI();bookMgr()}return}
+  if(a==='arch'){if(id===curBook().id&&!b.archived){flash('Switch to another logbook first');return}b.archived=!b.archived;save();bookUI();return bookMgr()}
+  if(a==='del'){
+    const L=await bookQ(id);
+    if(!confirm(`Delete the logbook "${b.name}" and its ${L.length} QSO${L.length===1?'':'s'}?\n\nAn ADIF backup file is saved first. This cannot be undone in NEM Logger.`))return;
+    if(L.length)exportFile(`BACKUP-${fileSafe(b.name)}-${nowUTC().date}.adi`,toADIF(L),'text/plain');
+    if(id===curBook().id){S.books=S.books.filter(x=>x.id!==id);S.book='main';const ms=S.mainSt;if(ms){S.mode=ms.mode||'log';S.ct=ms.ct||{...CT_DEF};S.fd=ms.fd||{...FD_DEF}}
+      await DB.del(qKey(id));await DB.put('settings',S);setTimeout(()=>location.reload(),600);return}
+    await DB.del(qKey(id));S.books=S.books.filter(x=>x.id!==id);save();bookUI();flash(`Deleted "${b.name}" (backup file saved)`);return bookMgr();
+  }
+};
+// copy a logbook's QSOs into My log: all of them, or only the ones you operated
+let mergeFrom=null;
+async function bookMerge(id){
+  id=id||curBook().id;const b=bookList().find(x=>x.id===id);if(!b||id==='main')return;
+  const L=await bookQ(id),me=[S.call,S.op].filter(Boolean).map(baseCall),mine=L.filter(q=>me.includes(baseCall(q.op||q.mycall)));
+  mergeFrom=id;$('bmg_text').textContent=`From "${b.name}" (${L.length} QSO${L.length===1?'':'s'}) into My log${S.call?' ('+S.call+')':''}.`;
+  $('bmg_mine').textContent=`Only the QSOs I operated${S.call?' ('+S.call+')':''} — ${mine.length}`;$('bmg_all').textContent=`All QSOs in this logbook — ${L.length}`;
+  document.querySelector('input[name=bmg][value='+(mine.length?'mine':'all')+']').checked=true;
+  if(!S.call)$('bmg_mine').textContent='Only the QSOs I operated — set your callsign in Settings first';
+  $('bookMergeDlg').showModal();
+}
+$('bookMergeBtn').onclick=()=>bookMerge();
+$('bmg_cancel').onclick=()=>$('bookMergeDlg').close();
+$('bmg_ok').onclick=async()=>{
+  const id=mergeFrom,b=bookList().find(x=>x.id===id);if(!b)return;
+  const all=document.querySelector('input[name=bmg]:checked').value==='all',L=await bookQ(id),me=[S.call,S.op].filter(Boolean).map(baseCall);
+  const pick=all?L:L.filter(q=>me.includes(baseCall(q.op||q.mycall)));
+  const main=isMain()?Q:((await DB.get('qsos'))||[]);
+  const key=q=>[q.call,q.date,String(q.time).slice(0,4),q.band,q.mode,baseCall(q.mycall)].join('|'),have=new Set(main.map(key)),ids=new Set(main.map(q=>q.id));
+  let added=0;
+  for(const q of pick){if(have.has(key(q)))continue;const c={...q,up:{},noup:1,book:b.name,mod:Date.now()};delete c.upErr;if(ids.has(c.id))c.id=c.id+'-'+id;main.push(c);have.add(key(q));added++}
+  if(isMain()){save();renderRows&&renderRows()}else if(!(await DB.put('qsos',main))){flash('Could not write My log — nothing was changed');return}
+  b.merged=nowUTC().date;save();$('bookMergeDlg').close();bookUI();
+  flash(added?`Added ${added} QSO${added===1?'':'s'} to My log${pick.length>added?` (${pick.length-added} already there)`:''} — kept as ${b.call}, not uploaded to your accounts`:'Nothing new to add — they are already in My log');
+};
 async function uploadTo(k,list,quiet){
+  list=list.filter(upMine);   // never send another station's QSOs to your accounts
   if(!list.length||upBusy&&!quiet)return;
   const name=UPS.find(u=>u[0]===k)[1];if(!quiet){upBusy=true;upMsg[k]={cls:'',text:`Sending ${list.length} QSO${list.length>1?'s':''}…`};renderUp()}
   let ok=0,dup=0,errs=[];const today=nowUTC().date;
@@ -2022,6 +2168,7 @@ $('ct_pick').addEventListener('change',()=>{
   if(id===CTR.fieldDay){setMode('fd');flash('ARRL Field Day has its own tab');return}
   if(!CTR.contests.some(c=>c.id===id)){flash('Pick a contest from the list');ctFill();return}
   if(id===S.ct.id){ctFill();return}
+  if(bookOffer(id))return;
   ctChoose(id);
 });
 function ctChoose(id){
@@ -2660,7 +2807,8 @@ function pvSet(v,quiet){
 }
 $('pnav').addEventListener('click',e=>{const b=e.target.closest('[data-pv]');if(b)pvSet(b.dataset.pv)});
 $('pSetup').onclick=()=>pvSet(S.ui&&S.ui.pv==='setup'?'qso':'setup');
-$('pMode').onchange=()=>{const v=$('pMode').value;S.ui=S.ui||{};
+$('pMode').onchange=()=>{const v=$('pMode').value;
+  if(v.startsWith('book:')){const id=v.slice(5);pvSync&&pvSync(S.mode);$('pMode').value=wfdView()?'wfd':S.mode;if(id==='+new')return bookNew();if(id==='+mgr')return bookMgr();if(id!==curBook().id)bookOpen(id);return}S.ui=S.ui||{};
   if(v==='wfd')goWinter();else if(v==='fd'){S.fdKind='';S.ui.wfd=false;setMode('fd')}else{S.ui.wfd=false;setMode(v)}};
 $('pMore').onclick=()=>{const on=!document.body.classList.contains('pmore-open');document.body.classList.toggle('pmore-open',on);$('pMore').setAttribute('aria-expanded',on);pMoreText();sizeSoon()};
 function pMoreText(){   // the folded line shows what's in the hidden boxes
@@ -2728,7 +2876,7 @@ function sbUpdate(j){
   if(!curLay)return;const w=j&&j.wsjtx_info;
   $('sbWx').textContent=!w?'':!w.listening?`WSJT-X: UDP ${w.port} busy`:w.heard_ago==null?`WSJT-X: listening on ${w.port}`:`WSJT-X heard ${w.heard_ago<60?w.heard_ago+' s':Math.round(w.heard_ago/60)+' min'} ago`;
   const u=helperUploads||{},on=['qrz','clublog','lotw'].filter(k=>u[k]),names={qrz:'QRZ',clublog:'Club Log',lotw:'LoTW'};
-  const pend=k=>Q.filter(q=>!(q.up&&q.up[k])).length;
+  const pend=k=>pending(k).length;
   $('sbUp').textContent=on.map(k=>`${names[k]} ${pend(k)?pend(k)+' to send':'✓'}`).join(' · ');
 }
 /* ---------- Settings page: the gear at the top right ---------- */
@@ -2768,7 +2916,7 @@ $('settingsBox').addEventListener('input',e=>{if(/^cfg_/.test(e.target.id||''))c
 $('settingsBox').addEventListener('change',e=>{if(/^cfg_/.test(e.target.id||''))cfgDirty=true});
 
 /* ---------- version and the feedback form (a GitHub issue form, filled in with what we already know) ---------- */
-const APP_VER='1.11.5';
+const APP_VER='1.12.0';
 let appVersion=APP_VER;
 (async()=>{if(DESKTOP)try{appVersion=await window.desktop.version()}catch(e){}$('appVer').textContent=`NEM Logger ${appVersion}${DESKTOP?'':' (web app)'}`})();
 function feedbackUrl(){
@@ -3035,7 +3183,9 @@ $('s_grid').addEventListener('input',queueMap);
 /* ---------- boot ---------- */
 (async()=>{
   await DB.open();
-  const q=await DB.get('qsos'),s=await DB.get('settings');
+  const s=await DB.get('settings');
+  if(s&&s.book&&s.book!=='main'&&!(s.books||[]).some(b=>b.id===s.book))s.book='main';   // logbook gone: back to My log
+  const q=await DB.get(qKey(s&&s.book||'main'));
   if(Array.isArray(q))Q=q;
 try{const lc=await DB.get('lookups');if(lc&&typeof lc==='object')lkCache=lc}catch(e){}if(s)S={...S,...s,last:{...S.last,...(s.last||{})}};
   {const s0=s||{};S.fd={...FD_DEF,...(s0.fd||{})};S.share={...SH_DEF,...(s0.share||{})};S.dx={...DX_DEF,...(s0.dx||{})};S.pota={...POTA_DEF,...(s0.pota||{})};S.ct={...CT_DEF,...(s0.ct||{}),setup:{...((s0.ct||{}).setup||{})},obj:{...((s0.ct||{}).obj||{})}};
@@ -3046,7 +3196,7 @@ try{const lc=await DB.get('lookups');if(lc&&typeof lc==='object')lkCache=lc}catc
   $('s_baud').value=S.baud||BAUD[S.cat||'icom'];$('s_stop').value=S.stop||'1';$('s_tunemode').value=S.tunemode||'';$('s_tunesplit').value=S.tunesplit||'';showRigFields();
   $('s_lksvc').value=S.lksvc||'';$('s_badges').value=S.badges||'';$('s_lkuser').value=S.lkuser||'';$('s_lkpass').value=S.lkpass||'';
   if(S.rig==='on')setRig('','Connecting to rig helper…');else if(S.rig==='serial')serConnect(false);
-  applyTheme();wxResume();cfgLoad();fdLoadRules();ctLoad();shConfig();
+  applyTheme();wxResume();cfgLoad();fdLoadRules();ctLoad().then(bookAfterOpen);shConfig();bookUI();
   if(DESKTOP){dxLoadList();if(S.dx.auto&&S.dx.host)dxConnect(true)}
   showPane('log');applyFold();applyScale();
   if(!S.call)openSettings('station');
