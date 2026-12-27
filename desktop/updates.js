@@ -46,7 +46,9 @@ async function onAvailable(info) {
     type: 'info', title: 'Update available', noLink: true, cancelId: 1, defaultId: 0,
     message: `NEM Logger ${info.version} is available`,
     detail: `You have ${app.getVersion()}.\n\n${plainNotes(info.releaseNotes) || 'See the release page for what\'s new.'}` +
-      (installable ? (installKind() === 'deb' ? '\n\nInstalling asks for your password (it updates the system package).' : '') : '\n\nThis copy can\'t update itself, so the download page will open.'),
+      (installable ? (installKind() === 'deb' ? '\n\nInstalling asks for your password (it updates the system package).' : '')
+        : process.platform === 'darwin' ? `\n\nThe download page will open: download NEM-Logger-${info.version}-mac.dmg, open it and drag NEM Logger into Applications (choose Replace). Your log and settings are kept.`
+        : '\n\nThis copy can\'t update itself, so the download page will open.'),
     buttons: [installable ? 'Download and install' : 'Open download page', 'Later', 'Skip this version'],
   });
   if (response === 2) { savePrefs({ ...p, skip: info.version }); return; }

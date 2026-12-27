@@ -1,7 +1,7 @@
 {
   "name": "nem-logger",
   "productName": "NEM Logger",
-  "version": "1.12.0",
+  "version": "1.13.0",
   "description": "Ham radio logger with POTA, Field Day, rig control, WSJT-X, lookups, map and QRZ/Club Log/LoTW uploads",
   "author": "Nemury Valladares W4NEM <w4nem@users.noreply.github.com>",
   "homepage": "https://github.com/Dkill-max/ham-logger",
@@ -10,7 +10,8 @@
   "scripts": {
     "start": "electron .",
     "dist": "electron-builder --linux deb AppImage --x64 --publish never",
-    "dist:win": "electron-builder --win --x64 --publish never"
+    "dist:win": "electron-builder --win --x64 --publish never",
+    "dist:mac": "electron-builder --mac --universal --publish never"
   },
   "devDependencies": {
     "electron": "45.5.0",
@@ -127,6 +128,32 @@
     },
     "portable": {
       "artifactName": "NEM-Logger-${version}-portable.${ext}"
+    },
+    "mac": {
+      "target": [
+        {
+          "target": "dmg",
+          "arch": [
+            "universal"
+          ]
+        },
+        {
+          "target": "zip",
+          "arch": [
+            "universal"
+          ]
+        }
+      ],
+      "icon": "build/icon.png",
+      "category": "public.app-category.utilities",
+      "identity": "-",
+      "hardenedRuntime": false,
+      "darkModeSupport": true,
+      "artifactName": "NEM-Logger-${version}-mac.${ext}"
+    },
+    "dmg": {
+      "title": "NEM Logger ${version}",
+      "artifactName": "NEM-Logger-${version}-mac.${ext}"
     }
   },
   "repository": {

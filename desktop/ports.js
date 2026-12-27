@@ -11,12 +11,21 @@ function usbMaker(v) {
   return 'USB';
 }
 const natural = (a, b) => String(a).localeCompare(String(b), undefined, { numeric: true });
+// A Mac lists every serial device twice: /dev/tty.X (waits for a modem signal) and /dev/cu.X (the one to use).
+// Keep only cu.X when both exist, and fold away the Mac's own ports that are never a radio.
+const macName = (n) => String(n || '').replace(/^\/dev\//, '');
+const MAC_SYSTEM = /^(tty|cu)\.(Bluetooth-Incoming-Port|debug-console|wlan-debug|MALS|SOC|BLTH|.*AirPods.*)$/i;
+function macTidy(ports) {
+  const names = new Set(ports.map((p) => macName(p.portName)));
+  return ports.filter((p) => { const n = macName(p.portName); return !(n.startsWith('tty.') && names.has('cu.' + n.slice(4))); });
+}
 function describePorts(ports, last = {}) {
+  ports = macTidy(ports);
   const list = ports.map((p) => {
-    const usb = !!(p.vendorId || p.productId) || /ttyUSB|ttyACM|usbserial|usbmodem/i.test(p.portName || '');
+    const usb = !MAC_SYSTEM.test(macName(p.portName)) && (!!(p.vendorId || p.productId) || /ttyUSB|ttyACM|usbserial|usbmodem|SLAB_USBtoUART|wchusbserial/i.test(p.portName || ''));
     const maker = usb ? usbMaker(p.vendorId) || 'USB' : null;
     const dn = p.displayName || '';
-    return { id: p.portId, port: p.portName || p.portId, name: dn && dn !== p.portName ? dn : (maker ? `${maker} USB serial` : 'Built-in serial port'),
+    return { id: p.portId, port: macName(p.portName) || p.portId, name: dn && dn !== p.portName ? dn : (maker ? `${maker} USB serial` : 'Built-in serial port'),
       maker, usb, serial: p.serialNumber || '', key: `${p.vendorId || ''}:${p.productId || ''}:${p.serialNumber || ''}`,
       last: !!(last.port && last.port === p.portName && (last.key || '') === `${p.vendorId || ''}:${p.productId || ''}:${p.serialNumber || ''}`) };
   });

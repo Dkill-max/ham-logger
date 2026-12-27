@@ -9,6 +9,7 @@ contextBridge.exposeInMainWorld('desktop', {
   setScale: (s) => ipcRenderer.invoke('ui:scale', s),
   onScaleStep: (fn) => ipcRenderer.on('ui:step', (e, d) => fn(d)),
   onFeedback: (fn) => ipcRenderer.on('app:feedback', () => fn()),
+  onSettings: (fn) => ipcRenderer.on('app:settings', () => fn()),
   onSerialPorts: (fn) => ipcRenderer.on('serial:ports', (e, list) => fn(list)),
   pickSerial: (id) => ipcRenderer.invoke('serial:pick', id || ''),
 });

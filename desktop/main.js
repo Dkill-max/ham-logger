@@ -168,15 +168,24 @@ ipcMain.handle('config:set', async (e, cfg) => {
 });
 
 app.whenReady().then(async () => {
+  const isMac = process.platform === 'darwin';
+  const about = () => dialog.showMessageBox(win, { message: `NEM Logger ${app.getVersion()}`, detail: 'Ham radio logger by W4NEM.\nhttps://github.com/Dkill-max/ham-logger\n\n73!' });
+  const openSettings = () => { if (win && !win.isDestroyed()) win.webContents.send('app:settings'); };
   Menu.setApplicationMenu(Menu.buildFromTemplate([
-    { label: 'File', submenu: [{ label: 'Open settings folder', click: () => shell.openPath(app.getPath('userData')) }, { type: 'separator' }, { role: 'quit' }] },
+    // Mac: the app menu (About, Settings ⌘, , Hide, Quit ⌘Q) and an Edit menu, which macOS needs for ⌘C / ⌘V to work
+    ...(isMac ? [{ label: app.name, submenu: [{ label: 'About NEM Logger', click: about }, { type: 'separator' },
+      { label: 'Settings…', accelerator: 'Cmd+,', click: openSettings }, { label: 'Check for updates…', click: () => updates.check(true) }, { type: 'separator' },
+      { role: 'services' }, { type: 'separator' }, { role: 'hide' }, { role: 'hideOthers' }, { role: 'unhide' }, { type: 'separator' }, { role: 'quit' }] },
+    { role: 'editMenu' }] : []),
+    { label: 'File', submenu: [{ label: 'Open settings folder', click: () => shell.openPath(app.getPath('userData')) }, ...(isMac ? [] : [{ type: 'separator' }, { role: 'quit' }])] },
     { label: 'View', submenu: [{ role: 'reload' }, { role: 'toggleDevTools' }, { type: 'separator' }, { label: 'Actual size (fit to window)', accelerator: 'CmdOrCtrl+0', click: () => zoomStep(0) }, { label: 'Larger', accelerator: 'CmdOrCtrl+=', click: () => zoomStep(1) }, { label: 'Larger', accelerator: 'CmdOrCtrl+Plus', visible: false, click: () => zoomStep(1) }, { label: 'Smaller', accelerator: 'CmdOrCtrl+-', click: () => zoomStep(-1) }, { role: 'togglefullscreen' }] },
+    ...(isMac ? [{ role: 'windowMenu' }] : []),
     { label: 'Help', submenu: [
       { label: 'Check for updates…', click: () => updates.check(true) },
       { label: 'Send feedback…', click: () => { if (win && !win.isDestroyed()) win.webContents.send('app:feedback'); } },
       { label: 'Release notes', click: () => shell.openExternal('https://github.com/Dkill-max/ham-logger/releases') },
       { label: 'Project page', click: () => shell.openExternal('https://github.com/Dkill-max/ham-logger') },
-      { label: `About NEM Logger ${app.getVersion()}`, click: () => dialog.showMessageBox(win, { message: `NEM Logger ${app.getVersion()}`, detail: 'Ham radio logger by W4NEM.\nhttps://github.com/Dkill-max/ham-logger\n\n73!' }) },
+      { label: `About NEM Logger ${app.getVersion()}`, click: about },
     ] },
   ]));
   setupPermissions();

@@ -89,6 +89,16 @@ Your log, settings and lookup login are stored in the browser on the device you 
 
 Open the live app, then use your browser's **Install** button (desktop Chrome/Edge) or **Add to Home Screen** (phone).
 
+**Desktop program** (everything built in, no helper to run): download it from the [latest release](https://github.com/Dkill-max/ham-logger/releases/latest).
+- **Windows:** `NEM-Logger-Setup-….exe`
+- **Ubuntu / Linux:** `NEM-Logger-…-amd64.deb` or the `.AppImage`
+- **Mac** (Apple-chip and Intel, macOS 12 or newer): `NEM-Logger-…-mac.dmg`. Open it and drag **NEM Logger** into **Applications**. The Mac version is not registered with Apple, so the first time only:
+  1. Open NEM Logger. macOS says it can't verify the app — click **Done** (or **OK**).
+  2. Open **System Settings → Privacy & Security**, scroll down to **Security** and click **Open Anyway** next to NEM Logger.
+  3. Click **Open Anyway** again and enter your Mac password. From then on it opens normally.
+
+  Updates: NEM Logger tells you when a new version is out and opens the download page; drag the new version into Applications and choose **Replace** (your log and settings are kept, in `~/Library/Application Support/NEM Logger`). USB radios: Yaesu, Kenwood and the IC-7300 may need the Silicon Labs CP210x driver; in the port chooser the radio appears as `cu.SLAB_USBtoUART`, `cu.usbserial…` or `cu.usbmodem…`.
+
 ## Roadmap
 
 - Desktop program for Mac

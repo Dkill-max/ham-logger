@@ -257,6 +257,10 @@ const clean = (t) => String(t || '').replace(/<[^>]*>/g, ' ').replace(/&nbsp;/g,
 function tqslDir() {
   if (process.env.TQSLDIR) return process.env.TQSLDIR;
   if (process.platform === 'win32') return path.join(process.env.APPDATA || path.join(os.homedir(), 'AppData', 'Roaming'), 'TrustedQSL');
+  if (process.platform === 'darwin') {   // TQSL for Mac keeps its settings here; older versions used ~/.tqsl
+    const lib = path.join(os.homedir(), 'Library', 'Application Support', 'TrustedQSL');
+    if (fs.existsSync(lib) || !fs.existsSync(path.join(os.homedir(), '.tqsl'))) return lib;
+  }
   return path.join(os.homedir(), '.tqsl');
 }
 function tqslLocations() {   // null when the file can't be read (then TQSL itself decides)
@@ -287,7 +291,7 @@ class Uploader {
     if (p) return fs.existsSync(p) ? p : findOnPath(p);
     const cands = process.platform === 'win32'
       ? [path.join(process.env['ProgramFiles(x86)'] || 'C:\\Program Files (x86)', 'TrustedQSL', 'tqsl.exe'), path.join(process.env.ProgramFiles || 'C:\\Program Files', 'TrustedQSL', 'tqsl.exe')]
-      : ['/Applications/TrustedQSL/tqsl.app/Contents/MacOS/tqsl', '/usr/bin/tqsl', '/usr/local/bin/tqsl'];
+      : ['/Applications/TrustedQSL/tqsl.app/Contents/MacOS/tqsl', '/Applications/tqsl.app/Contents/MacOS/tqsl', path.join(os.homedir(), 'Applications', 'TrustedQSL', 'tqsl.app', 'Contents', 'MacOS', 'tqsl'), '/opt/homebrew/bin/tqsl', '/usr/bin/tqsl', '/usr/local/bin/tqsl'];
     return findOnPath('tqsl') || cands.find((c) => fs.existsSync(c)) || null;
   }
   available() {

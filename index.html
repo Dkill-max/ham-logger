@@ -897,9 +897,10 @@ function portRender(){
   $('portList').innerHTML=show.map(p=>`<button type="button" role="option" data-id="${esc(p.id)}" aria-selected="${p.id===portSel}"><span class="pn">${esc(p.name)}</span><span class="pp">${esc(p.port)}</span>${p.last?'<span class="ph">last used</span>':''}${p.hint?`<span class="ph${/not CAT/.test(p.hint)?' no':''}">${esc(p.hint)}</span>`:''}</button>`).join('')
     +(!portAll&&usb.length&&oth.length?`<button type="button" class="pmore" id="portMore">Show all ports (${oth.length} built-in ttyS / COM port${oth.length>1?'s':''})</button>`:'');
   const none=!portItems.length;$('portList').hidden=none;$('portDlgNone').hidden=!none;
-  if(none)$('portDlgNone').textContent="No serial ports found. Plug in the radio's USB cable, turn the radio on, then press Refresh."+(/Windows/.test(navigator.userAgent)?" Windows also needs the radio's USB driver (Icom, Silicon Labs CP210x for Yaesu/Kenwood, FTDI for Elecraft); the radio should appear under Ports (COM & LPT) in Device Manager.":' On Ubuntu your user must be in the "dialout" group: sudo usermod -aG dialout $USER — then log out and back in.');
+  if(none)$('portDlgNone').textContent="No serial ports found. Plug in the radio's USB cable, turn the radio on, then press Refresh."+(/Macintosh/.test(navigator.userAgent)?" On a Mac some radios need their USB driver first (Silicon Labs CP210x for Yaesu, Kenwood and the IC-7300); the radio then shows as cu.usbserial… or cu.SLAB_USBtoUART.":/Windows/.test(navigator.userAgent)?" Windows also needs the radio's USB driver (Icom, Silicon Labs CP210x for Yaesu/Kenwood, FTDI for Elecraft); the radio should appear under Ports (COM & LPT) in Device Manager.":' On Ubuntu your user must be in the "dialout" group: sudo usermod -aG dialout $USER — then log out and back in.');
   $('portOk').disabled=!portItems.some(p=>p.id===portSel);
 }
+if(DESKTOP&&window.desktop.onSettings)window.desktop.onSettings(()=>{if($('settingsBox').hidden)$('gearBtn').click()});   // Mac: NEM Logger menu > Settings… (⌘,)
 if(DESKTOP&&window.desktop.onSerialPorts){
   window.desktop.onSerialPorts(list=>{
     const d=$('portDlg');if(!d.open)portAll=false;portItems=list||[];
@@ -2916,7 +2917,7 @@ $('settingsBox').addEventListener('input',e=>{if(/^cfg_/.test(e.target.id||''))c
 $('settingsBox').addEventListener('change',e=>{if(/^cfg_/.test(e.target.id||''))cfgDirty=true});
 
 /* ---------- version and the feedback form (a GitHub issue form, filled in with what we already know) ---------- */
-const APP_VER='1.12.0';
+const APP_VER='1.13.0';
 let appVersion=APP_VER;
 (async()=>{if(DESKTOP)try{appVersion=await window.desktop.version()}catch(e){}$('appVer').textContent=`NEM Logger ${appVersion}${DESKTOP?'':' (web app)'}`})();
 function feedbackUrl(){
