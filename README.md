@@ -107,6 +107,10 @@ Open the live app, then use your browser's **Install** button (desktop Chrome/Ed
 - Satellite operations log
 - A complete user manual
 
+## Support
+
+NEM Logger is a personal project by Nemury Valladares, W4NEM. It's free and always will be. If it helps you, you can support its development (optional): [paypal.me/W4NEM](https://paypal.me/W4NEM). No features depend on it.
+
 ## License
 
 NEM Logger — Copyright (C) 2026 Nemury Valladares, W4NEM.

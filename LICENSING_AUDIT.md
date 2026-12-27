@@ -162,6 +162,7 @@ Optional, not done (not required for compliance): a Debian `copyright` file in t
 
 ### Later versions
 
+- **1.13.1** (optional support link): `https://paypal.me/W4NEM` in Settings → Updates & about, the desktop Help menu, the README and GitHub's Sponsor button (`.github/FUNDING.yml`). A plain external link, opened only when clicked; the app sends no data to PayPal and no feature depends on it. Accepting voluntary support is compatible with GPLv3 (section 4 allows charging any price or no price).
 - **1.13.0** (macOS version): no new libraries shipped in the app. The Mac .dmg is built by electron-builder (already a build tool, not shipped) on GitHub's macOS machines; same licence files inside the app (Contents/Resources/web).
 - **1.12.0** (separate logbooks): our own code only; no new libraries, services or data sources.
 - **1.11.5** (radio model list, USB port chooser): no new libraries. New file `rules/radios.json` holds facts only (model names, CI-V addresses, factory baud rates) taken from the manufacturers' published manuals; written by us, GPLv3 like the rest. New `desktop/ports.js` is our own code. USB vendor IDs used to name chip makers are public identifiers.

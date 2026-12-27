@@ -521,6 +521,7 @@ body.lay-p[data-pv=spots] .ptabs :is([data-p=log],[data-p=map],[data-p=prop]),bo
   <div class="stab" data-st="about" hidden>
     <h2>Updates &amp; about</h2>
     <p class="hint verline"><span id="appVer">NEM Logger</span> · <a href="#" id="fbLink">Send feedback</a> · <a href="https://github.com/Dkill-max/ham-logger/issues" target="_blank" rel="noopener">See reports</a></p>
+    <p class="hint">NEM Logger is a personal project by Nemury Valladares, W4NEM — free, and it always will be. If it helps you, you can support its development (optional): <a href="https://paypal.me/W4NEM" target="_blank" rel="noopener" id="supportLink">paypal.me/W4NEM</a></p>
     <p class="hint dk">To check for a new version now, use Help → Check for updates… in the menu. The program also checks by itself when it starts.</p>
     <div class="actions"><button type="button" class="b rulesUpd">Check for rule updates</button><span class="hint rulesMsg"></span></div>
     <p class="hint">Field Day and contest rules download by themselves (<span class="dk">each time the program starts</span><span class="web">each time the page loads</span>). The button gets them now and checks the ARRL and Winter Field Day rules pages for changes.</p>
@@ -2917,7 +2918,7 @@ $('settingsBox').addEventListener('input',e=>{if(/^cfg_/.test(e.target.id||''))c
 $('settingsBox').addEventListener('change',e=>{if(/^cfg_/.test(e.target.id||''))cfgDirty=true});
 
 /* ---------- version and the feedback form (a GitHub issue form, filled in with what we already know) ---------- */
-const APP_VER='1.13.0';
+const APP_VER='1.13.1';
 let appVersion=APP_VER;
 (async()=>{if(DESKTOP)try{appVersion=await window.desktop.version()}catch(e){}$('appVer').textContent=`NEM Logger ${appVersion}${DESKTOP?'':' (web app)'}`})();
 function feedbackUrl(){
