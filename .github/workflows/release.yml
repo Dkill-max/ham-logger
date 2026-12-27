@@ -43,6 +43,10 @@ jobs:
           node-version: 22
           cache: npm
           cache-dependency-path: desktop/package-lock.json
+      - name: Check that every app file is in the repository
+        shell: bash
+        run: |
+          node -e "const f=require('./package.json').build.files; const m=f.filter(x=>!require('fs').existsSync(x)); if(m.length){console.error('Missing app files - ' + m.join(', ')); process.exit(1)} console.log('all app files present - ' + f.join(', '))"
       - run: npm ci
       - name: Use the version from the tag (v1.2.0 -> 1.2.0)
         if: startsWith(github.ref, 'refs/tags/v')
