@@ -49,6 +49,18 @@ jobs:
         shell: bash
         run: npm version "${GITHUB_REF_NAME#v}" --no-git-tag-version --allow-same-version
       - run: npx electron-builder ${{ matrix.target }} --publish never
+      - name: Mac check - both chip types inside, and the app starts and serves the logger
+        if: runner.os == 'macOS'
+        run: |
+          APP="dist/mac-universal/NEM Logger.app"
+          lipo -archs "$APP/Contents/MacOS/NEM Logger"
+          lipo -archs "$APP/Contents/MacOS/NEM Logger" | grep -q x86_64
+          lipo -archs "$APP/Contents/MacOS/NEM Logger" | grep -q arm64
+          codesign --verify --deep "$APP" && echo "signature ok"
+          "$APP/Contents/MacOS/NEM Logger" > app.log 2>&1 &
+          for i in $(seq 1 30); do curl -sf http://127.0.0.1:52073/ | grep -q "NEM Logger" && { echo "app started and serves the logger"; break; }; sleep 2; done
+          curl -sf http://127.0.0.1:52073/ | grep -q "NEM Logger" || { cat app.log; exit 1; }
+          pkill -f "NEM Logger.app" || true
       - uses: actions/upload-artifact@v4
         with:
           name: ${{ matrix.os }}
