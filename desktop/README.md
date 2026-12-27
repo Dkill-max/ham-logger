@@ -1,6 +1,6 @@
 # NEM Logger — desktop program
 
-The logger as a normal program for **Windows** and **Ubuntu Linux** (Mac later). Everything is built in: no Python, no helper to start, no config file to edit.
+The logger as a normal program for **Windows**, **Ubuntu Linux** and **Mac**. Everything is built in: no Python, no helper to start, no config file to edit.
 
 - Rig control over the radio's USB cable (Icom CI-V, Yaesu, Kenwood/TX-500), or through Hamlib rigctld / flrig when you want WSJT-X to share the radio
 - WSJT-X / JTDX contacts arrive instantly over the network (UDP 2237)
@@ -16,10 +16,16 @@ Run **NEM-Logger-Setup-<version>.exe**. It's not code-signed yet, so Windows may
 
 For USB rig control, install your radio's USB driver (Icom, Yaesu, or the Silicon Labs CP210x driver). The radio then shows up under **Ports (COM & LPT)** in Device Manager. For LoTW, install TQSL from lotw.arrl.org; NEM Logger finds it in Program Files automatically.
 
+## Install on a Mac (Apple-chip or Intel, macOS 12 or newer)
+
+Open **NEM-Logger-<version>-mac.dmg** and drag **NEM Logger** into **Applications**. It isn't registered with Apple yet, so the first time only: open it, click **Done** when macOS says it can't verify the app, then go to **System Settings → Privacy & Security**, scroll to **Security**, click **Open Anyway** and confirm with your password. After that it opens normally.
+
+For USB rig control, Yaesu, Kenwood and the IC-7300 may need the Silicon Labs CP210x driver; the radio then shows up in the port chooser as `cu.SLAB_USBtoUART`, `cu.usbserial…` or `cu.usbmodem…`. For LoTW, install TQSL from lotw.arrl.org; NEM Logger finds it in Applications automatically. Updates: NEM Logger tells you when a new version is out and opens the download page — drag the new version into Applications and choose **Replace**.
+
 ## Install on Ubuntu
 
 ```bash
-sudo apt install ./NEM-Logger-1.1.0-amd64.deb
+sudo apt install ./NEM-Logger-<version>-amd64.deb
 sudo usermod -aG dialout $USER     # lets the program use the radio's USB port (log out and back in once)
 ```
 

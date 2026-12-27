@@ -101,7 +101,11 @@ Open the live app, then use your browser's **Install** button (desktop Chrome/Ed
 
 ## Roadmap
 
-- Desktop program for Mac
+- Phone ↔ desktop pairing: send phone QSOs to the desktop program for QRZ / LoTW / Club Log uploads, and DX cluster spots on the phone
+- Automatic backups of your log
+- Safer storage for passwords and keys (Windows Credential Manager, Mac Keychain, Ubuntu keyring)
+- Satellite operations log
+- A complete user manual
 
 ## License
 
